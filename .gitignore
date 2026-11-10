@@ -1,0 +1,56 @@
+# ==========================================
+# PETLINK — Reglas de exclusión Git
+# ==========================================
+
+# 1. Variables de entorno y credenciales (Estricto)
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.cert
+*.crt
+*.pfx
+
+# 2. Dependencias
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+.pnpm-debug.log*
+
+# 3. Archivos de compilación y empaquetado
+dist/
+build/
+out/
+.next/
+*.tsbuildinfo
+
+# 4. Respaldos locales y volcados sensibles (sin excluir migraciones SQL)
+*.bson
+*.dump
+Backup_*/
+*.tar.gz
+
+# 5. Archivos del sistema y configuraciones locales
+.DS_Store
+Thumbs.db
+Desktop.ini
+*.local
+
+# 6. IDEs y editores (conservando extensiones y ajustes de equipo de VS Code)
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+.idea/
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+
+# 7. Temporales y logs
+logs/
+*.log
+tmp/
+temp/

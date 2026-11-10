@@ -1,0 +1,9 @@
+// Datos completamente ficticios para el prototipo.
+export const pets = [
+{id:1,name:'Luna',species:'Perro',age:'2 años',size:'Mediana',location:'Morelia, Michoacán',sex:'Hembra',tag:'Tranquila',image:'https://images.unsplash.com/photo-1552053831-71594a27632d?auto=format&fit=crop&w=900&q=85',description:'Cariñosa y tranquila. Disfruta los paseos y estar cerca de las personas.'},
+{id:2,name:'Milo',species:'Gato',age:'8 meses',size:'Pequeño',location:'Morelia, Michoacán',sex:'Macho',tag:'Juguetón',image:'https://images.unsplash.com/photo-1573865526739-10659fec78a5?auto=format&fit=crop&w=900&q=85',description:'Curioso y juguetón. Le encanta explorar y descansar en lugares soleados.'},
+{id:3,name:'Nala',species:'Perro',age:'1 año',size:'Mediana',location:'Tarímbaro, Michoacán',sex:'Hembra',tag:'Activa',image:'https://images.unsplash.com/photo-1517849845537-4d257902454a?auto=format&fit=crop&w=900&q=85',description:'Una compañera activa que disfruta jugar y aprender cosas nuevas.'},
+{id:4,name:'Simón',species:'Gato',age:'3 años',size:'Mediano',location:'Pátzcuaro, Michoacán',sex:'Macho',tag:'Sereno',image:'https://images.unsplash.com/photo-1514888286974-6c03e2ca1dba?auto=format&fit=crop&w=900&q=85',description:'De carácter sereno, ideal para quien busca compañía en casa.'},
+{id:5,name:'Chispa',species:'Perro',age:'5 meses',size:'Pequeña',location:'Morelia, Michoacán',sex:'Hembra',tag:'Sociable',image:'https://images.unsplash.com/photo-1543466835-00a7907e9de1?auto=format&fit=crop&w=900&q=85',description:'Una cachorra sociable que está descubriendo el mundo a su ritmo.'},
+{id:6,name:'Coco',species:'Gato',age:'1 año',size:'Pequeño',location:'Quiroga, Michoacán',sex:'Macho',tag:'Curioso',image:'https://images.unsplash.com/photo-1495360010541-f48722b34f7d?auto=format&fit=crop&w=900&q=85',description:'Curioso y observador. Le gusta jugar y buscar rincones cómodos.'}
+];
