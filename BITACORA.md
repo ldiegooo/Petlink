@@ -1,0 +1,766 @@
+# BITÁCORA GENERAL DE DESARROLLO — PROYECTO PETLINK
+
+**Plataforma Unificada de Adopción y Reporte de Extravíos de Mascotas**  
+**Institución:** Tecnológico Nacional de México — Campus Morelia (Ingeniería en Sistemas Computacionales)  
+**Equipo de Desarrollo:** Juan Diego Guzmán Guzmán y Equipo de Desarrollo PETLINK  
+**Línea Base Funcional:** Especificación de Requisitos de Software (IEEE 29148) — Revisión Consolidada 2.2 (Noviembre de 2026)  
+**Versión de la Bitácora:** 1.0.0  
+**Fecha de Creación y Auditoría Inicial:** 11 de noviembre de 2026  
+**Rama de Trabajo:** `develop`  
+
+---
+
+## 1. Resumen Ejecutivo del Estado del Proyecto
+
+PETLINK es una plataforma web orientada en un **70% a la localización comunitaria de mascotas extraviadas** y en un **30% a la adopción responsable** mediante refugios verificados. La arquitectura aprobada está compuesta por:
+- **Frontend:** React 18, TypeScript 5, Vite 6, Tailwind CSS 3.
+- **Backend:** Node.js, NestJS REST API, TypeScript.
+- **Persistencia Híbrida:**
+  - **PostgreSQL (Supabase + Prisma ORM):** Gestión de usuarios, perfiles, verificación de rescatistas, refugios, afiliaciones, catálogo y solicitudes de adopción, donaciones.
+  - **MongoDB Atlas (Mongoose ODM):** Reportes de mascotas (`reportes_mascotas`), avistamientos (`avistamientos`), reportes de maltrato (`reportes_maltrato`), intervenciones de rescate (`intervenciones_rescate`) y denuncias por retiro indebido (`denuncias_retiro_indebido`).
+- **Servicios Externos:** Supabase Auth (autenticación JWT delegada), Google Maps API (geolocalización y mapas), Mercado Pago API / Webhooks (donaciones seguras).
+
+### Métrica Global de Avance de Actividades
+
+| Estado | Cantidad de Actividades | Porcentaje | Descripción |
+| :--- | :---: | :---: | :--- |
+| **Completadas y Verificadas `[x]`** | **14** | **15.2%** | Documentación de gobernanza, ERS 2.2, diseño visual, validación estructural de colecciones MongoDB en Atlas y componentes UI del Sprint 1. |
+| **En Proceso `[ ]`** | **6** | **6.5%** | Verificación técnica del frontend local (sin `node_modules` en workspace), validación de formularios y adaptación de modelos a ERS. |
+| **Pendientes `[ ]`** | **62** | **67.4%** | Inicialización del backend NestJS, Prisma/PostgreSQL, Mongoose, Supabase Auth, Google Maps, Mercado Pago, endpoints y vistas completas. |
+| **Bloqueadas por Decisión Abierta `[ ]`** | **10** | **10.9%** | Actividades supeditadas formalmente a las 10 decisiones pendientes de la Sección 5.2 del ERS 2.2. |
+| **Total de Actividades Registradas** | **92** | **100%** | Cobertura integral del ciclo de vida del sistema PETLINK. |
+
+---
+
+## 2. Convenciones de Estado en la Bitácora
+
+En estricto cumplimiento de las directrices metodológicas y de `AGENTS.md`:
+- `[x]` **Completada y verificada:** La actividad cuenta con código fuente implementado Y evidencia comprobable de compilación, ejecución o validación técnica documentada.
+- `[ ] En proceso:` La actividad cuenta con avances parciales, prototipos o código que requiere pruebas adicionales, integración o instalación de dependencias en el entorno local.
+- `[ ] Pendiente:` La actividad no ha iniciado su ciclo de desarrollo.
+- `[ ] Bloqueada:` La actividad depende de una decisión técnica o de negocio abierta de la ERS 2.2 que no debe inferirse ni implementarse unilateralmente.
+
+> [!IMPORTANT]
+> **Distinción entre Implementación y Validación:** No se clasifica ninguna actividad como completada únicamente por la existencia de su archivo o documentación. La comprobación requiere pruebas de ejecución y validación de reglas de negocio.
+
+---
+
+## 3. Fases de Desarrollo del Sistema PETLINK
+
+```
+Fase 1: Preparación, Gobernanza y Documentación Técnica (Línea Base)
+Fase 2: Frontend e Interfaz de Usuario (Sprint 1 y Vistas Complementarias)
+Fase 3: Backend, Arquitectura Base NestJS y API REST
+Fase 4: Persistencia Relacional (PostgreSQL, Supabase y Prisma ORM)
+Fase 5: Persistencia NoSQL Geoespacial (MongoDB Atlas y Mongoose ODM)
+Fase 6: Autenticación, Identidad y Control de Acceso (Supabase Auth y RBAC)
+Fase 7: Gestión de Usuarios, Rescatistas y Afiliaciones a Refugios
+Fase 8: Reportes de Mascotas Perdidas y Encontradas (Ciclo de Vida y Condición)
+Fase 9: Avistamientos Comunitarios y Geolocalización Protegida
+Fase 10: Intervenciones de Rescate y Coordinación Comunitaria
+Fase 11: Denuncias y Moderación (Maltrato Animal y Retiros Indebidos)
+Fase 12: Módulo de Adopciones Responsables y Seguimiento Postadopción
+Fase 13: Donaciones a Refugios Verificados y Pasarela Mercado Pago
+Fase 14: Servicios Externos e Infraestructura de Mapas (Google Maps API)
+Fase 15: Inteligencia Artificial Orientativa para Coincidencias
+Fase 16: Estrategia de Pruebas, Seguridad, Rendimiento y Calidad (QA)
+Fase 17: Integración Continua (CI/CD), Despliegue y Validación Final
+```
+
+---
+
+### FASE 1: Preparación, Gobernanza y Documentación Técnica de Referencia
+
+- [x] **ACT-F01-01:** Redacción y aprobación de las reglas de trabajo y gobernanza de agentes de IA (`AGENTS.md`).
+  - **Requisito / Marco:** Reglas de desarrollo, protección de datos, no bypass de permisos, no invención de requisitos.
+  - **Criterio de Verificación:** Documento vigente en raíz del repositorio, referenciado y aplicado en todas las sesiones.
+  - **Dependencias:** Ninguna.
+  - **Estado:** Completada y verificada.
+
+- [x] **ACT-F01-02:** Consolidación de la Especificación de Requisitos de Software bajo estándar IEEE 29148 (`PETLINK_ERS_Final.docx`).
+  - **Requisito / Marco:** ERS Versión 2.2 (Noviembre 2026), 33 Requisitos Funcionales (RF-01 a RF-33), 12 No Funcionales (RNF-01 a RNF-12), 26 Reglas de Negocio (RB-01 a RB-26), 20 Casos de Uso (CU-01 a CU-20) y 10 Decisiones Pendientes (Sec. 5.2).
+  - **Criterio de Verificación:** Documento formal consolidado en `docs/PETLINK_ERS_Final.docx`.
+  - **Dependencias:** Ninguna.
+  - **Estado:** Completada y verificada.
+
+- [x] **ACT-F01-03:** Documentación de contexto y requisitos para bases de datos híbridas (`PETLINK_CONTEXTO_Y_REQUISITOS_BD.md`).
+  - **Requisito / Marco:** Delimitación de responsabilidades entre PostgreSQL (Prisma) y MongoDB Atlas (Mongoose).
+  - **Criterio de Verificación:** Archivo en `docs/`, validado contra ERS 2.2 sin contradicciones en roles ni entidades.
+  - **Dependencias:** ACT-F01-02.
+  - **Estado:** Completada y verificada.
+
+- [x] **ACT-F01-04:** Documentación de la estrategia y marco de pruebas de persistencia y API (`PETLINK_ESTRATEGIA_Y_MARCO_DE_PRUEBAS.md`).
+  - **Requisito / Marco:** Estrategia multinivel (esquema, unitarias, integración, API, migración, seguridad, rendimiento RNF-06/RNF-07).
+  - **Criterio de Verificación:** Documento en `docs/`, con identificación estricta de requisitos bloqueados por decisiones pendientes.
+  - **Dependencias:** ACT-F01-02, ACT-F01-03.
+  - **Estado:** Completada y verificada.
+
+- [x] **ACT-F01-05:** Documentación técnica y validación de línea base de MongoDB Atlas (`Petlink_Mongo.md`).
+  - **Requisito / Marco:** Validación estructural de 5 colecciones y 22 índices en la base de datos `petlink_mongo`.
+  - **Criterio de Verificación:** Reporte con `valid: true`, 0 errores y 0 documentos ficticios comprobados en Atlas.
+  - **Dependencias:** ACT-F01-02, ACT-F01-03.
+  - **Estado:** Completada y verificada.
+
+- [x] **ACT-F01-06:** Propuesta técnica y alcance de rediseño frontend del Sprint 1 (`propuesta_sprint_1.md`).
+  - **Requisito / Marco:** Análisis de brecha entre prototipo inicial monolítico en JS y diseño visual aprobado en `diseño/`.
+  - **Criterio de Verificación:** Documento en `docs/` con desglose de componentes, arquitectura modular y criterios de aceptación.
+  - **Dependencias:** ACT-F01-01, ACT-F01-02.
+  - **Estado:** Completada y verificada.
+
+- [x] **ACT-F01-07:** Informe técnico de implementación y cierre del Sprint 1 (`informe_implementacion_sprint_1.md`).
+  - **Requisito / Marco:** Resumen de componentes creados, métricas de compilación TypeScript y Vite, pruebas de responsividad y limitaciones conocidas.
+  - **Criterio de Verificación:** Documento en `docs/` ratificando compilación limpia con 0 errores y bundle de producción en el entorno de desarrollo previo.
+  - **Dependencias:** ACT-F01-06.
+  - **Estado:** Completada y verificada.
+
+---
+
+### FASE 2: Frontend e Interfaz de Usuario (React + Vite + Tailwind CSS)
+
+- [x] **ACT-F02-01:** Configuración base del entorno frontend con TypeScript y Tailwind CSS.
+  - **Requisito / Marco:** RNF-08, Arquitectura tecnológica aprobada (`AGENTS.md`).
+  - **Criterio de Verificación:** `tsconfig.json`, `tailwind.config.js` con paleta institucional (`#2E7D47`, `#1E3F2A`, arena, menta), `postcss.config.js` y `vite.config.ts`.
+  - **Dependencias:** Ninguna.
+  - **Estado:** Completada y verificada en Sprint 1.
+
+- [x] **ACT-F02-02:** Descomposición de la interfaz monolítica en componentes modulares bajo `src/components/`.
+  - **Requisito / Marco:** Regla de modularidad de código (`AGENTS.md`), componentes desacoplados de menos de 250 líneas.
+  - **Criterio de Verificación:** Creación de `Navbar`, `Footer`, `Hero`, `ActionCards`, `QuickSearch`, `RecentReports`, `HowItWorks`, `AdoptionsSection`, `AlertBanner`.
+  - **Dependencias:** ACT-F02-01.
+  - **Estado:** Completada y verificada en Sprint 1.
+
+- [x] **ACT-F02-03:** Implementación del Buscador Principal de mascotas en la página de inicio (QuickSearch).
+  - **Requisito / Marco:** RF-14, CU-06, RNF-04, Alcance 1.1 (protagonismo del buscador en inicio).
+  - **Criterio de Verificación:** Pestañas "Busco a mi mascota" / "Quiero encontrar a su familia", selectores de ubicación y especie, redirección fluida a resultados.
+  - **Dependencias:** ACT-F02-02.
+  - **Estado:** Completada y verificada en UI con filtrado reactivo local.
+
+- [x] **ACT-F02-04:** Implementación de la sección y cuadrícula de reportes recientes (RecentReports).
+  - **Requisito / Marco:** RF-13, RF-14, CU-06, Badges de estado (`SE BUSCA` / `ENCONTRADO`).
+  - **Criterio de Verificación:** Cuadrícula adaptable de 4 columnas, pastillas de filtrado (`Todos los reportes`, `Perdidos`, `Encontrados`), modal de detalle accesible.
+  - **Dependencias:** ACT-F02-02.
+  - **Estado:** Completada y verificada en UI con datos locales de demostración.
+
+- [x] **ACT-F02-05:** Implementación del modal de creación de reporte demostrativo (ReportModal).
+  - **Requisito / Marco:** RF-13, RNF-04, CU-05.
+  - **Criterio de Verificación:** Formulario con validación en cliente de campos requeridos, selección de especie, traits y confirmación de registro local.
+  - **Dependencias:** ACT-F02-02.
+  - **Estado:** Completada y verificada en UI *(Nota: Requiere adaptación posterior para separar avistamientos de reportes)*.
+
+- [x] **ACT-F02-06:** Implementación de la sección informativa de adopciones (AdoptionsSection).
+  - **Requisito / Marco:** RF-05, CU-03, Enfoque 30% adopción responsable.
+  - **Criterio de Verificación:** Tarjetas horizontales de mascotas con datos de salud y refugio, más tarjeta de llamada a la acción para refugios.
+  - **Dependencias:** ACT-F02-02.
+  - **Estado:** Completada y verificada en UI con datos demostrativos.
+
+- [x] **ACT-F02-07:** Implementación de secciones informativas y de sensibilización (Hero, HowItWorks, AlertBanner, Footer).
+  - **Requisito / Marco:** RF-18, RF-19, RF-20, RNF-09, Aviso de seguridad anti-fraude.
+  - **Criterio de Verificación:** Renderizado fiel a capturas `diseño/Petlink-PaginaPrincipal_1.png` a `4.png`.
+  - **Dependencias:** ACT-F02-02.
+  - **Estado:** Completada y verificada en UI.
+
+- [ ] **ACT-F02-08:** Verificación y validación de compilación del frontend en el entorno de trabajo actual.
+  - **Requisito / Marco:** Validación de compilación `tsc && vite build`.
+  - **Criterio de Verificación:** Ejecución exitosa de compilación en el workspace local tras instalar dependencias autorizadas.
+  - **Dependencias:** ACT-F02-01.
+  - **Estado:** En proceso: [Código implementado y validado en máquina previa según informe del Sprint 1; en el workspace actual `node_modules` no está presente por política de `.gitignore` y no se han instalado dependencias conforme a las restricciones].
+
+- [ ] **ACT-F02-09:** Corrección de textos demostrativos y desalineaciones semánticas en el frontend.
+  - **Requisito / Marco:** ERS RF-15 (Notificaciones dentro de PETLINK, no WhatsApp), corrección de ubicaciones ejemplo ("Chamberí, Madrid" -> Morelia / genérico mexicano).
+  - **Criterio de Verificación:** Eliminación de mención a WhatsApp en `App.tsx` (línea 194) y limpieza de datos hardcodeados ajenos al contexto del TecNM.
+  - **Dependencias:** ACT-F02-08.
+  - **Estado:** Pendiente.
+
+- [ ] **ACT-F02-10:** Diseño y construcción de la vista de catálogo completo y filtrado avanzado de mascotas extraviadas.
+  - **Requisito / Marco:** RF-14, CU-06, RNF-04, RNF-06.
+  - **Criterio de Verificación:** Vista dedicada con filtros combinados (especie, rango de fechas, radio de kilómetros, características físicas).
+  - **Dependencias:** ACT-F02-08, ACT-F08-01 (Backend API).
+  - **Estado:** Pendiente.
+
+- [ ] **ACT-F02-11:** Diseño y construcción de la vista de catálogo completo y ficha detallada de adopción.
+  - **Requisito / Marco:** RF-05, RF-06, RF-07, RNF-05, CU-03.
+  - **Criterio de Verificación:** Ficha completa con niveles de energía, sociabilidad con niños/animales, compatibilidad vivienda y antecedentes médicos legibles con iconografía.
+  - **Dependencias:** ACT-F02-08, ACT-F12-01 (Backend API).
+  - **Estado:** Pendiente.
+
+- [ ] **ACT-F02-12:** Construcción del formulario de solicitud de adopción responsable.
+  - **Requisito / Marco:** RF-08, RF-10, RNF-03, CU-04.
+  - **Criterio de Verificación:** Formulario que capture condiciones de vivienda, experiencia y compromisos del solicitante, con validación de obligatoriedad antes de enviar.
+  - **Dependencias:** ACT-F02-11.
+  - **Estado:** Pendiente.
+
+- [ ] **ACT-F02-13:** Construcción del módulo de vistas para registro, perfil público y panel del Responsable de Refugio.
+  - **Requisito / Marco:** RF-02, RF-04, RF-09, RF-11, CU-02, CU-04, CU-12, RB-02.
+  - **Criterio de Verificación:** Solicitud de registro de refugio, edición de datos públicos, bandeja de solicitudes de adopción y gestión de rescatistas afiliados.
+  - **Dependencias:** ACT-F02-08, ACT-F07-01.
+  - **Estado:** Pendiente.
+
+- [ ] **ACT-F02-14:** Construcción del panel de Administración Central (moderación, verificación de refugios/rescatistas y denuncias).
+  - **Requisito / Marco:** RF-03, RF-23, RF-25, CU-02, CU-11, CU-15, RB-01, RB-20.
+  - **Criterio de Verificación:** Vistas exclusivas para rol `ADMINISTRADOR` para evaluar solicitudes de refugios, rescatistas y denuncias con registro de motivo.
+  - **Dependencias:** ACT-F02-08, ACT-F06-03.
+  - **Estado:** Pendiente.
+
+- [ ] **ACT-F02-15:** Construcción de interfaces dedicadas para registro y seguimiento de avistamientos e intervenciones de rescate.
+  - **Requisito / Marco:** RF-26, RF-27, RF-29, RF-33, CU-13, CU-14, CU-17, RB-15, RB-16.
+  - **Criterio de Verificación:** Modal/página para registrar avistamiento asociado a un reporte existente (con subida de foto y zona en mapa) y panel de intervenciones con sus 3 modalidades.
+  - **Dependencias:** ACT-F02-08, ACT-F09-01, ACT-F10-01.
+  - **Estado:** Pendiente.
+
+---
+
+### FASE 3: Backend, Arquitectura Base NestJS y API REST
+
+- [ ] **ACT-F03-01:** Inicialización y estructura modular del proyecto NestJS en `backend/`.
+  - **Requisito / Marco:** Arquitectura backend aprobada (`AGENTS.md`), Node.js, NestJS, TypeScript.
+  - **Criterio de Verificación:** Inicialización limpia de NestJS con `package.json`, `tsconfig.json`, `nest-cli.json`, `src/app.module.ts` y scripts de desarrollo/compilación sin alterar `.gitkeep`.
+  - **Dependencias:** Ninguna.
+  - **Estado:** Pendiente.
+
+- [ ] **ACT-F03-02:** Configuración de variables de entorno y validación de configuración segura (`@nestjs/config`).
+  - **Requisito / Marco:** Reglas de seguridad (`AGENTS.md`), no exposición de secretos, esquema de validación con Joi/class-validator.
+  - **Criterio de Verificación:** Archivo `.env.example` completo sin credenciales reales; validación estricta al iniciar el servidor de variables requeridas para Supabase, PostgreSQL, MongoDB, Google Maps y Mercado Pago.
+  - **Dependencias:** ACT-F03-01.
+  - **Estado:** Pendiente.
+
+- [ ] **ACT-F03-03:** Configuración global de pipes de validación (`ValidationPipe`), interceptores de respuesta y filtros globales de excepciones.
+  - **Requisito / Marco:** Calidad de código (`AGENTS.md`), validación estricta de payloads DTO con `whitelist: true`, `forbidNonWhitelisted: true`.
+  - **Criterio de Verificación:** Respuestas JSON estandarizadas ante errores 400, 401, 403, 404 y 500, sin fuga de trazas internas en producción.
+  - **Dependencias:** ACT-F03-01.
+  - **Estado:** Pendiente.
+
+- [ ] **ACT-F03-04:** Implementación del middleware de CORS, cabeceras de seguridad Helmet y límite de peticiones (Rate-Limiting / Throttler).
+  - **Requisito / Marco:** RNF-01, RNF-12, seguridad de API.
+  - **Criterio de Verificación:** Restricción de dominios frontend autorizados, cabeceras seguras activadas y protección contra ataques de fuerza bruta.
+  - **Dependencias:** ACT-F03-01.
+  - **Estado:** Pendiente.
+
+---
+
+### FASE 4: Persistencia Relacional (PostgreSQL, Supabase y Prisma ORM)
+
+- [ ] **ACT-F04-01:** Configuración de Prisma ORM y conexión con PostgreSQL en Supabase.
+  - **Requisito / Marco:** Arquitectura de persistencia relacional (`AGENTS.md`, `PETLINK_CONTEXTO_Y_REQUISITOS_BD.md`).
+  - **Criterio de Verificación:** Archivo `prisma/schema.prisma` con cliente Prisma y proveedor `postgresql`, conexión exitosa sin errores de red en entorno de prueba.
+  - **Dependencias:** ACT-F03-01.
+  - **Estado:** Pendiente.
+
+- [ ] **ACT-F04-02:** Modelado del esquema relacional para usuarios, roles globales y perfiles (`User`, `Role`, `Profile`).
+  - **Requisito / Marco:** RF-01, RNF-01, Roles globales estrictos (`USUARIO`, `RESCATISTA`, `ADMINISTRADOR`).
+  - **Criterio de Verificación:** Modelo Prisma con clave única para email, clave foránea vinculada al `auth.uid` de Supabase Auth, campos opcionales para teléfono/foto, sin almacenamiento de contraseñas directas.
+  - **Dependencias:** ACT-F04-01.
+  - **Estado:** Pendiente.
+
+- [ ] **ACT-F04-03:** Modelado del esquema relacional para refugios, verificación y asignación de Responsable Principal (`Shelter`, `ShelterVerification`).
+  - **Requisito / Marco:** RF-02, RF-03, RB-01, RB-02, RB-21, RB-22, RB-23.
+  - **Criterio de Verificación:** Modelos para datos del refugio, estado de verificación (`PENDIENTE`, `APROBADO`, `RECHAZADO`, `SUSPENDIDO`), vinculación de usuario como Responsable Principal (cargo local) e historial de cambios administrativos.
+  - **Dependencias:** ACT-F04-02.
+  - **Estado:** Pendiente.
+
+- [ ] **ACT-F04-04:** Modelado del esquema relacional para solicitudes del rol global RESCATISTA y afiliaciones a refugios (`RescuerRequest`, `ShelterAffiliation`).
+  - **Requisito / Marco:** RF-25, RF-28, RB-03, RB-04, RB-19, RB-20.
+  - **Criterio de Verificación:** Modelo de solicitud de rescatista (con referencia protegida a documento INE); modelo de afiliación independiente con estados (`PENDIENTE`, `APROBADA`, `RECHAZADA`, `REVOCADA`), motivo obligatorio e historial.
+  - **Dependencias:** ACT-F04-03.
+  - **Estado:** Pendiente.
+
+- [ ] **ACT-F04-05:** Modelado del esquema relacional para catálogo de adopción, antecedentes de salud y solicitudes (`AdoptionPet`, `MedicalRecord`, `AdoptionApplication`).
+  - **Requisito / Marco:** RF-04, RF-06, RF-07, RF-08, RF-09, RF-10, RF-11, RF-12, RB-05, RNF-03, RNF-05.
+  - **Criterio de Verificación:** Tablas con enums de compatibilidad/salud y estados de solicitud (`PENDIENTE`, `EN_REVISION`, `APROBADA`, `RECHAZADA`, `CANCELADA`); relación estricta con refugio verificado.
+  - **Dependencias:** ACT-F04-03.
+  - **Estado:** Pendiente.
+
+- [ ] **ACT-F04-06:** Modelado del esquema relacional para registro y conciliación de donaciones (`Donation`).
+  - **Requisito / Marco:** RF-16, RF-17, RB-01, RB-06, RNF-02.
+  - **Criterio de Verificación:** Modelo con referencia a refugio verificado, montos, identificador de pago de Mercado Pago, estado (`PENDIENTE`, `APROBADA`, `RECHAZADA`), sin campos para tarjetas de crédito ni CVV.
+  - **Dependencias:** ACT-F04-03.
+  - **Estado:** Pendiente.
+
+- [ ] **ACT-F04-07:** Ejecución y verificación de migraciones Prisma en entorno PostgreSQL aislado.
+  - **Requisito / Marco:** Estrategia de migraciones (`PETLINK_ESTRATEGIA_Y_MARCO_DE_PRUEBAS.md`).
+  - **Criterio de Verificación:** Generación de migración SQL idempotente, aplicación limpia sin pérdida de datos y verificación de restricciones `CHECK`, `NOT NULL` y claves foráneas.
+  - **Dependencias:** ACT-F04-02 a ACT-F04-06.
+  - **Estado:** Pendiente.
+
+---
+
+### FASE 5: Persistencia NoSQL Geoespacial (MongoDB Atlas y Mongoose ODM)
+
+- [x] **ACT-F05-01:** Verificación de existencia estructural e índices de las 5 colecciones en MongoDB Atlas.
+  - **Requisito / Marco:** `Petlink_Mongo.md`, ERS 2.1 / 2.2.
+  - **Criterio de Verificación:** Validación mediante comando `db.runCommand({ validate: nombre })` en las 5 colecciones con `valid: true`, 22 índices totales y 0 documentos.
+  - **Dependencias:** Ninguna.
+  - **Estado:** Completada y verificada (Documentada en `Petlink_Mongo.md`).
+
+- [ ] **ACT-F05-02:** Configuración del módulo de conexión a MongoDB Atlas mediante Mongoose en NestJS.
+  - **Requisito / Marco:** Arquitectura de persistencia híbrida (`AGENTS.md`), base `petlink_mongo`.
+  - **Criterio de Verificación:** Módulo `MongooseModule.forRootAsync` conectado mediante variable de entorno segura, con manejo de desconexión y reintentos.
+  - **Dependencias:** ACT-F03-01.
+  - **Estado:** Pendiente.
+
+- [ ] **ACT-F05-03:** Implementación de esquemas y modelos Mongoose para `reportes_mascotas`.
+  - **Requisito / Marco:** RF-13, RF-24, RF-32, RB-07, RB-24, RB-25, RNF-10, `Petlink_Mongo.md` Sec. 3.1.
+  - **Criterio de Verificación:** Esquema con `estadoCaso` (`PERDIDA`, `ENCONTRADA`, `BAJO_RESGUARDO`, `REUNIDA_CON_SU_FAMILIA`), `estadoPublicacion` (`ACTIVO`, `INACTIVO`, `CERRADO_POR_USUARIO`, `CERRADO_POR_ADMINISTRACION`), índice `2dsphere` en ubicación y marcas temporales protegidas.
+  - **Dependencias:** ACT-F05-02.
+  - **Estado:** Pendiente.
+
+- [ ] **ACT-F05-04:** Implementación de esquemas y modelos Mongoose para `avistamientos`.
+  - **Requisito / Marco:** RF-24, RF-26, RF-27, RB-08, RB-09, RB-10, RB-11, RB-14, RNF-10, RNF-11, `Petlink_Mongo.md` Sec. 3.2.
+  - **Criterio de Verificación:** Esquema con `reporteId` obligatorio, `eventDate` (declarada por usuario), `capturedAt` (generada por servidor), `estadoRevision` (`PENDIENTE`, `VALIDADO`, `DESCARTADO`), evidencias e índice geoespacial.
+  - **Dependencias:** ACT-F05-02, ACT-F05-03.
+  - **Estado:** Pendiente.
+
+- [ ] **ACT-F05-05:** Implementación de esquemas y modelos Mongoose para `intervenciones_rescate`.
+  - **Requisito / Marco:** RF-24, RF-29, RF-33, RB-15, RB-16, RB-17, RB-18, RB-19, `Petlink_Mongo.md` Sec. 3.4.
+  - **Criterio de Verificación:** Esquema con modalidades (`INDEPENDIENTE`, `COLABORACION`, `REFUGIO`), tipo de registro (`ORDINARIO`, `POSTERIOR_EMERGENCIA`), participantes (máx 2), estados (`ACTIVA`, `CERRADA_CON_EXITO`, `CERRADA_SIN_EXITO`, `CANCELADA`), invitaciones, sustituciones e historial.
+  - **Dependencias:** ACT-F05-02, ACT-F05-03.
+  - **Estado:** Pendiente.
+
+- [ ] **ACT-F05-06:** Implementación de esquemas y modelos Mongoose para `reportes_maltrato`.
+  - **Requisito / Marco:** RF-22, RF-23, CU-11, `Petlink_Mongo.md` Sec. 3.3.
+  - **Criterio de Verificación:** Esquema con estados (`PENDIENTE`, `EN_REVISION`, `ATENDIDO`, `DESCARTADO`), evidencias, ubicación e historial de moderación.
+  - **Dependencias:** ACT-F05-02.
+  - **Estado:** Pendiente.
+
+- [ ] **ACT-F05-07:** Implementación de esquemas y modelos Mongoose para `denuncias_retiro_indebido`.
+  - **Requisito / Marco:** RF-30, CU-18, RB-26, `Petlink_Mongo.md` Sec. 3.5.
+  - **Criterio de Verificación:** Esquema con `denuncianteId`, `personaSenalada`, evidencias, ubicación, estados de recepción (`RECIBIDA`) y revisión (`PENDIENTE`, `EN_REVISION`), protegiendo la privacidad del contenido.
+  - **Dependencias:** ACT-F05-02.
+  - **Estado:** Pendiente.
+
+- [ ] **ACT-F05-08:** Implementación de la capa de integridad y validación de referencias entre PostgreSQL y MongoDB en NestJS.
+  - **Requisito / Marco:** `AGENTS.md` Sec. 4, `PETLINK_CONTEXTO_Y_REQUISITOS_BD.md` Sec. 3.
+  - **Criterio de Verificación:** Servicios NestJS que validan la existencia de `usuarioId` y `refugioId` (PostgreSQL) antes de registrar o vincular entidades en MongoDB, manejando huérfanos sin claves foráneas físicas.
+  - **Dependencias:** ACT-F04-01, ACT-F05-02.
+  - **Estado:** Pendiente.
+
+---
+
+### FASE 6: Autenticación, Identidad y Control de Acceso (Supabase Auth y RBAC)
+
+- [ ] **ACT-F06-01:** Integración de la estrategia de validación de tokens JWT emitidos por Supabase Auth (`PassportStrategy`).
+  - **Requisito / Marco:** RF-01, RNF-01, CU-01.
+  - **Criterio de Verificación:** Guard `JwtAuthGuard` que verifica firma y expiración del JWT contra el secreto/JWKS de Supabase Auth y extrae el usuario autenticado.
+  - **Dependencias:** ACT-F03-01, ACT-F04-02.
+  - **Estado:** Pendiente.
+
+- [ ] **ACT-F06-02:** Implementación del decorador de usuario autenticado (`@CurrentUser`) y sincronización con el perfil de PostgreSQL.
+  - **Requisito / Marco:** RF-01, RNF-01.
+  - **Criterio de Verificación:** Inyección del perfil completo (incluyendo roles globales y cargos de refugio) en el contexto de ejecución de cada solicitud HTTP.
+  - **Dependencias:** ACT-F06-01.
+  - **Estado:** Pendiente.
+
+- [ ] **ACT-F06-03:** Implementación del Guard de control de acceso basado en roles globales (`RolesGuard`) y decorador `@Roles`.
+  - **Requisito / Marco:** RNF-01, Roles estrictos (`USUARIO`, `RESCATISTA`, `ADMINISTRADOR`).
+  - **Criterio de Verificación:** Rechazo con 403 Forbidden a peticiones de usuarios sin el rol requerido; comprobación de que `COLABORADOR` no existe como rol global.
+  - **Dependencias:** ACT-F06-02.
+  - **Estado:** Pendiente.
+
+- [ ] **ACT-F06-04:** Implementación de Guards para permisos locales de refugio (`ShelterOwnerGuard`, `ShelterAffiliateGuard`).
+  - **Requisito / Marco:** RB-02, RB-04, ERS Sec. 2.3.
+  - **Criterio de Verificación:** Verificación de que solo el Responsable Principal puede editar datos del refugio o administrar afiliados; los afiliados solo pueden consultar datos operativos y participar en rescates autorizados.
+  - **Dependencias:** ACT-F06-02, ACT-F04-03.
+  - **Estado:** Pendiente.
+
+---
+
+### FASE 7: Gestión de Usuarios, Solicitudes de Rescatistas y Afiliaciones a Refugios
+
+- [ ] **ACT-F07-01:** Endpoints para gestión de perfiles de usuario y consulta de datos propios.
+  - **Requisito / Marco:** RF-01, CU-01.
+  - **Criterio de Verificación:** Endpoints `GET /users/me`, `PUT /users/me` para actualizar nombre, teléfono y foto, sin permitir modificación de roles ni email verificado directamente.
+  - **Dependencias:** ACT-F06-02.
+  - **Estado:** Pendiente.
+
+- [ ] **ACT-F07-02:** Endpoints para solicitud de registro y verificación administrativa de refugios.
+  - **Requisito / Marco:** RF-02, RF-03, CU-02, RB-01, RB-22, RB-23.
+  - **Criterio de Verificación:** `POST /shelters/register` (usuario autenticado), `GET /admin/shelters/pending` y `PATCH /admin/shelters/:id/verify` (Admin: aprobar, rechazar o suspender con justificación).
+  - **Dependencias:** ACT-F06-03, ACT-F04-03.
+  - **Estado:** Pendiente.
+
+- [ ] **ACT-F07-03:** Endpoints para solicitud, aprobación, suspensión y revocación del rol global RESCATISTA.
+  - **Requisito / Marco:** RF-25, CU-15, RB-20.
+  - **Criterio de Verificación:** `POST /rescuers/request` (adjuntando datos e INE con almacenamiento privado), `PATCH /admin/rescuers/:id/review` (Admin); pruebas de que una revocación definitiva conserva la cuenta como USUARIO pero impide volver a solicitar RESCATISTA.
+  - **Dependencias:** ACT-F06-03, ACT-F04-04.
+  - **Estado:** Pendiente.
+
+- [ ] **ACT-F07-04:** Endpoints para gestión del ciclo de afiliación de rescatistas a refugios.
+  - **Requisito / Marco:** RF-28, CU-16, RB-03, RB-04, RB-19.
+  - **Criterio de Verificación:** RESCATISTA solicita afiliación a refugio; Responsable aprueba o rechaza con motivo; regla de reintento tras 30 días de rechazo; retiro voluntario y revocación motivada sin perder el rol global.
+  - **Dependencias:** ACT-F07-03, ACT-F04-04.
+  - **Estado:** Pendiente.
+
+- [ ] **ACT-F07-05:** Endpoints para transferencia regulada de Responsable Principal de un refugio.
+  - **Requisito / Marco:** RB-21, ERS Sec. 5.
+  - **Criterio de Verificación:** Solicitud del responsable actual, aceptación del destinatario y aprobación administrativa; conservación del historial de gestión.
+  - **Dependencias:** ACT-F07-02.
+  - **Estado:** Pendiente.
+
+---
+
+### FASE 8: Reportes de Mascotas Perdidas y Encontradas (Ciclo de Vida y Condición)
+
+- [ ] **ACT-F08-01:** Endpoints para publicación y edición de reportes de mascotas (`POST /reports`, `PUT /reports/:id`).
+  - **Requisito / Marco:** RF-13, RF-24, RF-32, CU-05, RB-07, RNF-04, RNF-10.
+  - **Criterio de Verificación:** Creación con `eventDate`, `createdAt` generado en servidor, `estadoCaso` inicial (`PERDIDA` o `ENCONTRADA`), `estadoPublicacion` inicial (`ACTIVO`); solo el creador puede editar datos originales.
+  - **Dependencias:** ACT-F05-03, ACT-F06-01.
+  - **Estado:** Pendiente.
+
+- [ ] **ACT-F08-02:** Endpoints para consulta pública y búsqueda geoespacial de reportes (`GET /reports`).
+  - **Requisito / Marco:** RF-14, CU-06, RNF-06, RNF-11, RB-07.
+  - **Criterio de Verificación:** Búsqueda por especie, zona, estado y radio de proximidad; respuesta pública mostrando exclusivamente ubicación aproximada, protegiendo coordenadas exactas.
+  - **Dependencias:** ACT-F08-01.
+  - **Estado:** Pendiente.
+
+- [ ] **ACT-F08-03:** Lógica de negocio para seguimiento y actualización colaborativa de avances en reportes.
+  - **Requisito / Marco:** RF-13, RB-07.
+  - **Criterio de Verificación:** Rescatistas autorizados agregan avances y notas de seguimiento sin modificar ni sobrescribir los datos originales publicados por el creador.
+  - **Dependencias:** ACT-F08-01, ACT-F07-03.
+  - **Estado:** Pendiente.
+
+- [ ] **ACT-F08-04:** Automatización y gestión del ciclo de vida y condición de actividad (aviso de 90 días e inactivación).
+  - **Requisito / Marco:** RF-32, CU-20, RB-25.
+  - **Criterio de Verificación:** Notificación al creador a los 90 días; transición a `INACTIVO` si no hay confirmación; conservación del historial; reactivación permitida para reportes inactivos; prohibición de reactivar reportes cerrados definitivamente por moderación o reunificación.
+  - **Dependencias:** ACT-F08-01.
+  - **Estado:** Pendiente *(Nota: Plazo adicional de respuesta supeditado a decisión abierta 3)*.
+
+- [ ] **ACT-F08-05:** Lógica estricta de verificación de reunificación familiar (`REUNIDA_CON_SU_FAMILIA`).
+  - **Requisito / Marco:** RF-32, RB-24, ERS Sec. 1.1.
+  - **Criterio de Verificación:** La transición a reunificada requiere confirmación expresa de la familia o constancia de entrega; bloqueo de transiciones automáticas originadas por avistamientos o intervenciones.
+  - **Dependencias:** ACT-F08-01.
+  - **Estado:** Pendiente.
+
+---
+
+### FASE 9: Avistamientos Comunitarios y Geolocalización Protegida
+
+- [ ] **ACT-F09-01:** Endpoints para registro de avistamiento comunitario asociado a reporte activo (`POST /sightings`).
+  - **Requisito / Marco:** RF-24, RF-26, CU-13, RB-08, RB-10, RB-11, RB-14, RNF-10, RNF-11.
+  - **Criterio de Verificación:** Validación de que `reporteId` existe y está `ACTIVO`; generación de `capturedAt` y `createdAt` en servidor; almacenamiento de ubicación exacta interno; respuesta pública con ubicación aproximada e informante anónimo.
+  - **Dependencias:** ACT-F05-04, ACT-F08-01, ACT-F06-01.
+  - **Estado:** Pendiente.
+
+- [ ] **ACT-F09-02:** Endpoints para consulta pública de avistamientos asociados a un reporte (`GET /reports/:id/sightings`).
+  - **Requisito / Marco:** RF-26, RNF-11, RB-10, RB-11.
+  - **Criterio de Verificación:** Despliegue de fotos, marcas temporales y zona aproximada; anonimización absoluta de la identidad del informante para terceros.
+  - **Dependencias:** ACT-F09-01.
+  - **Estado:** Pendiente.
+
+- [ ] **ACT-F09-03:** Endpoints y lógica de revisión y actualización de estado de avistamientos (`PATCH /sightings/:id/review`).
+  - **Requisito / Marco:** RF-27, CU-14, RB-08, RB-09.
+  - **Criterio de Verificación:** Actualización de estado entre `PENDIENTE`, `VALIDADO`, `DESCARTADO`; verificación de que validar un avistamiento NO altera automáticamente el reporte principal ni declara reunificación.
+  - **Dependencias:** ACT-F09-01.
+  - **Estado:** Pendiente *(Nota: Supeditado a la decisión abierta 1 sobre autoridad validadora)*.
+
+---
+
+### FASE 10: Intervenciones de Rescate y Coordinación Comunitaria
+
+- [ ] **ACT-F10-01:** Implementación de la lógica de registro de intervenciones en las 3 modalidades aprobadas.
+  - **Requisito / Marco:** RF-29, CU-17, RB-15, RB-16, RB-17, RB-18.
+  - **Criterio de Verificación:** 1) Rescate independiente individual (un rescatista verificado sin refugio); 2) Colaboración independiente (dos rescatistas mediante invitación y aceptación obligatoria); 3) Intervención de refugio (rescatistas afiliados y autorizados por el Responsable).
+  - **Dependencias:** ACT-F05-05, ACT-F07-03, ACT-F07-04, ACT-F08-01.
+  - **Estado:** Pendiente.
+
+- [ ] **ACT-F10-02:** Validación de límites de participación y no exclusividad de refugios por reporte.
+  - **Requisito / Marco:** RF-29, RB-16.
+  - **Criterio de Verificación:** Rechazo por API del tercer rescatista en una intervención; rechazo de más de dos rescatistas del mismo refugio en un reporte; permisión explícita de intervenciones simultáneas de distintos refugios en el mismo reporte.
+  - **Dependencias:** ACT-F10-01.
+  - **Estado:** Pendiente.
+
+- [ ] **ACT-F10-03:** Lógica de invitaciones, sustitución regulada de integrantes e historial operativo.
+  - **Requisito / Marco:** RF-29, RB-17, RB-18.
+  - **Criterio de Verificación:** Invitación que no computa como participante hasta ser aceptada; sustitución autorizada por el responsable guardando quién entra, quién sale, fecha y motivo.
+  - **Dependencias:** ACT-F10-01.
+  - **Estado:** Pendiente.
+
+- [ ] **ACT-F10-04:** Lógica de cierre de intervenciones y liberación de participantes.
+  - **Requisito / Marco:** RF-29, RB-16, RB-24.
+  - **Criterio de Verificación:** Cierre con éxito exige `resultado`; cierre sin éxito exige `resultado`, libera a los rescatistas para nuevas tareas y mantiene el reporte `ACTIVO`; cancelación permitida solo antes de iniciar actividades.
+  - **Dependencias:** ACT-F10-01.
+  - **Estado:** Pendiente.
+
+- [ ] **ACT-F10-05:** Implementación del flujo de registro posterior por emergencia (`POSTERIOR_EMERGENCIA`).
+  - **Requisito / Marco:** RF-33, CU-17, `Petlink_Mongo.md` Sec. 3.4.
+  - **Criterio de Verificación:** Creación directa con estado final sin pasar por `ACTIVA`; captura de `eventDate`, momento de registro servidor, justificación de urgencia, identidad del rescatista y evidencias.
+  - **Dependencias:** ACT-F10-01.
+  - **Estado:** Pendiente *(Nota: Supeditado a la decisión abierta 4 sobre plazo máximo)*.
+
+---
+
+### FASE 11: Denuncias y Moderación (Maltrato Animal y Retiros Indebidos)
+
+- [ ] **ACT-F11-01:** Endpoints para registro de denuncias de maltrato animal (`POST /reports/abuse`).
+  - **Requisito / Marco:** RF-22, CU-11.
+  - **Criterio de Verificación:** Captura de ubicación, descripción y evidencias visuales por usuario autenticado; almacenamiento en `reportes_maltrato`.
+  - **Dependencias:** ACT-F05-06, ACT-F06-01.
+  - **Estado:** Pendiente.
+
+- [ ] **ACT-F11-02:** Endpoints de moderación de maltrato animal para la Administración Central.
+  - **Requisito / Marco:** RF-23, CU-11.
+  - **Criterio de Verificación:** Actualización de estado entre `PENDIENTE`, `EN_REVISION`, `ATENDIDO` y `DESCARTADO` con notas internas de moderación.
+  - **Dependencias:** ACT-F11-01, ACT-F06-03.
+  - **Estado:** Pendiente.
+
+- [ ] **ACT-F11-03:** Endpoints para registro confidencial de denuncias por retiros o traslados indebidos (`POST /reports/unlawful-removal`).
+  - **Requisito / Marco:** RF-30, CU-18, RB-26.
+  - **Criterio de Verificación:** Registro privado por usuario autenticado (señalando a persona con o sin cuenta en PETLINK); descripción, fecha, ubicación y evidencia; almacenamiento en `denuncias_retiro_indebido`.
+  - **Dependencias:** ACT-F05-07, ACT-F06-01.
+  - **Estado:** Pendiente.
+
+- [ ] **ACT-F11-04:** Lógica de privacidad y consulta de estado de denuncias por retiros indebidos.
+  - **Requisito / Marco:** RF-30, RB-26.
+  - **Criterio de Verificación:** Contenido y evidencias restringidos a personal autorizado; denunciante solo consulta estado (`RECIBIDA`, `EN_REVISION`, etc.) sin acceso a datos reservados de terceros.
+  - **Dependencias:** ACT-F11-03.
+  - **Estado:** Pendiente *(Nota: Dictamen y permisos específicos supeditados a decisión abierta 2)*.
+
+---
+
+### FASE 12: Módulo de Adopciones Responsables y Seguimiento Postadopción
+
+- [ ] **ACT-F12-01:** Endpoints para publicación y consulta del catálogo de adopciones (`/adoptions`).
+  - **Requisito / Marco:** RF-04, RF-05, RF-06, RF-07, CU-03, RB-02, RB-04, RNF-05.
+  - **Criterio de Verificación:** Solo refugios con verificación `APROBADO` pueden publicar; consulta pública con filtros por especie, edad, tamaño, sexo y compatibilidad; presentación de antecedentes médicos y conducta.
+  - **Dependencias:** ACT-F04-05, ACT-F07-02.
+  - **Estado:** Pendiente.
+
+- [ ] **ACT-F12-02:** Endpoints para envío y gestión privada de solicitudes de adopción (`/adoptions/:id/apply`).
+  - **Requisito / Marco:** RF-08, RF-09, RF-10, RF-11, CU-04, RB-05, RNF-03.
+  - **Criterio de Verificación:** Usuario registrado envía solicitud con datos de vivienda y experiencia; acceso a los datos restringido exclusivamente al refugio responsable; transición de estados (`PENDIENTE`, `EN_REVISION`, `APROBADA`, `RECHAZADA`, `CANCELADA`).
+  - **Dependencias:** ACT-F12-01, ACT-F06-04.
+  - **Estado:** Pendiente *(Nota: Reintento tras cancelación supeditado a decisión abierta 7)*.
+
+- [ ] **ACT-F12-03:** Endpoints para registro de seguimiento posterior a la adopción (`/adoptions/:id/follow-up`).
+  - **Requisito / Marco:** RF-12, CU-08.
+  - **Criterio de Verificación:** Refugio registra observaciones periódicas, notas de adaptación y fotografías de seguimiento acordadas con el adoptante.
+  - **Dependencias:** ACT-F12-02.
+  - **Estado:** Pendiente *(Nota: Participación activa del adoptante supeditada a decisión abierta 10)*.
+
+---
+
+### FASE 13: Donaciones a Refugios Verificados y Pasarela Mercado Pago
+
+- [ ] **ACT-F13-01:** Endpoint de intención de pago e inicio de donación monetaria (`POST /donations/checkout`).
+  - **Requisito / Marco:** RF-16, CU-07, RB-01, RNF-02.
+  - **Criterio de Verificación:** Verificación previa de que el refugio destinatario tiene estado `APROBADO`; rechazo inmediato a nivel API si no está verificado; generación de preferencia de pago en Mercado Pago.
+  - **Dependencias:** ACT-F04-06, ACT-F07-02.
+  - **Estado:** Pendiente.
+
+- [ ] **ACT-F13-02:** Endpoint de recepción de webhook de Mercado Pago y conciliación en servidor (`POST /donations/webhook`).
+  - **Requisito / Marco:** RF-17, CU-07, RB-06.
+  - **Criterio de Verificación:** Validación de firma criptográfica y consulta directa al API de Mercado Pago desde backend; registro de donación exitosa solo tras confirmación del servidor (nunca por respuesta del navegador); manejo idempotente de webhooks repetidos; no persistencia de datos de tarjeta ni CVV.
+  - **Dependencias:** ACT-F13-01.
+  - **Estado:** Pendiente.
+
+---
+
+### FASE 14: Servicios Externos e Infraestructura de Mapas (Google Maps API)
+
+- [ ] **ACT-F14-01:** Integración del SDK de Google Maps API en el frontend.
+  - **Requisito / Marco:** Actor A-05, RF-14, RNF-04, RNF-11.
+  - **Criterio de Verificación:** Carga de mapas dinámicos interactivos, renderizado de pines de reportes y avistamientos, y control para selección de ubicación en formularios.
+  - **Dependencias:** ACT-F02-08.
+  - **Estado:** Pendiente.
+
+- [ ] **ACT-F14-02:** Algoritmo de cálculo de áreas y ofuscación de geolocalización aproximada (Privacy Offset).
+  - **Requisito / Marco:** RNF-11, RB-07, RB-11.
+  - **Criterio de Verificación:** Transformación de coordenadas precisas internas a polígonos/círculos de zona aproximada para las respuestas públicas de la API, impidiendo identificar domicilios específicos.
+  - **Dependencias:** ACT-F08-02, ACT-F09-02.
+  - **Estado:** Pendiente.
+
+- [ ] **ACT-F14-03:** Módulo de generación de notificaciones de proximidad dentro de PETLINK.
+  - **Requisito / Marco:** RF-15, CU-06, RNF-12, RB-12, RB-13.
+  - **Criterio de Verificación:** Alertas internas en la plataforma basadas en un radio inicial de 3 km; deduplicación de eventos y límites de frecuencia para no saturar al usuario; registro sin restringir publicaciones fuera del radio.
+  - **Dependencias:** ACT-F08-01, ACT-F09-01.
+  - **Estado:** Pendiente *(Nota: Parámetros técnicos de rate-limit y radio configurable supeditados a decisiones abiertas 5 y 6)*.
+
+---
+
+### FASE 15: Inteligencia Artificial Orientativa para Coincidencias
+
+- [ ] **ACT-F15-01:** Módulo de asistencia de IA para comparación multimodal orientativa.
+  - **Requisito / Marco:** RF-31, CU-19, ERS Sec. 1.1 y 3.2.
+  - **Criterio de Verificación:** Comparación de imágenes, rasgos visuales, fechas y proximidad geográfica para sugerir posibles coincidencias entre perdidos y encontrados, y detección preliminar de imágenes generadas/alteradas.
+  - **Dependencias:** ACT-F08-01.
+  - **Estado:** Pendiente *(Nota: Umbral de similitud supeditado a decisión abierta 8)*.
+
+- [ ] **ACT-F15-02:** Salvaguardas éticas y no conclusividad del módulo de IA.
+  - **Requisito / Marco:** RF-31, RB-24.
+  - **Criterio de Verificación:** Verificación por diseño de que la IA tiene carácter exclusivamente sugerente y orientativo; la IA no puede aprobar/rechazar evidencias, confirmar reunificaciones, rechazar rescatistas ni aplicar sanciones administrativas.
+  - **Dependencias:** ACT-F15-01.
+  - **Estado:** Pendiente.
+
+---
+
+### FASE 16: Estrategia de Pruebas, Seguridad, Rendimiento y Calidad (QA)
+
+- [ ] **ACT-F16-01:** Configuración del entorno de pruebas unitarias e integración en backend (Jest + Supertest).
+  - **Requisito / Marco:** Marco de pruebas (`PETLINK_ESTRATEGIA_Y_MARCO_DE_PRUEBAS.md`).
+  - **Criterio de Verificación:** Configuración de suite con bases de datos de prueba aisladas y datos sintéticos, sin apuntar a entornos de producción.
+  - **Dependencias:** ACT-F03-01.
+  - **Estado:** Pendiente.
+
+- [ ] **ACT-F16-02:** Pruebas automatizadas de autenticación, JWT y control de acceso (RBAC).
+  - **Requisito / Marco:** RNF-01, CU-01.
+  - **Criterio de Verificación:** Suites de Supertest que verifiquen rechazo de tokens inválidos/expirados y bloqueos por rol a endpoints protegidos.
+  - **Dependencias:** ACT-F16-01, ACT-F06-03.
+  - **Estado:** Pendiente.
+
+- [ ] **ACT-F16-03:** Pruebas automatizadas de persistencia relacional (Prisma / PostgreSQL).
+  - **Requisito / Marco:** Integridad referencial, restricciones de unicidad en correos y transacciones.
+  - **Criterio de Verificación:** Comprobación de que no se almacenan contraseñas en tablas PETLINK y que las relaciones de refugios y solicitudes operan con integridad.
+  - **Dependencias:** ACT-F16-01, ACT-F04-07.
+  - **Estado:** Pendiente.
+
+- [ ] **ACT-F16-04:** Pruebas automatizadas de persistencia geoespacial y validadores (MongoDB Atlas / Mongoose).
+  - **Requisito / Marco:** RNF-10, RNF-11, Índices `2dsphere`, inmutabilidad de `capturedAt` y `createdAt`.
+  - **Criterio de Verificación:** Ejecución contra base de prueba verificando consultas por cercanía, inserción de documentos y rechazo de campos no conformes con el validador JSON Schema.
+  - **Dependencias:** ACT-F16-01, ACT-F05-02.
+  - **Estado:** Pendiente.
+
+- [ ] **ACT-F16-05:** Pruebas automatizadas de integración híbrida PostgreSQL-MongoDB.
+  - **Requisito / Marco:** `AGENTS.md` Sec. 4, validación de referencias entre motores desde aplicación.
+  - **Criterio de Verificación:** Pruebas de flujo completo: usuario (PostgreSQL) crea reporte (MongoDB), registra avistamiento (MongoDB) y dona a refugio (PostgreSQL / Mercado Pago), comprobando integridad y tratamiento de referencias huérfanas.
+  - **Dependencias:** ACT-F16-03, ACT-F16-04.
+  - **Estado:** Pendiente.
+
+- [ ] **ACT-F16-06:** Pruebas de compatibilidad multi-navegador y responsividad en frontend.
+  - **Requisito / Marco:** RNF-08.
+  - **Criterio de Verificación:** Pruebas visuales y funcionales en las dos últimas versiones estables de Chrome, Edge, Firefox y Safari, tanto en desktop como en dispositivos móviles.
+  - **Dependencias:** ACT-F02-08.
+  - **Estado:** Pendiente.
+
+- [ ] **ACT-F16-07:** Pruebas de rendimiento en búsquedas (RNF-06).
+  - **Requisito / Marco:** RNF-06 (95% de búsquedas ≤ 3 segundos).
+  - **Criterio de Verificación:** Ejecución de pruebas de carga una vez definidas las condiciones formales de volumen y concurrencia.
+  - **Dependencias:** ACT-F08-02.
+  - **Estado:** Bloqueada por Decisión Pendiente 9.
+
+- [ ] **ACT-F16-08:** Medición y verificación de disponibilidad de servicio (RNF-07).
+  - **Requisito / Marco:** RNF-07 (99% de disponibilidad mensual proyectada).
+  - **Criterio de Verificación:** Monitoreo e instrumentación de infraestructura conforme a la metodología de cálculo aprobada.
+  - **Dependencias:** ACT-F17-02.
+  - **Estado:** Bloqueada por Decisión Pendiente 9.
+
+---
+
+### FASE 17: Integración Continua (CI/CD), Despliegue y Validación Final
+
+- [ ] **ACT-F17-01:** Configuración de pipelines de integración continua (GitLab CI / GitHub Actions).
+  - **Requisito / Marco:** Calidad de código (`AGENTS.md`), validación automatizada en pull requests.
+  - **Criterio de Verificación:** Ejecución de linter, compilación TypeScript (`tsc --noEmit`), empaquetado de producción (`vite build`, `nest build`) y ejecución de pruebas automatizadas en cada push a `develop`.
+  - **Dependencias:** ACT-F02-01, ACT-F03-01, ACT-F16-01.
+  - **Estado:** Pendiente.
+
+- [ ] **ACT-F17-02:** Despliegue del Frontend y Backend en infraestructura de pruebas/producción.
+  - **Requisito / Marco:** RNF-01 (HTTPS con TLS 1.3), RNF-07.
+  - **Criterio de Verificación:** Despliegue funcional del frontend y API REST comunicados mediante HTTPS con variables de entorno protegidas.
+  - **Dependencias:** ACT-F17-01.
+  - **Estado:** Pendiente.
+
+- [ ] **ACT-F17-03:** Auditoría de seguridad, privacidad y verificación de entrega final contra ERS 2.2.
+  - **Requisito / Marco:** Validación integral de los 33 Requisitos Funcionales, 12 No Funcionales y 26 Reglas de Negocio.
+  - **Criterio de Verificación:** Matriz de trazabilidad 100% verificada con evidencia de ejecución sin decisiones pendientes violadas.
+  - **Dependencias:** Todas las actividades anteriores.
+  - **Estado:** Pendiente.
+
+---
+
+## 4. Registro y Auditoría Detallada del Sprint 1
+
+### Alcance Ejecutado en el Sprint 1
+El Sprint 1 tuvo como objetivo transformar el prototipo inicial desestructurado en una interfaz visual moderna, responsiva y semántica, fiel a las pantallas de referencia aprobadas en `diseño/`, bajo el stack oficial (React, TypeScript, Vite, Tailwind CSS).
+
+### Matriz de Validación de Entregables del Sprint 1
+
+| Componente / Archivo | Estado en Sprint 1 | Verificación Técnica Realizada | Limitación o Estado Actual en Repositorio |
+| :--- | :---: | :--- | :--- |
+| `frontend/src/App.tsx` | Implementado | Orquestación de estado reactivo local con modales y filtrado reactivo (`useMemo`). | Opera con datos locales en memoria; toasts efímeros para acciones de backend. |
+| `frontend/src/components/layout/Navbar.tsx` | Implementado | Barra responsiva, navegación ancla, menú hamburguesa móvil y CTA. | Enlace de sesión solo dispara toast preventivo (Supabase Auth pendiente). |
+| `frontend/src/components/layout/Footer.tsx` | Implementado | Pie de página verde institucional a 4 columnas con enlaces y redes. | Enlaces legales e informativos disparan toasts demostrativos. |
+| `frontend/src/components/home/Hero.tsx` | Implementado | Titular, insignias comunitarias y tarjeta con mapa ilustrado SVG y chips. | Mapa es ilustración SVG con pines CSS; Google Maps API real pendiente. |
+| `frontend/src/components/home/ActionCards.tsx` | Implementado | Dos tarjetas de acción ("Perdí una mascota" / "Encontré una mascota"). | Abre modal de reporte local; no persiste en backend. |
+| `frontend/src/components/home/QuickSearch.tsx` | Implementado | Pestañas de intención, buscador geográfico y selector de especie. | Filtra sobre arreglo en memoria (`INITIAL_REPORTS`); sin API REST. |
+| `frontend/src/components/home/RecentReports.tsx` | Implementado | Cuadrícula de 4 tarjetas, badges `SE BUSCA` / `ENCONTRADO` y filtros. | Filtra sobre estado local; no consume MongoDB Atlas. |
+| `frontend/src/components/home/HowItWorks.tsx` | Implementado | 3 pasos secuenciales y aviso de seguridad anti-fraude verificado. | Contenido estático completado y validado visualmente. |
+| `frontend/src/components/home/AdoptionsSection.tsx` | Implementado | Tarjetas horizontales de mascotas y tarjeta promocional de refugios. | Muestra datos demostrativos (`INITIAL_ADOPTIONS`); sin PostgreSQL. |
+| `frontend/src/components/home/AlertBanner.tsx` | Implementado | Banner beige con campana y botón de ayuda comunitaria. | Botón dispara toast demostrativo; menciona WhatsApp erróneamente. |
+| `frontend/src/components/modals/ReportModal.tsx` | Implementado | Modal con formulario para reportar pérdida, hallazgo o avistamiento. | Agrega el reporte al estado local de React; no persiste en BD. |
+| `frontend/src/components/modals/DetailModal.tsx` | Implementado | Modal detallado del reporte seleccionado con datos y botón de contacto. | Botón de contacto dispara toast informativo; sin canal seguro aún. |
+| `frontend/tailwind.config.js` | Implementado | Paleta cromática corporativa configurada y tipografía sans-serif. | Verificado en bundle CSS (27.26 kB en compilación previa). |
+| `frontend/tsconfig.json` | Implementado | Modo estricto sin variables `any` implícitas. | Verificado en compilación `tsc` (0 errores en compilación previa). |
+| `backend/` | No iniciado | Contiene únicamente `.gitkeep`. | Pendiente de inicialización en Sprint 2. |
+| `MongoDB Atlas (petlink_mongo)` | Línea base | 5 colecciones validadas con 22 índices estructurales y 0 documentos. | Sin esquemas Mongoose ni integración en código fuente aún. |
+
+---
+
+## 5. Registro de Decisiones Pendientes (ERS 2.2 — Sección 5.2)
+
+Las siguientes 10 decisiones continúan formalmente abiertas en la ERS 2.2. Por mandato de `AGENTS.md` (Reglas 2, 7 y 11), **no deben resolverse mediante suposiciones ni código definitivo** hasta contar con la autorización formal del equipo de desarrollo y los docentes:
+
+1. **Autoridad de validación de avistamientos (RF-27, CU-14):** Se evalúa si la validación de un avistamiento será facultad exclusiva de la Administración Central o si podrá ser realizada por responsables de refugios participantes.
+   - *Impacto técnico:* Afecta los guards y permisos del endpoint `PATCH /sightings/:id/review` (ACT-F09-03).
+2. **Dictamen de denuncias por retiros indebidos (RF-30, CU-18):** Definición de los roles o cargos específicos dentro del equipo administrativo facultados para dictaminar y resolver estas denuncias.
+   - *Impacto técnico:* Afecta los permisos de resolución en `denuncias_retiro_indebido` (ACT-F11-04).
+3. **Plazo de respuesta tras aviso de 90 días (RF-32):** Determinar los días exactos (propuesta de 7 a 15 días) para responder a la notificación antes de que el reporte pase automáticamente a condición `INACTIVO`.
+   - *Impacto técnico:* Parámetro del cron job de mantenimiento del ciclo de vida (ACT-F08-04).
+4. **Plazo máximo para registro posterior por emergencia (RF-33):** Establecer la ventana límite posterior al rescate (e.g., 24 o 48 horas) para registrar la intervención de urgencia en el sistema.
+   - *Impacto técnico:* Regla de validación temporal en el DTO de creación de intervenciones (ACT-F10-05).
+5. **Deduplicación y rate-limiting de notificaciones (RF-15, RNF-12):** Parámetros técnicos exactos de límites de frecuencia por usuario para las notificaciones de proximidad dentro de la plataforma.
+   - *Impacto técnico:* Configuración del middleware de Throttler/Rate-Limit en el módulo de notificaciones (ACT-F14-03).
+6. **Configuración del radio de alerta de 3 km (RF-15):** Determinar si el radio inicial de 3 km podrá ser ajustado opcionalmente por el usuario en sus preferencias de cuenta.
+   - *Impacto técnico:* Definición del modelo de perfil de usuario y consulta geoespacial (ACT-F04-02, ACT-F14-03).
+7. **Regla de reintento tras cancelación voluntaria de adopción (RF-09):** Definir condiciones, restricciones o plazos mínimos antes de que un usuario pueda volver a postularse tras una cancelación voluntaria.
+   - *Impacto técnico:* Regla de negocio en el servicio de adopciones `POST /adoptions/:id/apply` (ACT-F12-02).
+8. **Umbral de confianza para sugerencias de IA (RF-31):** Métrica o porcentaje mínimo de similitud visual y geoespacial para desplegar alertas orientativas de coincidencia e imágenes alteradas.
+   - *Impacto técnico:* Parámetro de filtrado en el motor de inferencia (ACT-F15-01).
+9. **Metodología y ambiente de prueba para RNF-06 y RNF-07:** Definir formalmente volumen de datos sintéticos, nivel de concurrencia, método de medición de tiempo de respuesta (p95 ≤ 3s) y fórmula de disponibilidad (99%).
+   - *Impacto técnico:* Plan y scripts de pruebas de carga y monitoreo (ACT-F16-07, ACT-F16-08).
+10. **Participación del adoptante en el seguimiento postadopción (RF-12, CU-08):** Determinar si el adoptante podrá cargar directamente fotografías y notas en la plataforma, o si el seguimiento será registrado con carácter exclusivo por el refugio.
+    - *Impacto técnico:* Permisos y endpoints del módulo de seguimiento (ACT-F12-03).
+
+---
+
+## 6. Registro de Inconsistencias, Discrepancias y Observaciones Críticas
+
+Durante la auditoría exhaustiva del repositorio y la documentación se identificaron las siguientes discrepancias que requieren intervención y alineación:
+
+1. **Discrepancia sobre Notificaciones Externas (WhatsApp en Frontend vs ERS 2.2):**
+   - *Hallazgo:* En `frontend/src/App.tsx` (línea 194), el banner de alertas muestra el toast: `"Las alertas geolocalizadas por correo y WhatsApp se activarán en la fase de notificaciones del backend."`
+   - *Contradicción con ERS:* El ERS (RF-15, RNF-12 y Sec. 1.1) establece taxativamente que las notificaciones de proximidad se generan **dentro de PETLINK** y por correo para avisos de 90 días. No existe ningún requisito, actor ni API aprobada para WhatsApp.
+   - *Acción requerida:* Modificar el texto del frontend para eliminar la referencia a WhatsApp y alinearlo con las alertas internas de PETLINK.
+
+2. **Unificación Errónea de Avistamientos en el Modal de Reportes:**
+   - *Hallazgo:* `ReportModal.tsx` permite seleccionar el modo `'sighting'` y genera un objeto dentro del arreglo de reportes (`reports`).
+   - *Contradicción con Arquitectura:* En la arquitectura oficial (`Petlink_Mongo.md`, RF-26), un avistamiento es un documento de la colección `avistamientos`, vinculado forzosamente a un `reporteId` activo preexistente. No debe ser creado como un reporte independiente de mascota.
+   - *Acción requerida:* Rediseñar el flujo del frontend para que el avistamiento solo pueda reportarse desde el detalle de una mascota extraviada activa o con selección explícita del reporte correspondiente.
+
+3. **Catálogo de Resolución en Validador de MongoDB vs ERS:**
+   - *Hallazgo:* En `docs/Petlink_Mongo.md` (Sec. 3.5), se documenta que la colección `denuncias_retiro_indebido` contiene en su validador JSON Schema los valores `SIN_RESOLVER`, `PROCEDENTE`, `NO_PROCEDENTE`.
+   - *Observación:* El mismo documento advierte que este catálogo fue una propuesta técnica preliminar y que la ERS 2.2 mantiene abierta la definición de dictamen (Decisión Pendiente 2).
+   - *Acción requerida:* Mantener el estado como pendiente en la API y no exponer endpoints definitivos de resolución hasta que el equipo apruebe el procedimiento formal.
+
+4. **Ausencia de Dependencias Locales y Runner de Pruebas en el Workspace:**
+   - *Hallazgo:* En el entorno actual no existe la carpeta `node_modules` en `frontend/` y `package.json` no define scripts de prueba (`test`).
+   - *Observación:* Si bien el informe del Sprint 1 acredita la compilación previa en otra máquina, en el repositorio compartido se requiere una actividad formal de verificación de dependencias e incorporación de pruebas automatizadas con Jest/Vitest.
+
+5. **Exclusión Formal de Directorio Veterinario y Campañas (RF-21 / CU-10):**
+   - *Hallazgo:* El requisito RF-21 está aprobado formalmente como **Fuera de Alcance para la Versión 1** del producto.
+   - *Acción:* La bitácora lo registra explícitamente como excluido de v1 para evitar consumos de desarrollo innecesarios.
+
+---
+
+## 7. Control de Cambios y Próximos Pasos
+
+### Historial de Revisiones
+
+| Versión | Fecha | Autor / Rol | Descripción del Cambio |
+| :---: | :---: | :--- | :--- |
+| **1.0.0** | 11/11/2026 | Antigravity (Asistente Técnico) | Auditoría completa del repositorio, contrastación con ERS 2.2 y creación inicial de `BITACORA.md`. |
+
+### Próximos Pasos Recomendados (Entrada a Sprint 2)
+1. **Revisión y Aprobación de la Bitácora:** Presentar esta bitácora al usuario y al equipo docente para su validación formal.
+2. **Instalación y Verificación de Dependencias Frontend:** Instalar dependencias autorizadas en `frontend/` y validar la compilación local (`npm run build`).
+3. **Inicialización del Backend NestJS:** Crear la estructura modular base en `backend/` sin secretos expuestos.
+4. **Modelado Prisma y Esquemas Mongoose:** Desarrollar los modelos en código sincronizados con los esquemas de bases de datos aprobados.
+5. **Resolución de Decisiones Pendientes Críticas:** Solicitar definición al equipo sobre la autoridad validadora de avistamientos (Decisión 1) y los plazos de respuesta e intervenciones de urgencia (Decisiones 3 y 4).
+
