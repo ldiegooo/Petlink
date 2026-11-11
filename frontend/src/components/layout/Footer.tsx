@@ -1,0 +1,215 @@
+import type { MouseEvent } from 'react';
+import { PawPrint, Instagram, Facebook, Mail } from 'lucide-react';
+
+interface FooterProps {
+  onOpenReportModal?: () => void;
+  onNotice?: (msg: string) => void;
+}
+
+export const Footer = ({ onOpenReportModal, onNotice }: FooterProps) => {
+  const handleGenericClick = (e: MouseEvent, title: string) => {
+    e.preventDefault();
+    if (onNotice) {
+      onNotice(`La sección "${title}" estará disponible en las siguientes fases del proyecto.`);
+    }
+  };
+
+  return (
+    <footer className="bg-petlink-green-900 text-white pt-16 pb-12 border-t border-petlink-green-950">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-10 lg:gap-8">
+          {/* Brand Column */}
+          <div className="lg:col-span-2 space-y-4">
+            <a href="#inicio" className="flex items-center gap-2.5">
+              <div className="w-9 h-9 rounded-xl bg-petlink-green-600 text-white flex items-center justify-center shadow-sm">
+                <PawPrint className="w-5 h-5" />
+              </div>
+              <span className="font-extrabold text-2xl tracking-tight text-white">
+                PETLINK
+              </span>
+            </a>
+            <p className="text-emerald-100/80 text-sm max-w-sm leading-relaxed">
+              Más cerca de casa. Más cerca de una familia. Una comunidad unida por el cuidado animal.
+            </p>
+            <div className="flex items-center gap-3 pt-2">
+              <a
+                href="#redes"
+                onClick={(e) => handleGenericClick(e, 'Instagram')}
+                className="w-9 h-9 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-white transition-colors"
+                aria-label="Instagram"
+              >
+                <Instagram className="w-4 h-4" />
+              </a>
+              <a
+                href="#redes"
+                onClick={(e) => handleGenericClick(e, 'Facebook')}
+                className="w-9 h-9 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-white transition-colors"
+                aria-label="Facebook"
+              >
+                <Facebook className="w-4 h-4" />
+              </a>
+              <a
+                href="mailto:contacto@petlink.org"
+                className="w-9 h-9 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-white transition-colors"
+                aria-label="Correo de contacto"
+              >
+                <Mail className="w-4 h-4" />
+              </a>
+            </div>
+          </div>
+
+          {/* Column 2: Encontrar y ayudar */}
+          <div className="space-y-3">
+            <h4 className="text-white text-sm font-semibold tracking-wide">
+              Encontrar y ayudar
+            </h4>
+            <ul className="space-y-2 text-sm text-emerald-100/75">
+              <li>
+                <a href="#reportes" className="hover:text-white transition-colors">
+                  Mascotas perdidas
+                </a>
+              </li>
+              <li>
+                <a href="#reportes" className="hover:text-white transition-colors">
+                  Mascotas encontradas
+                </a>
+              </li>
+              <li>
+                <button
+                  onClick={onOpenReportModal}
+                  className="hover:text-white transition-colors text-left"
+                >
+                  Reportar una mascota
+                </button>
+              </li>
+              <li>
+                <a
+                  href="#consejos"
+                  onClick={(e) => handleGenericClick(e, 'Consejos de búsqueda')}
+                  className="hover:text-white transition-colors"
+                >
+                  Consejos de búsqueda
+                </a>
+              </li>
+              <li>
+                <a
+                  href="#rescatista"
+                  onClick={(e) => handleGenericClick(e, 'Quiero ser un rescatista')}
+                  className="hover:text-white transition-colors"
+                >
+                  Quiero ser un rescatista
+                </a>
+              </li>
+            </ul>
+          </div>
+
+          {/* Column 3: Nuevos comienzos */}
+          <div className="space-y-3">
+            <h4 className="text-white text-sm font-semibold tracking-wide">
+              Nuevos comienzos
+            </h4>
+            <ul className="space-y-2 text-sm text-emerald-100/75">
+              <li>
+                <a href="#adopciones" className="hover:text-white transition-colors">
+                  En adopción
+                </a>
+              </li>
+              <li>
+                <a href="#refugios" className="hover:text-white transition-colors">
+                  Nuestra red de refugios
+                </a>
+              </li>
+              <li>
+                <a
+                  href="#adopcion-responsable"
+                  onClick={(e) => handleGenericClick(e, 'Adopción responsable')}
+                  className="hover:text-white transition-colors"
+                >
+                  Adopción responsable
+                </a>
+              </li>
+              <li>
+                <a
+                  href="#soy-refugio"
+                  onClick={(e) => handleGenericClick(e, 'Soy un refugio')}
+                  className="hover:text-white transition-colors"
+                >
+                  Soy un refugio
+                </a>
+              </li>
+            </ul>
+          </div>
+
+          {/* Column 4: PETLINK */}
+          <div className="space-y-3">
+            <h4 className="text-white text-sm font-semibold tracking-wide">
+              PETLINK
+            </h4>
+            <ul className="space-y-2 text-sm text-emerald-100/75">
+              <li>
+                <a
+                  href="#comunidad"
+                  onClick={(e) => handleGenericClick(e, 'Nuestra comunidad')}
+                  className="hover:text-white transition-colors"
+                >
+                  Nuestra comunidad
+                </a>
+              </li>
+              <li>
+                <a href="#como-funciona" className="hover:text-white transition-colors">
+                  Cómo funciona
+                </a>
+              </li>
+              <li>
+                <a
+                  href="#ayuda"
+                  onClick={(e) => handleGenericClick(e, 'Ayuda y contacto')}
+                  className="hover:text-white transition-colors"
+                >
+                  Ayuda y contacto
+                </a>
+              </li>
+              <li>
+                <a
+                  href="#seguridad"
+                  onClick={(e) => handleGenericClick(e, 'Seguridad')}
+                  className="hover:text-white transition-colors"
+                >
+                  Seguridad
+                </a>
+              </li>
+            </ul>
+          </div>
+        </div>
+
+        {/* Bottom bar */}
+        <div className="mt-12 pt-8 border-t border-emerald-800/60 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-emerald-200/60">
+          <p>© 2026 PETLINK. Cada mascota importa.</p>
+          <div className="flex items-center gap-6">
+            <a
+              href="#privacidad"
+              onClick={(e) => handleGenericClick(e, 'Privacidad')}
+              className="hover:text-white transition-colors"
+            >
+              Privacidad
+            </a>
+            <a
+              href="#terminos"
+              onClick={(e) => handleGenericClick(e, 'Términos de uso')}
+              className="hover:text-white transition-colors"
+            >
+              Términos de uso
+            </a>
+            <a
+              href="#cookies"
+              onClick={(e) => handleGenericClick(e, 'Cookies')}
+              className="hover:text-white transition-colors"
+            >
+              Cookies
+            </a>
+          </div>
+        </div>
+      </div>
+    </footer>
+  );
+};

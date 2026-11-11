@@ -1,0 +1,239 @@
+import { useState, useMemo } from 'react';
+import { Navbar } from './components/layout/Navbar';
+import { Footer } from './components/layout/Footer';
+import { Hero } from './components/home/Hero';
+import { ActionCards } from './components/home/ActionCards';
+import { QuickSearch } from './components/home/QuickSearch';
+import { RecentReports } from './components/home/RecentReports';
+import { HowItWorks } from './components/home/HowItWorks';
+import { AdoptionsSection } from './components/home/AdoptionsSection';
+import { AlertBanner } from './components/home/AlertBanner';
+import { ReportModal } from './components/modals/ReportModal';
+import { DetailModal } from './components/modals/DetailModal';
+
+import { INITIAL_REPORTS } from './data/initialReports';
+import { INITIAL_ADOPTIONS } from './data/initialAdoptions';
+import { PetReport, FilterKind, ReportKind } from './types/report';
+import { AdoptionPet } from './types/adoption';
+
+export default function App() {
+  const [reports, setReports] = useState<PetReport[]>(INITIAL_REPORTS);
+  const [adoptions] = useState<AdoptionPet[]>(INITIAL_ADOPTIONS);
+
+  const [activeFilter, setActiveFilter] = useState<FilterKind>('Todos los reportes');
+  const [searchLocation, setSearchLocation] = useState<string>('');
+  const [searchSpecies, setSearchSpecies] = useState<string>('Todas las mascotas');
+
+  const [selectedReport, setSelectedReport] = useState<PetReport | null>(null);
+  const [reportModalMode, setReportModalMode] = useState<ReportKind | null>(null);
+
+  const [toastMessage, setToastMessage] = useState<string | null>(null);
+
+  const showToast = (msg: string) => {
+    setToastMessage(msg);
+    setTimeout(() => {
+      setToastMessage(null);
+    }, 4000);
+  };
+
+  // Filtered reports calculation
+  const filteredReports = useMemo(() => {
+    return reports.filter((report) => {
+      // Kind filter
+      if (activeFilter === 'Perdidos' && report.kind !== 'lost') {
+        return false;
+      }
+      if (activeFilter === 'Encontrados' && report.kind !== 'found') {
+        return false;
+      }
+
+      // Location search
+      if (
+        searchLocation &&
+        !report.location.toLowerCase().includes(searchLocation.toLowerCase()) &&
+        !report.traits.some((t) => t.toLowerCase().includes(searchLocation.toLowerCase()))
+      ) {
+        return false;
+      }
+
+      // Species filter
+      if (
+        searchSpecies !== 'Todas las mascotas' &&
+        report.species.toLowerCase() !== searchSpecies.toLowerCase()
+      ) {
+        return false;
+      }
+
+      return true;
+    });
+  }, [reports, activeFilter, searchLocation, searchSpecies]);
+
+  const handleQuickSearch = (params: {
+    location: string;
+    species: string;
+    searchMode: 'lost' | 'found';
+  }) => {
+    setSearchLocation(params.location);
+    setSearchSpecies(params.species);
+    setActiveFilter(params.searchMode === 'lost' ? 'Perdidos' : 'Encontrados');
+
+    // Smooth scroll to reports section
+    const el = document.getElementById('reportes');
+    if (el) {
+      el.scrollIntoView({ behavior: 'smooth' });
+    }
+  };
+
+  const handleAddLocalReport = (newReport: {
+    name: string;
+    kind: ReportKind;
+    species: 'Perro' | 'Gato' | 'Otro';
+    traits: string[];
+    location: string;
+    description: string;
+  }) => {
+    const reportItem: PetReport = {
+      id: `DEMO-${Date.now().toString().slice(-4)}`,
+      name: newReport.name,
+      kind: newReport.kind,
+      badge: newReport.kind === 'lost' ? 'SE BUSCA' : 'ENCONTRADO',
+      species: newReport.species,
+      traits: newReport.traits.length ? newReport.traits : ['Nuevo reporte en demo'],
+      location: newReport.location,
+      timeAgo: 'Hace unos momentos',
+      imageUrl:
+        newReport.species === 'Gato'
+          ? 'https://images.unsplash.com/photo-1514888286974-6c03e2ca1dba?auto=format&fit=crop&w=800&q=80'
+          : 'https://images.unsplash.com/photo-1552053831-71594a27632d?auto=format&fit=crop&w=800&q=80',
+      description: newReport.description,
+    };
+
+    setReports((prev) => [reportItem, ...prev]);
+  };
+
+  return (
+    <div className="min-h-screen flex flex-col bg-white">
+      {/* Navbar */}
+      <Navbar
+        onOpenReportModal={() => setReportModalMode('lost')}
+        onOpenLoginNotice={() =>
+          showToast('El módulo de autenticación con Supabase Auth se implementará en la fase correspondiente de backend.')
+        }
+      />
+
+      {/* Main Content */}
+      <main className="flex-1">
+        {/* Hero Section with stylized map */}
+        <Hero
+          onSelectMapCategory={(cat) => {
+            if (cat === 'Todos') {
+              setSearchSpecies('Todas las mascotas');
+            } else if (cat === 'Perros') {
+              setSearchSpecies('Perro');
+            } else if (cat === 'Gatos') {
+              setSearchSpecies('Gato');
+            } else {
+              setSearchSpecies('Otro');
+            }
+          }}
+        />
+
+        {/* Action Cards (Perdí / Encontré) */}
+        <ActionCards onTriggerReport={(kind) => setReportModalMode(kind)} />
+
+        {/* Quick Search */}
+        <QuickSearch onSearch={handleQuickSearch} />
+
+        {/* Recent Reports */}
+        <RecentReports
+          reports={filteredReports}
+          activeFilter={activeFilter}
+          onFilterChange={(f: FilterKind) => {
+            setActiveFilter(f);
+            setSearchLocation('');
+            setSearchSpecies('Todas las mascotas');
+          }}
+          onSelectReport={(r: PetReport) => setSelectedReport(r)}
+          onViewAllReports={() => {
+            setActiveFilter('Todos los reportes');
+            setSearchLocation('');
+            setSearchSpecies('Todas las mascotas');
+          }}
+          onExploreMap={() => {
+            const el = document.getElementById('inicio');
+            if (el) el.scrollIntoView({ behavior: 'smooth' });
+          }}
+          onViewMyZone={() => {
+            showToast('Mostrando reportes ordenados por cercanía en esta demostración.');
+          }}
+        />
+
+        {/* How It Works */}
+        <HowItWorks />
+
+        {/* Adoptions Section */}
+        <AdoptionsSection
+          adoptions={adoptions}
+          onSelectPet={(pet: AdoptionPet) =>
+            showToast(
+              `Prototipo Sprint 1: El perfil completo y proceso de solicitud para "${pet.name}" con "${pet.shelterName}" estará disponible en el módulo de adopciones.`
+            )
+          }
+          onViewAllAdoptions={() =>
+            showToast('El catálogo completo de adopciones con refugios verificados se activará en el módulo de adopciones.')
+          }
+          onViewShelters={() =>
+            showToast('El directorio de refugios validados se integrará con las tablas de PostgreSQL.')
+          }
+        />
+
+        {/* Alert Callout Banner */}
+        <AlertBanner
+          onRegisterAlerts={() =>
+            showToast(
+              'Las alertas geolocalizadas por correo y WhatsApp se activarán en la fase de notificaciones del backend.'
+            )
+          }
+        />
+      </main>
+
+      {/* Footer */}
+      <Footer
+        onOpenReportModal={() => setReportModalMode('lost')}
+        onNotice={(msg) => showToast(msg)}
+      />
+
+      {/* Modals */}
+      <ReportModal
+        mode={reportModalMode}
+        onClose={() => setReportModalMode(null)}
+        onAddReportLocally={handleAddLocalReport}
+      />
+
+      <DetailModal
+        report={selectedReport}
+        onClose={() => setSelectedReport(null)}
+        onHaveInfo={(r) => {
+          showToast(`Prototipo: El canal de contacto seguro para el reporte de "${r.name}" se habilitará en la fase de backend.`);
+          setSelectedReport(null);
+        }}
+      />
+
+      {/* Ephemeral Toast Notification */}
+      {toastMessage && (
+        <aside
+          aria-live="polite"
+          className="fixed bottom-6 right-6 z-50 max-w-md bg-gray-900 text-white text-xs sm:text-sm px-4 py-3 rounded-2xl shadow-xl flex items-center justify-between gap-3 animate-in fade-in slide-in-from-bottom duration-200"
+        >
+          <span>{toastMessage}</span>
+          <button
+            onClick={() => setToastMessage(null)}
+            className="text-gray-400 hover:text-white font-bold p-1"
+          >
+            ✕
+          </button>
+        </aside>
+      )}
+    </div>
+  );
+}

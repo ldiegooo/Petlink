@@ -1,0 +1,19 @@
+export type ReportKind = 'lost' | 'found' | 'sighting';
+
+export type ReportBadge = 'SE BUSCA' | 'ENCONTRADO';
+
+export interface PetReport {
+  id: string;
+  name: string;
+  kind: ReportKind;
+  badge: ReportBadge;
+  species: 'Perro' | 'Gato' | 'Otro';
+  traits: string[]; // e.g. ['Hembra', 'Mediana', 'Collar rojo']
+  location: string; // e.g. 'Chamberí, Madrid'
+  timeAgo: string; // e.g. 'Hace 2 horas'
+  imageUrl: string;
+  description: string;
+  contactHint?: string;
+}
+
+export type FilterKind = 'Todos los reportes' | 'Perdidos' | 'Encontrados';
