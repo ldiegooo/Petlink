@@ -61,7 +61,7 @@ En caso de contradicción:
 
 ### Servicios complementarios
 - Supabase Auth.
-- Google Maps API.
+- OpenStreetMap con Leaflet y Geolocation API del navegador (alternativa libre y sin costo).
 - Mercado Pago.
 - Git y GitHub.
 

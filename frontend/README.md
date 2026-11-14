@@ -1,22 +1,49 @@
-# PETLINK — prototipo React + Vite
+# PETLINK — Frontend (React + TypeScript + Vite + Tailwind CSS)
 
-## Ejecutar localmente en Windows
-1. Abre una terminal. Si PowerShell bloquea `npm.ps1`, usa los comandos `npm.cmd` de abajo.
-2. Ejecuta `npm.cmd install`.
-3. Ejecuta `npm.cmd run dev`.
-4. Abre la dirección que muestre Vite, normalmente `http://localhost:5173/`.
-5. Para detenerlo, vuelve a la terminal y pulsa `Ctrl+C`.
+Aplicación cliente de la plataforma **PETLINK**, desarrollada bajo una arquitectura desacoplada para interactuar con la API REST en NestJS.
 
-## Estructura
-- `src/App.jsx`: interfaz, reportes de demostración, filtros y formularios visuales.
-- `src/styles.css`: diseño responsive.
-- `src/main.jsx`: punto de entrada de React.
+## 1. Ejecución Local en Windows
 
-## Enfoque actual
-La página prioriza la recuperación de mascotas: reportar una mascota perdida, reportar una encontrada, registrar un avistamiento, explorar reportes y ver una demostración visual de alertas de posibles coincidencias. La adopción permanece como sección secundaria.
+1. Abrir terminal en la carpeta `frontend/`:
+   ```bash
+   cd frontend
+   npm install
+   ```
+2. Iniciar el servidor de desarrollo Vite:
+   ```bash
+   npm run dev
+   ```
+3. Abrir en el navegador: `http://localhost:5173/`.
+4. Para generar el empaquetado y verificar tipos:
+   ```bash
+   npm run build
+   ```
 
-## Importante: prototipo visual
-Los reportes son ficticios. Los formularios no guardan ni envían información; las alertas no son reales y no se ejecuta análisis de imágenes con IA. La versión funcional requerirá API backend, persistencia, controles de privacidad y un componente de comparación visual validado. La IA debe sugerir posibles coincidencias, no confirmar identidades automáticamente.
+## 2. Tecnologías y Librerías Frontend
 
-## Arquitectura prevista
-React → API backend (por ejemplo Node.js + Express) → PostgreSQL (usuarios/roles, refugios y verificación, mascotas, solicitudes y donaciones/resultados) y MongoDB (reportes perdidos/encontrados, características, ubicación aproximada, fechas y estado). Esta división es una propuesta de arquitectura; el ERS contempla las funcionalidades, pero no impone explícitamente estos motores.
+- **React 18** y **TypeScript 5**.
+- **Vite 6** como bundler y dev server.
+- **Tailwind CSS 3** con paleta oficial de PETLINK (`#2E7D47`, `#1E3F2A`, tonos arena y menta).
+- **Lucide React** para iconografía.
+- **Mapas y Geolocalización:** **OpenStreetMap con Leaflet (`leaflet`, `react-leaflet`) y Geolocation API del navegador** (alternativa 100% de código abierto y gratuita, elegida en reemplazo de Google Maps API para eliminar costos de facturación).
+- **Consumo de API:** Axios con interceptor para tokens JWT de Supabase Auth.
+
+## 3. Estructura de Componentes
+
+```
+frontend/src/
+├── api/             # Cliente HTTP Axios y endpoints
+├── components/
+│   ├── home/        # Componentes de la página principal (Hero, QuickSearch, RecentReports, etc.)
+│   ├── layout/      # Navbar responsiva y Footer institucional
+│   └── modals/      # Modales de reporte de mascotas y detalle
+├── data/            # Datos locales de demostración (Sprint 1)
+├── types/           # Interfaces TypeScript (report, adoption, user)
+├── App.tsx          # Orquestador principal de estado reactivo
+├── main.tsx         # Punto de entrada
+└── styles.css       # Directivas Tailwind CSS
+```
+
+## 4. Enfoque del Proyecto
+
+La plataforma prioriza en un **70% la recuperación comunitaria de mascotas extraviadas** (reportes, avistamientos con informante anónimo e intervenciones de rescate en 3 modalidades) y en un **30% la adopción responsable** y apoyo a refugios verificados.

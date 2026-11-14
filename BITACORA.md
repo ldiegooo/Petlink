@@ -18,7 +18,7 @@ PETLINK es una plataforma web orientada en un **70% a la localización comunitar
 - **Persistencia Híbrida:**
   - **PostgreSQL (Supabase + Prisma ORM):** Gestión de usuarios, perfiles, verificación de rescatistas, refugios, afiliaciones, catálogo y solicitudes de adopción, donaciones.
   - **MongoDB Atlas (Mongoose ODM):** Reportes de mascotas (`reportes_mascotas`), avistamientos (`avistamientos`), reportes de maltrato (`reportes_maltrato`), intervenciones de rescate (`intervenciones_rescate`) y denuncias por retiro indebido (`denuncias_retiro_indebido`).
-- **Servicios Externos:** Supabase Auth (autenticación JWT delegada), Google Maps API (geolocalización y mapas), Mercado Pago API / Webhooks (donaciones seguras).
+- **Servicios Externos:** Supabase Auth (autenticación JWT delegada), OpenStreetMap con Leaflet y Geolocation API del navegador (geolocalización y mapas interactivos libres y sin costo de licencia), Mercado Pago API / Webhooks (donaciones seguras).
 
 ### Métrica Global de Avance de Actividades
 
@@ -26,7 +26,7 @@ PETLINK es una plataforma web orientada en un **70% a la localización comunitar
 | :--- | :---: | :---: | :--- |
 | **Completadas y Verificadas `[x]`** | **14** | **15.2%** | Documentación de gobernanza, ERS 2.2, diseño visual, validación estructural de colecciones MongoDB en Atlas y componentes UI del Sprint 1. |
 | **En Proceso `[ ]`** | **6** | **6.5%** | Verificación técnica del frontend local (sin `node_modules` en workspace), validación de formularios y adaptación de modelos a ERS. |
-| **Pendientes `[ ]`** | **62** | **67.4%** | Inicialización del backend NestJS, Prisma/PostgreSQL, Mongoose, Supabase Auth, Google Maps, Mercado Pago, endpoints y vistas completas. |
+| **Pendientes `[ ]`** | **62** | **67.4%** | Inicialización del backend NestJS, Prisma/PostgreSQL, Mongoose, Supabase Auth, Leaflet/OpenStreetMap, Mercado Pago, endpoints y vistas completas. |
 | **Bloqueadas por Decisión Abierta `[ ]`** | **10** | **10.9%** | Actividades supeditadas formalmente a las 10 decisiones pendientes de la Sección 5.2 del ERS 2.2. |
 | **Total de Actividades Registradas** | **92** | **100%** | Cobertura integral del ciclo de vida del sistema PETLINK. |
 
@@ -61,7 +61,7 @@ Fase 10: Intervenciones de Rescate y Coordinación Comunitaria
 Fase 11: Denuncias y Moderación (Maltrato Animal y Retiros Indebidos)
 Fase 12: Módulo de Adopciones Responsables y Seguimiento Postadopción
 Fase 13: Donaciones a Refugios Verificados y Pasarela Mercado Pago
-Fase 14: Servicios Externos e Infraestructura de Mapas (Google Maps API)
+Fase 14: Servicios Externos e Infraestructura de Mapas (OpenStreetMap + Leaflet + Geolocation API)
 Fase 15: Inteligencia Artificial Orientativa para Coincidencias
 Fase 16: Estrategia de Pruebas, Seguridad, Rendimiento y Calidad (QA)
 Fase 17: Integración Continua (CI/CD), Despliegue y Validación Final
@@ -219,7 +219,7 @@ Fase 17: Integración Continua (CI/CD), Despliegue y Validación Final
 
 - [ ] **ACT-F03-02:** Configuración de variables de entorno y validación de configuración segura (`@nestjs/config`).
   - **Requisito / Marco:** Reglas de seguridad (`AGENTS.md`), no exposición de secretos, esquema de validación con Joi/class-validator.
-  - **Criterio de Verificación:** Archivo `.env.example` completo sin credenciales reales; validación estricta al iniciar el servidor de variables requeridas para Supabase, PostgreSQL, MongoDB, Google Maps y Mercado Pago.
+  - **Criterio de Verificación:** Archivo `.env.example` completo sin credenciales reales; validación estricta al iniciar el servidor de variables requeridas para Supabase, PostgreSQL, MongoDB y Mercado Pago (OpenStreetMap, Leaflet y Geolocation API operan sin clave de facturación de pago).
   - **Dependencias:** ACT-F03-01.
   - **Estado:** Pendiente.
 
@@ -553,11 +553,11 @@ Fase 17: Integración Continua (CI/CD), Despliegue y Validación Final
 
 ---
 
-### FASE 14: Servicios Externos e Infraestructura de Mapas (Google Maps API)
+### FASE 14: Servicios Externos e Infraestructura de Mapas (OpenStreetMap + Leaflet + Geolocation API)
 
-- [ ] **ACT-F14-01:** Integración del SDK de Google Maps API en el frontend.
-  - **Requisito / Marco:** Actor A-05, RF-14, RNF-04, RNF-11.
-  - **Criterio de Verificación:** Carga de mapas dinámicos interactivos, renderizado de pines de reportes y avistamientos, y control para selección de ubicación en formularios.
+- [ ] **ACT-F14-01:** Integración de OpenStreetMap con Leaflet (`leaflet`, `react-leaflet`) y Geolocation API del navegador en el frontend.
+  - **Requisito / Marco:** Actor A-05, RF-14, RNF-04, RNF-11 (Alternativa libre y gratuita seleccionada para evitar costos de licenciamiento de Google Maps).
+  - **Criterio de Verificación:** Carga fluida de teselas cartográficas de OpenStreetMap mediante Leaflet, renderizado de marcadores interactivos para reportes y avistamientos, detección de posición del usuario mediante la Geolocation API nativa del navegador y control interactivo de selección de coordenadas en formularios.
   - **Dependencias:** ACT-F02-08.
   - **Estado:** Pendiente.
 
@@ -677,7 +677,7 @@ El Sprint 1 tuvo como objetivo transformar el prototipo inicial desestructurado 
 | `frontend/src/App.tsx` | Implementado | Orquestación de estado reactivo local con modales y filtrado reactivo (`useMemo`). | Opera con datos locales en memoria; toasts efímeros para acciones de backend. |
 | `frontend/src/components/layout/Navbar.tsx` | Implementado | Barra responsiva, navegación ancla, menú hamburguesa móvil y CTA. | Enlace de sesión solo dispara toast preventivo (Supabase Auth pendiente). |
 | `frontend/src/components/layout/Footer.tsx` | Implementado | Pie de página verde institucional a 4 columnas con enlaces y redes. | Enlaces legales e informativos disparan toasts demostrativos. |
-| `frontend/src/components/home/Hero.tsx` | Implementado | Titular, insignias comunitarias y tarjeta con mapa ilustrado SVG y chips. | Mapa es ilustración SVG con pines CSS; Google Maps API real pendiente. |
+| `frontend/src/components/home/Hero.tsx` | Implementado | Titular, insignias comunitarias y tarjeta con mapa ilustrado SVG y chips. | Mapa es ilustración SVG con pines CSS; integración real con OpenStreetMap + Leaflet pendiente. |
 | `frontend/src/components/home/ActionCards.tsx` | Implementado | Dos tarjetas de acción ("Perdí una mascota" / "Encontré una mascota"). | Abre modal de reporte local; no persiste en backend. |
 | `frontend/src/components/home/QuickSearch.tsx` | Implementado | Pestañas de intención, buscador geográfico y selector de especie. | Filtra sobre arreglo en memoria (`INITIAL_REPORTS`); sin API REST. |
 | `frontend/src/components/home/RecentReports.tsx` | Implementado | Cuadrícula de 4 tarjetas, badges `SE BUSCA` / `ENCONTRADO` y filtros. | Filtra sobre estado local; no consume MongoDB Atlas. |

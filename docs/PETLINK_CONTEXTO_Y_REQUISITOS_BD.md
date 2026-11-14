@@ -29,7 +29,7 @@ con navegación mixta y dirección visual natural.
   ODM                    Mongoose
   Autenticación          Supabase Auth
   Archivos               Supabase Storage
-  Mapas                  Google Maps
+  Mapas                  OpenStreetMap, Leaflet y Geolocation API (libre/gratuito)
   Pagos                  Mercado Pago
   Control de versiones   Git/GitHub
 

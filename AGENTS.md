@@ -31,7 +31,7 @@ Antes de realizar cualquier actividad, consulta los documentos disponibles:
 1. `Petlink_Contexto_Y_Requisitos_BD.md`
 2. `Petlinlk_Estrategia_Y_Marco_De_Prueba.md`
 3. `PETLINK_MONGO.md`
-4. ERS definitivo, cuando se encuentre disponible en el repositorio.
+4. `PETLINK_ERS_Final.docx`
 
 Cada documento tiene una responsabilidad específica.
 
@@ -61,7 +61,7 @@ En caso de contradicción:
 
 ### Servicios complementarios
 - Supabase Auth.
-- Google Maps API.
+- OpenStreetMap con Leaflet y Geolocation API del navegador (alternativa libre y sin costo).
 - Mercado Pago.
 - Git y GitHub.
 

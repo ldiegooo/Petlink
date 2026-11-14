@@ -1,93 +1,119 @@
-# PETLINK
+# PETLINK — Plataforma Unificada de Adopción y Reporte de Extravíos
 
+**Institución:** Tecnológico Nacional de México — Campus Morelia  
+**Carrera:** Ingeniería en Sistemas Computacionales  
+**Asignatura:** Ingeniería de Software  
+**Equipo de Desarrollo:** 4 Integrantes  
+**Línea Base Funcional:** Especificación de Requisitos de Software (IEEE 29148) — Revisión 2.2  
 
+---
 
-## Getting started
+## 1. Identidad y Enfoque del Proyecto
 
-To make it easy for you to get started with GitLab, here's a list of recommended next steps.
+PETLINK es una plataforma web orientada a solucionar de forma comunitaria y organizada la problemática de animales extraviados y la adopción responsable. Su prioridad funcional se divide en:
 
-Already a pro? Just edit this README.md and make it your own. Want to make it easy? [Use the template at the bottom](#editing-this-readme)!
+- **70% — Recuperación comunitaria de mascotas extraviadas:** Publicación rápida de reportes (perdidas/encontradas), mapas interactivos con ubicación aproximada protegida, avistamientos comunitarios con informante anónimo e intervenciones de rescate coordinadas (individual, colaborativa y refugio).
+- **30% — Adopción responsable y apoyo a refugios:** Catálogo público de adopciones con antecedentes médicos y conducta, solicitudes privadas de adopción, verificación de refugios y donaciones monetarias directas.
 
-## Add your files
+---
 
-* [Create](https://docs.gitlab.com/user/project/repository/web_editor/#create-a-file) or [upload](https://docs.gitlab.com/user/project/repository/web_editor/#upload-a-file) files
-* [Add files using the command line](https://docs.gitlab.com/topics/git/add_files/#add-files-to-a-git-repository) or push an existing Git repository with the following command:
+## 2. Arquitectura Tecnológica Aprobada
+
+El sistema se compone de una arquitectura desacoplada y moderna:
+
+### Frontend
+- **React 18** con **TypeScript**.
+- **Vite 6** como empaquetador y servidor de desarrollo ultrarrápido.
+- **Tailwind CSS 3** con paleta institucional verde bosque y neutros.
+- **Lucide React** para iconografía.
+
+### Backend y API REST
+- **Node.js** con **NestJS** (TypeScript).
+- Arquitectura modular basada en servicios, controladores, DTOs y Guards de autorización.
+- Pipes de validación global con `class-validator` y `class-transformer`.
+
+### Persistencia Híbrida
+- **PostgreSQL en Supabase:** Persistencia relacional para usuarios, roles globales (`USUARIO`, `RESCATISTA`, `ADMINISTRADOR`), perfiles, refugios, rescatistas afiliados, catálogo de adopción y donaciones. Gestionado mediante **Prisma ORM**.
+- **MongoDB Atlas (`petlink_mongo`):** Persistencia documental y geoespacial para reportes de mascotas, avistamientos, intervenciones de rescate, reportes de maltrato y denuncias privadas. Gestionado mediante **Mongoose ODM**.
+- *Nota arquitectónica:* Las referencias entre PostgreSQL y MongoDB se administran a nivel de aplicación NestJS, sin claves foráneas físicas.
+
+### Servicios Complementarios
+- **Autenticación:** **Supabase Auth** (delegación de credenciales, tokens JWT y control de acceso RBAC).
+- **Mapas y Geolocalización:** **OpenStreetMap + Leaflet (`react-leaflet`, `leaflet`) + Geolocation API del navegador**.
+  > **Decisión técnica del equipo:** Se utiliza OpenStreetMap y Leaflet junto a la Geolocation API nativa en sustitución de Google Maps API, ya que es una solución 100% de código abierto, confiable y sin costos de facturación ni cuotas de uso de tarjeta de crédito.
+- **Pasarela de Pagos:** **Mercado Pago API & Webhooks** (exclusivo para refugios verificados con conciliación segura en servidor y sin almacenamiento de tarjetas bancarias).
+- **Control de Versiones:** Git y GitLab / GitHub.
+
+---
+
+## 3. Estructura del Repositorio
 
 ```
-cd existing_repo
-git remote add origin https://gitlab.com/HugoEduardoPerez/petlink.git
-git branch -M main
-git push -uf origin main
+petlink/
+├── AGENTS.md                  # Reglas de gobernanza y directrices técnicas para Antigravity / IA
+├── BITACORA.md                # Bitácora general de seguimiento del ciclo de vida (92 actividades)
+├── PLAN_SPRINTS.md            # Planificación y asignación de tareas de los Sprints 2, 3 y 4
+├── README.md                  # Documentación general del repositorio
+├── backend/                   # Código fuente de la API REST en NestJS
+├── docs/                      # Documentación de ingeniería de software
+│   ├── PETLINK_ERS_Final.docx # ERS IEEE 29148 Consolidado v2.2
+│   ├── PETLINK_PRD_v1.0.md    # Product Requirements Document v1.0
+│   ├── PLAN_SPRINTS.md        # Copia de la planeación de sprints
+│   ├── PETLINK_CONTEXTO_Y_REQUISITOS_BD.md
+│   ├── Petlink_Mongo.md       # Estado validado de colecciones e índices MongoDB
+│   ├── PETLINK_ESTRATEGIA_Y_MARCO_DE_PRUEBAS.md
+│   ├── propuesta_sprint_1.md
+│   └── informe_implementacion_sprint_1.md
+├── diseño/                    # Capturas y referencias visuales aprobadas
+└── frontend/                  # Aplicación web cliente en React + Vite + Tailwind
+    ├── src/
+    │   ├── components/        # Componentes modulares (layout, home, modals)
+    │   ├── data/              # Datos locales de demostración (Sprint 1)
+    │   ├── types/             # Definiciones TypeScript de entidades
+    │   ├── App.tsx            # Orquestador principal de estado
+    │   └── main.tsx
+    ├── package.json
+    └── tailwind.config.js
 ```
 
-## Integrate with your tools
+---
 
-* [Set up project integrations](https://gitlab.com/HugoEduardoPerez/petlink/-/settings/integrations)
+## 4. Calendario de Sprints y Presentaciones
 
-## Collaborate with your team
+| Hito | Periodo | Fecha de Presentación / Demo | Enfoque |
+| :--- | :---: | :---: | :--- |
+| **Sprint 1 (Concluido)** | 1 al 10 de nov | 10 de noviembre de 2026 | Línea base frontend, UI/UX fiel a diseño y validación estructural en MongoDB Atlas. |
+| **Sprint 2** | 14 al 18 de nov | **18 - 19 de noviembre de 2026** | Núcleo NestJS, Supabase Auth (JWT/RBAC), persistencia híbrida y reportes reales en Atlas. |
+| **Sprint 3** | 20 al 26 de nov | **26 - 27 de noviembre de 2026** | Avistamientos, intervenciones de rescate, refugios, catálogo de adopciones y mapas con OpenStreetMap/Leaflet. |
+| **Sprint 4 (Entrega Final)** | 28 nov al 2 dic | **2 - 3 de diciembre de 2026** | Donaciones con Mercado Pago, solicitudes, denuncias, asistencia IA, pruebas E2E y despliegue final. |
 
-* [Invite team members and collaborators](https://docs.gitlab.com/user/project/members/)
-* [Create a new merge request](https://docs.gitlab.com/user/project/merge_requests/creating_merge_requests/)
-* [Automatically close issues from merge requests](https://docs.gitlab.com/user/project/issues/managing_issues/#closing-issues-automatically)
-* [Enable merge request approvals](https://docs.gitlab.com/user/project/merge_requests/approvals/)
-* [Set auto-merge](https://docs.gitlab.com/user/project/merge_requests/auto_merge/)
+Para el detalle de asignación de tareas por integrante, consultar [`PLAN_SPRINTS.md`](PLAN_SPRINTS.md).  
+Para el estado puntual de avance y criterios de verificación, consultar [`BITACORA.md`](BITACORA.md).
 
-## Test and Deploy
+---
 
-Use the built-in continuous integration in GitLab.
+## 5. Instrucciones de Ejecución Local
 
-* [Get started with GitLab CI/CD](https://docs.gitlab.com/ci/quick_start/)
-* [Analyze your code for known vulnerabilities with Static Application Security Testing (SAST)](https://docs.gitlab.com/user/application_security/sast/)
-* [Deploy to Kubernetes, Amazon EC2, or Amazon ECS using Auto Deploy](https://docs.gitlab.com/topics/autodevops/requirements/)
-* [Use pull-based deployments for improved Kubernetes management](https://docs.gitlab.com/user/clusters/agent/)
-* [Set up protected environments](https://docs.gitlab.com/ci/environments/protected_environments/)
+### Frontend (React + Vite)
+```bash
+cd frontend
+npm install
+npm run dev
+```
+Acceder en el navegador a `http://localhost:5173`. Para compilar a producción: `npm run build`.
 
-***
+### Backend (NestJS)
+```bash
+cd backend
+npm install
+npm run start:dev
+```
+La API REST escucha en `http://localhost:3000`. Para ejecutar pruebas: `npm test`.
 
-# Editing this README
+---
 
-When you're ready to make this README your own, just edit this file and use the handy template below (or feel free to structure it however you want - this is just a starting point!). Thanks to [makeareadme.com](https://www.makeareadme.com/) for this template.
+## 6. Seguridad y Protección de Datos
 
-## Suggestions for a good README
-
-Every project is different, so consider which of these sections apply to yours. The sections used in the template are suggestions for most open source projects. Also keep in mind that while a README can be too long and detailed, too long is better than too short. If you think your README is too long, consider utilizing another form of documentation rather than cutting out information.
-
-## Name
-Choose a self-explaining name for your project.
-
-## Description
-Let people know what your project can do specifically. Provide context and add a link to any reference visitors might be unfamiliar with. A list of Features or a Background subsection can also be added here. If there are alternatives to your project, this is a good place to list differentiating factors.
-
-## Badges
-On some READMEs, you may see small images that convey metadata, such as whether or not all the tests are passing for the project. You can use Shields to add some to your README. Many services also have instructions for adding a badge.
-
-## Visuals
-Depending on what you are making, it can be a good idea to include screenshots or even a video (you'll frequently see GIFs rather than actual videos). Tools like ttygif can help, but check out Asciinema for a more sophisticated method.
-
-## Installation
-Within a particular ecosystem, there may be a common way of installing things, such as using Yarn, NuGet, or Homebrew. However, consider the possibility that whoever is reading your README is a novice and would like more guidance. Listing specific steps helps remove ambiguity and gets people to using your project as quickly as possible. If it only runs in a specific context like a particular programming language version or operating system or has dependencies that have to be installed manually, also add a Requirements subsection.
-
-## Usage
-Use examples liberally, and show the expected output if you can. It's helpful to have inline the smallest example of usage that you can demonstrate, while providing links to more sophisticated examples if they are too long to reasonably include in the README.
-
-## Support
-Tell people where they can go to for help. It can be any combination of an issue tracker, a chat room, an email address, etc.
-
-## Roadmap
-If you have ideas for releases in the future, it is a good idea to list them in the README.
-
-## Contributing
-State if you are open to contributions and what your requirements are for accepting them.
-
-For people who want to make changes to your project, it's helpful to have some documentation on how to get started. Perhaps there is a script that they should run or some environment variables that they need to set. Make these steps explicit. These instructions could also be useful to your future self.
-
-You can also document commands to lint the code or run tests. These steps help to ensure high code quality and reduce the likelihood that the changes inadvertently break something. Having instructions for running tests is especially helpful if it requires external setup, such as starting a Selenium server for testing in a browser.
-
-## Authors and acknowledgment
-Show your appreciation to those who have contributed to the project.
-
-## License
-For open source projects, say how it is licensed.
-
-## Project status
-If you have run out of energy or time for your project, put a note at the top of the README saying that development has slowed down or stopped completely. Someone may choose to fork your project or volunteer to step in as a maintainer or owner, allowing your project to keep going. You can also make an explicit request for maintainers.
+- **Sin secretos en el repositorio:** Los archivos `.env` están rigurosamente excluidos en `.gitignore`. Utilizar `.env.example` como plantilla.
+- **Privacidad de ubicaciones:** Las coordenadas exactas de avistamientos e intervenciones son privadas para la coordinación del rescate; las vistas públicas despliegan únicamente zonas aproximadas calculadas con Leaflet y OpenStreetMap.
+- **Protección financiera:** PETLINK no almacena números de tarjeta, CVV ni datos bancarios.

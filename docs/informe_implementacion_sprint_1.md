@@ -109,7 +109,7 @@ No se agregaron librerías de backend simuladas, ni librerías pesadas no autori
 - [ ] Integración con Supabase Auth para inicio de sesión y registro de usuarios.
 - [ ] Endpoints de NestJS conectados a MongoDB Atlas para reportes y avistamientos con geolocalización real.
 - [ ] Endpoints de NestJS conectados a PostgreSQL/Prisma para catálogo de adopciones y refugios verificados.
-- [ ] Integración con mapas dinámicos de Google Maps API.
+- [ ] Integración con mapas dinámicos de OpenStreetMap con Leaflet y Geolocation API (solución libre sin costo).
 - [ ] Integración con Mercado Pago para donaciones a refugios.
 
 ### Limitaciones Conocidas en este Sprint
