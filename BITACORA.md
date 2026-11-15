@@ -24,9 +24,9 @@ PETLINK es una plataforma web orientada en un **70% a la localización comunitar
 
 | Estado | Cantidad de Actividades | Porcentaje | Descripción |
 | :--- | :---: | :---: | :--- |
-| **Completadas y Verificadas `[x]`** | **16** | **17.4%** | Gobernanza, ERS 2.2, diseño visual, validación MongoDB Atlas, UI Sprint 1, inicialización NestJS (`ACT-F03-01`) y variables de entorno tipadas (`ACT-F03-02`). |
+| **Completadas y Verificadas `[x]`** | **18** | **19.6%** | Gobernanza, ERS 2.2, diseño visual, validación MongoDB Atlas, UI Sprint 1, NestJS (`ACT-F03-01`, `ACT-F03-02`) y suites de pruebas QA Sprint 2 (`ACT-F16-01`, `ACT-F16-02`). |
 | **En Proceso `[ ]`** | **6** | **6.5%** | Verificación técnica del frontend local (sin `node_modules` en workspace), validación de formularios y adaptación de modelos a ERS. |
-| **Pendientes `[ ]`** | **60** | **65.2%** | Prisma/PostgreSQL, Mongoose, Supabase Auth, Leaflet/OpenStreetMap, Mercado Pago, endpoints y vistas completas. |
+| **Pendientes `[ ]`** | **58** | **63.0%** | Prisma/PostgreSQL, Mongoose, Supabase Auth, Leaflet/OpenStreetMap, Mercado Pago, endpoints y vistas completas. |
 | **Bloqueadas por Decisión Abierta `[ ]`** | **10** | **10.9%** | Actividades supeditadas formalmente a las 10 decisiones pendientes de la Sección 5.2 del ERS 2.2. |
 | **Total de Actividades Registradas** | **92** | **100%** | Cobertura integral del ciclo de vida del sistema PETLINK. |
 
@@ -593,17 +593,17 @@ Fase 17: Integración Continua (CI/CD), Despliegue y Validación Final
 
 ### FASE 16: Estrategia de Pruebas, Seguridad, Rendimiento y Calidad (QA)
 
-- [ ] **ACT-F16-01:** Configuración del entorno de pruebas unitarias e integración en backend (Jest + Supertest).
-  - **Requisito / Marco:** Marco de pruebas (`PETLINK_ESTRATEGIA_Y_MARCO_DE_PRUEBAS.md`).
-  - **Criterio de Verificación:** Configuración de suite con bases de datos de prueba aisladas y datos sintéticos, sin apuntar a entornos de producción.
+- [x] **ACT-F16-01:** Configuración del entorno de pruebas unitarias e integración en backend (Jest + Supertest).
+  - **Requisito / Marco:** Marco de pruebas (`PETLINK_ESTRATEGIA_Y_MARCO_DE_PRUEBAS.md`), TAREA-S2-13 (Integrante 4).
+  - **Criterio de Verificación:** Configuración de suite de pruebas de integración E2E en `backend/test/` con `jest-e2e.json` (timeout 30s), script `npm run test:auth` en `package.json`, módulo de prueba `AppTestModule` y generador de tokens JWT sintéticos `jwt-test.helper.ts`. Entorno completamente aislado sin tocar bases de datos de producción.
   - **Dependencias:** ACT-F03-01.
-  - **Estado:** Pendiente.
+  - **Estado:** Completada y verificada.
 
-- [ ] **ACT-F16-02:** Pruebas automatizadas de autenticación, JWT y control de acceso (RBAC).
-  - **Requisito / Marco:** RNF-01, CU-01.
-  - **Criterio de Verificación:** Suites de Supertest que verifiquen rechazo de tokens inválidos/expirados y bloqueos por rol a endpoints protegidos.
+- [x] **ACT-F16-02:** Pruebas automatizadas de autenticación, JWT y control de acceso (RBAC).
+  - **Requisito / Marco:** RNF-01, CU-01, Roles globales estrictos (`USUARIO`, `RESCATISTA`, `ADMINISTRADOR`), TAREA-S2-13 (Integrante 4).
+  - **Criterio de Verificación:** Suite `jwt-rejection.e2e-spec.ts` (TC-AUTH-01 a TC-AUTH-05 + CTRL-POS) verificando rechazo HTTP 401 ante ausencia de header, token malformado, firma incorrecta, expirado y sin prefijo Bearer; suite `roles-guard.e2e-spec.ts` (TC-ROLE-01 a TC-ROLE-05 + CTRL-ROLE) verificando rechazo HTTP 403 y acceso permitido HTTP 200 según rol global. 12/12 pruebas de integración aprobadas (100% exitosas).
   - **Dependencias:** ACT-F16-01, ACT-F06-03.
-  - **Estado:** Pendiente.
+  - **Estado:** Completada y verificada.
 
 - [ ] **ACT-F16-03:** Pruebas automatizadas de persistencia relacional (Prisma / PostgreSQL).
   - **Requisito / Marco:** Integridad referencial, restricciones de unicidad en correos y transacciones.
@@ -756,6 +756,7 @@ Durante la auditoría exhaustiva del repositorio y la documentación se identifi
 | Versión | Fecha | Autor / Rol | Descripción del Cambio |
 | :---: | :---: | :--- | :--- |
 | **1.0.0** | 11/11/2026 | Antigravity (Asistente Técnico) | Auditoría completa del repositorio, contrastación con ERS 2.2 y creación inicial de `BITACORA.md`. |
+| **1.1.0** | 14/11/2026 | Integrante 4 (QA) / Antigravity | Cierre formal de TAREA-S2-13 (Sprint 2): Configuración del entorno de pruebas E2E Jest/Supertest y verificación de suites de rechazo JWT y Guards RBAC (`ACT-F16-01`, `ACT-F16-02`) con 12/12 pruebas aprobadas. |
 
 ### Próximos Pasos Recomendados (Entrada a Sprint 2)
 1. **Revisión y Aprobación de la Bitácora:** Presentar esta bitácora al usuario y al equipo docente para su validación formal.
