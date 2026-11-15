@@ -191,7 +191,7 @@ export default function App() {
         <AlertBanner
           onRegisterAlerts={() =>
             showToast(
-              'Las alertas geolocalizadas por correo y WhatsApp se activarán en la fase de notificaciones del backend.'
+              'Las alertas de proximidad geolocalizadas se notificarán dentro de la plataforma PETLINK y por correo registrado.'
             )
           }
         />
