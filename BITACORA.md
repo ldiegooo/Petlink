@@ -24,9 +24,9 @@ PETLINK es una plataforma web orientada en un **70% a la localización comunitar
 
 | Estado | Cantidad de Actividades | Porcentaje | Descripción |
 | :--- | :---: | :---: | :--- |
-| **Completadas y Verificadas `[x]`** | **14** | **15.2%** | Documentación de gobernanza, ERS 2.2, diseño visual, validación estructural de colecciones MongoDB en Atlas y componentes UI del Sprint 1. |
+| **Completadas y Verificadas `[x]`** | **15** | **16.3%** | Documentación de gobernanza, ERS 2.2, diseño visual, validación de colecciones MongoDB en Atlas, UI Sprint 1 e inicialización base NestJS (`ACT-F03-01`). |
 | **En Proceso `[ ]`** | **6** | **6.5%** | Verificación técnica del frontend local (sin `node_modules` en workspace), validación de formularios y adaptación de modelos a ERS. |
-| **Pendientes `[ ]`** | **62** | **67.4%** | Inicialización del backend NestJS, Prisma/PostgreSQL, Mongoose, Supabase Auth, Leaflet/OpenStreetMap, Mercado Pago, endpoints y vistas completas. |
+| **Pendientes `[ ]`** | **61** | **66.3%** | Configuración de variables de entorno (`ACT-F03-02`), Prisma/PostgreSQL, Mongoose, Supabase Auth, Leaflet/OpenStreetMap, Mercado Pago, endpoints y vistas completas. |
 | **Bloqueadas por Decisión Abierta `[ ]`** | **10** | **10.9%** | Actividades supeditadas formalmente a las 10 decisiones pendientes de la Sección 5.2 del ERS 2.2. |
 | **Total de Actividades Registradas** | **92** | **100%** | Cobertura integral del ciclo de vida del sistema PETLINK. |
 
@@ -211,11 +211,11 @@ Fase 17: Integración Continua (CI/CD), Despliegue y Validación Final
 
 ### FASE 3: Backend, Arquitectura Base NestJS y API REST
 
-- [ ] **ACT-F03-01:** Inicialización y estructura modular del proyecto NestJS en `backend/`.
-  - **Requisito / Marco:** Arquitectura backend aprobada (`AGENTS.md`), Node.js, NestJS, TypeScript.
-  - **Criterio de Verificación:** Inicialización limpia de NestJS con `package.json`, `tsconfig.json`, `nest-cli.json`, `src/app.module.ts` y scripts de desarrollo/compilación sin alterar `.gitkeep`.
+- [x] **ACT-F03-01:** Inicialización y estructura modular del proyecto NestJS en `backend/`.
+  - **Requisito / Marco:** Arquitectura backend aprobada (`AGENTS.md`), Node.js (v24.21.0), NestJS (^10.0.0 / 10.4.22), TypeScript (5.9.3 en modo estricto).
+  - **Criterio de Verificación:** Inicialización limpia de NestJS con `package.json`, `tsconfig.json`, `nest-cli.json`, `src/app.module.ts`, `src/main.ts` con prefijo global `api/v1` y scripts de desarrollo/compilación verificados sin alterar `.gitkeep`.
   - **Dependencias:** Ninguna.
-  - **Estado:** Pendiente.
+  - **Estado:** Completada y verificada.
 
 - [ ] **ACT-F03-02:** Configuración de variables de entorno y validación de configuración segura (`@nestjs/config`).
   - **Requisito / Marco:** Reglas de seguridad (`AGENTS.md`), no exposición de secretos, esquema de validación con Joi/class-validator.
