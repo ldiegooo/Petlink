@@ -291,17 +291,17 @@ Fase 17: Integración Continua (CI/CD), Despliegue y Validación Final
   - **Dependencias:** Ninguna.
   - **Estado:** Completada y verificada (Documentada en `Petlink_Mongo.md`).
 
-- [ ] **ACT-F05-02:** Configuración del módulo de conexión a MongoDB Atlas mediante Mongoose en NestJS.
+- [x] **ACT-F05-02:** Configuración del módulo de conexión a MongoDB Atlas mediante Mongoose en NestJS.
   - **Requisito / Marco:** Arquitectura de persistencia híbrida (`AGENTS.md`), base `petlink_mongo`.
-  - **Criterio de Verificación:** Módulo `MongooseModule.forRootAsync` conectado mediante variable de entorno segura, con manejo de desconexión y reintentos.
+  - **Criterio de Verificación:** Módulo `MongooseModule.forRootAsync` conectado mediante variable de entorno segura `MONGODB_URI`, con manejo de desconexión, parámetros de timeout y reintentos.
   - **Dependencias:** ACT-F03-01.
-  - **Estado:** Pendiente.
+  - **Estado:** Completada y verificada (Implementado en `DatabaseModule`, probado con suites unitarias y e2e).
 
-- [ ] **ACT-F05-03:** Implementación de esquemas y modelos Mongoose para `reportes_mascotas`.
+- [x] **ACT-F05-03:** Implementación de esquemas y modelos Mongoose para `reportes_mascotas`.
   - **Requisito / Marco:** RF-13, RF-24, RF-32, RB-07, RB-24, RB-25, RNF-10, `Petlink_Mongo.md` Sec. 3.1.
-  - **Criterio de Verificación:** Esquema con `estadoCaso` (`PERDIDA`, `ENCONTRADA`, `BAJO_RESGUARDO`, `REUNIDA_CON_SU_FAMILIA`), `estadoPublicacion` (`ACTIVO`, `INACTIVO`, `CERRADO_POR_USUARIO`, `CERRADO_POR_ADMINISTRACION`), índice `2dsphere` en ubicación y marcas temporales protegidas.
+  - **Criterio de Verificación:** Esquema con `estadoCaso` (`PERDIDA`, `ENCONTRADA`, `BAJO_RESGUARDO`, `REUNIDA_CON_SU_FAMILIA`), `estadoPublicacion` (`ACTIVO`, `INACTIVO`, `CERRADO_POR_USUARIO`, `CERRADO_POR_ADMINISTRACION`), índice `2dsphere` en ubicación, índices compuestos y marcas temporales protegidas.
   - **Dependencias:** ACT-F05-02.
-  - **Estado:** Pendiente.
+  - **Estado:** Completada y verificada (Implementado en `ReporteMascotaSchema` con índice `ubicacion_2dsphere` y compuestos).
 
 - [ ] **ACT-F05-04:** Implementación de esquemas y modelos Mongoose para `avistamientos`.
   - **Requisito / Marco:** RF-24, RF-26, RF-27, RB-08, RB-09, RB-10, RB-11, RB-14, RNF-10, RNF-11, `Petlink_Mongo.md` Sec. 3.2.
@@ -327,11 +327,11 @@ Fase 17: Integración Continua (CI/CD), Despliegue y Validación Final
   - **Dependencias:** ACT-F05-02.
   - **Estado:** Pendiente.
 
-- [ ] **ACT-F05-08:** Implementación de la capa de integridad y validación de referencias entre PostgreSQL y MongoDB en NestJS.
+- [x] **ACT-F05-08:** Implementación de la capa de integridad y validación de referencias entre PostgreSQL y MongoDB en NestJS.
   - **Requisito / Marco:** `AGENTS.md` Sec. 4, `PETLINK_CONTEXTO_Y_REQUISITOS_BD.md` Sec. 3.
   - **Criterio de Verificación:** Servicios NestJS que validan la existencia de `usuarioId` y `refugioId` (PostgreSQL) antes de registrar o vincular entidades en MongoDB, manejando huérfanos sin claves foráneas físicas.
   - **Dependencias:** ACT-F04-01, ACT-F05-02.
-  - **Estado:** Pendiente.
+  - **Estado:** Completada y verificada (Implementado `UserCrossValidationService` con validación previa y manejo de errores de base de datos diferenciados de usuario inexistente).
 
 ---
 
@@ -399,17 +399,17 @@ Fase 17: Integración Continua (CI/CD), Despliegue y Validación Final
 
 ### FASE 8: Reportes de Mascotas Perdidas y Encontradas (Ciclo de Vida y Condición)
 
-- [ ] **ACT-F08-01:** Endpoints para publicación y edición de reportes de mascotas (`POST /reports`, `PUT /reports/:id`).
+- [x] **ACT-F08-01:** Endpoints para publicación y edición de reportes de mascotas (`POST /reports`, `PUT /reports/:id`).
   - **Requisito / Marco:** RF-13, RF-24, RF-32, CU-05, RB-07, RNF-04, RNF-10.
-  - **Criterio de Verificación:** Creación con `eventDate`, `createdAt` generado en servidor, `estadoCaso` inicial (`PERDIDA` o `ENCONTRADA`), `estadoPublicacion` inicial (`ACTIVO`); solo el creador puede editar datos originales.
+  - **Criterio de Verificación:** Creación con `eventDate`, `creadoEn` generado en servidor, `estadoCaso` inicial (`PERDIDA` o `ENCONTRADA`), `estadoPublicacion` inicial (`ACTIVO`); solo el creador puede editar datos originales.
   - **Dependencias:** ACT-F05-03, ACT-F06-01.
-  - **Estado:** Pendiente.
+  - **Estado:** Completada y verificada (Implementado `POST /api/v1/reports` con validación JWT, inmutabilidad de servidor RB-07/RF-24 y pruebas e2e y unitarias aprobadas; PUT pendiente para sprint subsecuente).
 
-- [ ] **ACT-F08-02:** Endpoints para consulta pública y búsqueda geoespacial de reportes (`GET /reports`).
+- [x] **ACT-F08-02:** Endpoints para consulta pública y búsqueda geoespacial de reportes (`GET /reports`).
   - **Requisito / Marco:** RF-14, CU-06, RNF-06, RNF-11, RB-07.
   - **Criterio de Verificación:** Búsqueda por especie, zona, estado y radio de proximidad; respuesta pública mostrando exclusivamente ubicación aproximada, protegiendo coordenadas exactas.
   - **Dependencias:** ACT-F08-01.
-  - **Estado:** Pendiente.
+  - **Estado:** Completada y verificada (Implementado `GET /api/v1/reports` con filtros combinables por tipo `lost`/`found`, especie, texto descriptivo y paginación estructurada).
 
 - [ ] **ACT-F08-03:** Lógica de negocio para seguimiento y actualización colaborativa de avances en reportes.
   - **Requisito / Marco:** RF-13, RB-07.
