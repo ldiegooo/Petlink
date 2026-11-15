@@ -24,9 +24,9 @@ PETLINK es una plataforma web orientada en un **70% a la localización comunitar
 
 | Estado | Cantidad de Actividades | Porcentaje | Descripción |
 | :--- | :---: | :---: | :--- |
-| **Completadas y Verificadas `[x]`** | **15** | **16.3%** | Documentación de gobernanza, ERS 2.2, diseño visual, validación de colecciones MongoDB en Atlas, UI Sprint 1 e inicialización base NestJS (`ACT-F03-01`). |
+| **Completadas y Verificadas `[x]`** | **16** | **17.4%** | Gobernanza, ERS 2.2, diseño visual, validación MongoDB Atlas, UI Sprint 1, inicialización NestJS (`ACT-F03-01`) y variables de entorno tipadas (`ACT-F03-02`). |
 | **En Proceso `[ ]`** | **6** | **6.5%** | Verificación técnica del frontend local (sin `node_modules` en workspace), validación de formularios y adaptación de modelos a ERS. |
-| **Pendientes `[ ]`** | **61** | **66.3%** | Configuración de variables de entorno (`ACT-F03-02`), Prisma/PostgreSQL, Mongoose, Supabase Auth, Leaflet/OpenStreetMap, Mercado Pago, endpoints y vistas completas. |
+| **Pendientes `[ ]`** | **60** | **65.2%** | Prisma/PostgreSQL, Mongoose, Supabase Auth, Leaflet/OpenStreetMap, Mercado Pago, endpoints y vistas completas. |
 | **Bloqueadas por Decisión Abierta `[ ]`** | **10** | **10.9%** | Actividades supeditadas formalmente a las 10 decisiones pendientes de la Sección 5.2 del ERS 2.2. |
 | **Total de Actividades Registradas** | **92** | **100%** | Cobertura integral del ciclo de vida del sistema PETLINK. |
 
@@ -217,11 +217,11 @@ Fase 17: Integración Continua (CI/CD), Despliegue y Validación Final
   - **Dependencias:** Ninguna.
   - **Estado:** Completada y verificada.
 
-- [ ] **ACT-F03-02:** Configuración de variables de entorno y validación de configuración segura (`@nestjs/config`).
-  - **Requisito / Marco:** Reglas de seguridad (`AGENTS.md`), no exposición de secretos, esquema de validación con Joi/class-validator.
-  - **Criterio de Verificación:** Archivo `.env.example` completo sin credenciales reales; validación estricta al iniciar el servidor de variables requeridas para Supabase, PostgreSQL, MongoDB y Mercado Pago (OpenStreetMap, Leaflet y Geolocation API operan sin clave de facturación de pago).
+- [x] **ACT-F03-02:** Configuración de variables de entorno y validación de configuración segura (`@nestjs/config`).
+  - **Requisito / Marco:** Reglas de seguridad (`AGENTS.md`), no exposición de secretos, esquema de validación tipado con `class-validator` y `class-transformer`.
+  - **Criterio de Verificación:** Archivo `.env.example` completo sin credenciales reales; validación estricta y tipada al iniciar el servidor con `@nestjs/config`, diferenciando variables base obligatorias de variables de integraciones futuras (Supabase, PostgreSQL, MongoDB, Mercado Pago) y documentando que OpenStreetMap/Leaflet opera sin clave comercial. Pruebas unitarias de validación aprobadas al 100%.
   - **Dependencias:** ACT-F03-01.
-  - **Estado:** Pendiente.
+  - **Estado:** Completada y verificada.
 
 - [ ] **ACT-F03-03:** Configuración global de pipes de validación (`ValidationPipe`), interceptores de respuesta y filtros globales de excepciones.
   - **Requisito / Marco:** Calidad de código (`AGENTS.md`), validación estricta de payloads DTO con `whitelist: true`, `forbidNonWhitelisted: true`.
