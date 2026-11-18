@@ -4,9 +4,10 @@
 **Institución:** Tecnológico Nacional de México — Campus Morelia (Ingeniería en Sistemas Computacionales)  
 **Equipo de Desarrollo:** Juan Diego Guzmán Guzmán y Equipo de Desarrollo PETLINK  
 **Línea Base Funcional:** Especificación de Requisitos de Software (IEEE 29148) — Revisión Consolidada 2.2 (Noviembre de 2026)  
-**Versión de la Bitácora:** 1.0.0  
+**Versión de la Bitácora:** 1.3.0  
 **Fecha de Creación y Auditoría Inicial:** 11 de noviembre de 2026  
-**Rama de Trabajo:** `develop`  
+**Última Auditoría de Gobernanza:** 17 de noviembre de 2026  
+**Rama de Trabajo:** `feature/gobernanza-sprint2`  
 
 ---
 
@@ -24,9 +25,9 @@ PETLINK es una plataforma web orientada en un **70% a la localización comunitar
 
 | Estado | Cantidad de Actividades | Porcentaje | Descripción |
 | :--- | :---: | :---: | :--- |
-| **Completadas y Verificadas `[x]`** | **19** | **20.7%** | Gobernanza, ERS 2.2, diseño visual, validación MongoDB Atlas, UI Sprint 1, NestJS (`ACT-F03-01`, `ACT-F03-02`) y suites de pruebas QA Sprint 2 (`ACT-F16-01`, `ACT-F16-02`, `ACT-F16-04`). |
-| **En Proceso `[ ]`** | **6** | **6.5%** | Verificación técnica del frontend local (sin `node_modules` en workspace), validación de formularios y adaptación de modelos a ERS. |
-| **Pendientes `[ ]`** | **57** | **62.0%** | Prisma/PostgreSQL, Mongoose, Supabase Auth, Leaflet/OpenStreetMap, Mercado Pago, endpoints y vistas completas. |
+| **Completadas y Verificadas `[x]`** | **27** | **29.3%** | Gobernanza, ERS 2.2, diseño visual, validación MongoDB Atlas, UI Sprint 1, NestJS (`ACT-F03-01`, `ACT-F03-02`), Mongoose (`ACT-F05-02`, `ACT-F05-03`, `ACT-F05-08`), endpoints de reportes (`ACT-F08-01`, `ACT-F08-02`), frontend saneado y autenticado (`ACT-F02-08`, `ACT-F02-09`), y suites de pruebas QA Sprint 2 (`ACT-F16-01`, `ACT-F16-02`, `ACT-F16-04`). |
+| **En Proceso `[ ]`** | **0** | **0.0%** | Integración de modales de frontend con API REST de reportes (`TAREA-S2-11`, `TAREA-S2-12`) en fase de cableado final por INT-3. |
+| **Pendientes `[ ]`** | **55** | **59.8%** | Prisma/PostgreSQL, Leaflet/OpenStreetMap, Mercado Pago, endpoints avanzados y vistas completas. |
 | **Bloqueadas por Decisión Abierta `[ ]`** | **10** | **10.9%** | Actividades supeditadas formalmente a las 10 decisiones pendientes de la Sección 5.2 del ERS 2.2. |
 | **Total de Actividades Registradas** | **92** | **100%** | Cobertura integral del ciclo de vida del sistema PETLINK. |
 
@@ -159,17 +160,17 @@ Fase 17: Integración Continua (CI/CD), Despliegue y Validación Final
   - **Dependencias:** ACT-F02-02.
   - **Estado:** Completada y verificada en UI.
 
-- [ ] **ACT-F02-08:** Verificación y validación de compilación del frontend en el entorno de trabajo actual.
-  - **Requisito / Marco:** Validación de compilación `tsc && vite build`.
-  - **Criterio de Verificación:** Ejecución exitosa de compilación en el workspace local tras instalar dependencias autorizadas.
+- [x] **ACT-F02-08:** Verificación y validación de compilación del frontend en el entorno de trabajo actual.
+  - **Requisito / Marco:** Validación de compilación `tsc && vite build`, TAREA-S2-09 (Integrante 3).
+  - **Criterio de Verificación:** Restauración de dependencias en `frontend/package.json` (`@supabase/supabase-js`, `axios`), verificación de scripts y compilación limpia comprobada sin errores de TypeScript ni empaquetado Vite.
   - **Dependencias:** ACT-F02-01.
-  - **Estado:** En proceso: [Código implementado y validado en máquina previa según informe del Sprint 1; en el workspace actual `node_modules` no está presente por política de `.gitignore` y no se han instalado dependencias conforme a las restricciones].
+  - **Estado:** Completada y verificada.
 
-- [ ] **ACT-F02-09:** Corrección de textos demostrativos y desalineaciones semánticas en el frontend.
-  - **Requisito / Marco:** ERS RF-15 (Notificaciones dentro de PETLINK, no WhatsApp), corrección de ubicaciones ejemplo ("Chamberí, Madrid" -> Morelia / genérico mexicano).
-  - **Criterio de Verificación:** Eliminación de mención a WhatsApp en `App.tsx` (línea 194) y limpieza de datos hardcodeados ajenos al contexto del TecNM.
+- [x] **ACT-F02-09:** Corrección de textos demostrativos y desalineaciones semánticas en el frontend.
+  - **Requisito / Marco:** ERS RF-15 (Notificaciones dentro de PETLINK, no WhatsApp), corrección de ubicaciones ejemplo ("Chamberí, Madrid" -> Morelia / genérico mexicano), TAREA-S2-09 (Integrante 3).
+  - **Criterio de Verificación:** Eliminación de mención a WhatsApp en `App.tsx` (línea 194) y alineación estricta al canal de notificaciones internas del sistema (RF-15); adaptación de ubicaciones de ejemplo a Morelia (Centro Histórico, Chapultepec Sur, etc.) en `types/report.ts` y catálogos locales.
   - **Dependencias:** ACT-F02-08.
-  - **Estado:** Pendiente.
+  - **Estado:** Completada y verificada.
 
 - [ ] **ACT-F02-10:** Diseño y construcción de la vista de catálogo completo y filtrado avanzado de mascotas extraviadas.
   - **Requisito / Marco:** RF-14, CU-06, RNF-04, RNF-06.
@@ -724,24 +725,24 @@ Las siguientes 10 decisiones continúan formalmente abiertas en la ERS 2.2. Por 
 
 Durante la auditoría exhaustiva del repositorio y la documentación se identificaron las siguientes discrepancias que requieren intervención y alineación:
 
-1. **Discrepancia sobre Notificaciones Externas (WhatsApp en Frontend vs ERS 2.2):**
-   - *Hallazgo:* En `frontend/src/App.tsx` (línea 194), el banner de alertas muestra el toast: `"Las alertas geolocalizadas por correo y WhatsApp se activarán en la fase de notificaciones del backend."`
+1. **Discrepancia sobre Notificaciones Externas (WhatsApp en Frontend vs ERS 2.2) [RESUELTO EN SPRINT 2]:**
+   - *Hallazgo:* En `frontend/src/App.tsx` (línea 194), el banner de alertas mostraba el toast: `"Las alertas geolocalizadas por correo y WhatsApp se activarán en la fase de notificaciones del backend."`
    - *Contradicción con ERS:* El ERS (RF-15, RNF-12 y Sec. 1.1) establece taxativamente que las notificaciones de proximidad se generan **dentro de PETLINK** y por correo para avisos de 90 días. No existe ningún requisito, actor ni API aprobada para WhatsApp.
-   - *Acción requerida:* Modificar el texto del frontend para eliminar la referencia a WhatsApp y alinearlo con las alertas internas de PETLINK.
+   - *Acción realizada:* Resuelto por INT-3 en Sprint 2 (`ACT-F02-09`). Se eliminó la mención de WhatsApp y se adaptaron los textos a las notificaciones internas de PETLINK y contexto geográfico de Morelia.
 
 2. **Unificación Errónea de Avistamientos en el Modal de Reportes:**
    - *Hallazgo:* `ReportModal.tsx` permite seleccionar el modo `'sighting'` y genera un objeto dentro del arreglo de reportes (`reports`).
    - *Contradicción con Arquitectura:* En la arquitectura oficial (`Petlink_Mongo.md`, RF-26), un avistamiento es un documento de la colección `avistamientos`, vinculado forzosamente a un `reporteId` activo preexistente. No debe ser creado como un reporte independiente de mascota.
-   - *Acción requerida:* Rediseñar el flujo del frontend para que el avistamiento solo pueda reportarse desde el detalle de una mascota extraviada activa o con selección explícita del reporte correspondiente.
+   - *Acción requerida:* Rediseñar el flujo del frontend para que el avistamiento solo pueda reportarse desde el detalle de una mascota extraviada activa o con selección explícita del reporte correspondiente (Programado para Sprint 3 en `TAREA-S3-10`).
 
 3. **Catálogo de Resolución en Validador de MongoDB vs ERS:**
    - *Hallazgo:* En `docs/Petlink_Mongo.md` (Sec. 3.5), se documenta que la colección `denuncias_retiro_indebido` contiene en su validador JSON Schema los valores `SIN_RESOLVER`, `PROCEDENTE`, `NO_PROCEDENTE`.
    - *Observación:* El mismo documento advierte que este catálogo fue una propuesta técnica preliminar y que la ERS 2.2 mantiene abierta la definición de dictamen (Decisión Pendiente 2).
    - *Acción requerida:* Mantener el estado como pendiente en la API y no exponer endpoints definitivos de resolución hasta que el equipo apruebe el procedimiento formal.
 
-4. **Ausencia de Dependencias Locales y Runner de Pruebas en el Workspace:**
-   - *Hallazgo:* En el entorno actual no existe la carpeta `node_modules` en `frontend/` y `package.json` no define scripts de prueba (`test`).
-   - *Observación:* Si bien el informe del Sprint 1 acredita la compilación previa en otra máquina, en el repositorio compartido se requiere una actividad formal de verificación de dependencias e incorporación de pruebas automatizadas con Jest/Vitest.
+4. **Ausencia de Dependencias Locales y Runner de Pruebas en el Workspace [RESUELTO EN SPRINT 2]:**
+   - *Hallazgo:* En el entorno inicial no existía la carpeta `node_modules` y no se habían configurado runners automatizados.
+   - *Acción realizada:* Resuelto en Sprint 2: INT-3 restauró dependencias en frontend (`ACT-F02-08`) e INT-4 configuró Jest, Supertest y suites E2E en `backend/` (`ACT-F16-01`, `ACT-F16-02`, `ACT-F16-04`) con 36 pruebas automatizadas aprobadas.
 
 5. **Exclusión Formal de Directorio Veterinario y Campañas (RF-21 / CU-10):**
    - *Hallazgo:* El requisito RF-21 está aprobado formalmente como **Fuera de Alcance para la Versión 1** del producto.
@@ -758,11 +759,10 @@ Durante la auditoría exhaustiva del repositorio y la documentación se identifi
 | **1.0.0** | 11/11/2026 | Antigravity (Asistente Técnico) | Auditoría completa del repositorio, contrastación con ERS 2.2 y creación inicial de `BITACORA.md`. |
 | **1.1.0** | 14/11/2026 | Integrante 4 (QA) / Antigravity | Cierre formal de TAREA-S2-13 (Sprint 2): Configuración del entorno de pruebas E2E Jest/Supertest y verificación de suites de rechazo JWT y Guards RBAC (`ACT-F16-01`, `ACT-F16-02`) con 12/12 pruebas aprobadas. |
 | **1.2.0** | 17/11/2026 | Integrante 4 (QA) / Antigravity | Cierre formal de TAREA-S2-14 (Sprint 2 / `ACT-F16-04`): Creación y verificación de suite Supertest contra endpoints reales `POST /reports` y `GET /reports` de INT-2 con 24/24 pruebas aprobadas. |
+| **1.3.0** | 17/11/2026 | Integrante 4 (Gobernanza y Auditoría) / Antigravity | Cierre formal de TAREA-S2-15 y TAREA-S2-16: Auditoría general de bitácora sincronizando tareas completadas de INT-1, INT-2, INT-3 e INT-4 a `[x]` (`ACT-F02-08`, `ACT-F02-09`, `ACT-F16-04`), escaneo de seguridad sin secretos expuestos (.env protegido), y redacción de guion de demo Sprint 2 (`docs/GUION_PRESENTACION.md`). |
 
-### Próximos Pasos Recomendados (Entrada a Sprint 2)
-1. **Revisión y Aprobación de la Bitácora:** Presentar esta bitácora al usuario y al equipo docente para su validación formal.
-2. **Instalación y Verificación de Dependencias Frontend:** Instalar dependencias autorizadas en `frontend/` y validar la compilación local (`npm run build`).
-3. **Inicialización del Backend NestJS:** Crear la estructura modular base en `backend/` sin secretos expuestos.
-4. **Modelado Prisma y Esquemas Mongoose:** Desarrollar los modelos en código sincronizados con los esquemas de bases de datos aprobados.
-5. **Resolución de Decisiones Pendientes Críticas:** Solicitar definición al equipo sobre la autoridad validadora de avistamientos (Decisión 1) y los plazos de respuesta e intervenciones de urgencia (Decisiones 3 y 4).
+### Próximos Pasos Recomendados (Cierre Sprint 2 e Inicio Sprint 3)
+1. **Merge Request #1 e Integración Final:** Completar la revisión y merge de `features/integrante4` hacia `develop` e incorporar la rama de gobernanza `feature/gobernanza-sprint2`.
+2. **Presentación de Demostración del Sprint 2 (18-19 Noviembre):** Ejecutar la demo en vivo de 5 a 10 minutos conforme a `docs/GUION_PRESENTACION.md`, demostrando publicación/búsqueda de reportes y las 36 pruebas pasando en verde.
+3. **Inicio del Sprint 3 (20 de Noviembre):** Arrancar con la integración de OpenStreetMap + Leaflet (gratuita sin API Key comercial), módulo de avistamientos independientes con ubicación aproximada protegida y registro de refugios/adopciones en PostgreSQL.
 
