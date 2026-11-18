@@ -9,7 +9,7 @@ export interface PetReport {
   badge: ReportBadge;
   species: 'Perro' | 'Gato' | 'Otro';
   traits: string[]; // e.g. ['Hembra', 'Mediana', 'Collar rojo']
-  location: string; // e.g. 'Chamberí, Madrid'
+  location: string; // e.g. 'Centro Histórico, Morelia'
   timeAgo: string; // e.g. 'Hace 2 horas'
   imageUrl: string;
   description: string;

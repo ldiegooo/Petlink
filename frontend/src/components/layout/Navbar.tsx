@@ -1,13 +1,15 @@
 import { useState } from 'react';
-import { PawPrint, Menu, X, Plus } from 'lucide-react';
+import { PawPrint, Menu, X, Plus, LogOut, User as UserIcon, Shield } from 'lucide-react';
+import { useAuth } from '../../context/AuthContext';
 
 interface NavbarProps {
   onOpenReportModal: () => void;
-  onOpenLoginNotice: () => void;
+  onOpenAuthModal: () => void;
 }
 
-export const Navbar = ({ onOpenReportModal, onOpenLoginNotice }: NavbarProps) => {
+export const Navbar = ({ onOpenReportModal, onOpenAuthModal }: NavbarProps) => {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const { profile, signOut } = useAuth();
 
   const navLinks = [
     { label: 'Buscar mascotas', href: '#reportes' },
@@ -15,6 +17,10 @@ export const Navbar = ({ onOpenReportModal, onOpenLoginNotice }: NavbarProps) =>
     { label: 'Refugios', href: '#refugios' },
     { label: 'Cuidados', href: '#como-funciona' },
   ];
+
+  const handleLogout = async () => {
+    await signOut();
+  };
 
   return (
     <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-gray-100">
@@ -43,13 +49,49 @@ export const Navbar = ({ onOpenReportModal, onOpenLoginNotice }: NavbarProps) =>
         </nav>
 
         {/* Right Actions */}
-        <div className="hidden md:flex items-center gap-5">
-          <button
-            onClick={onOpenLoginNotice}
-            className="text-sm font-medium text-gray-700 hover:text-gray-900 transition-colors"
-          >
-            Iniciar sesión
-          </button>
+        <div className="hidden md:flex items-center gap-4">
+          {profile ? (
+            <div className="flex items-center gap-3">
+              <div className="flex items-center gap-2 bg-gray-50 border border-gray-200/80 px-3 py-1.5 rounded-full">
+                <div className="w-7 h-7 rounded-full bg-petlink-green-100 text-petlink-green-800 flex items-center justify-center font-bold text-xs">
+                  {profile.nombre.charAt(0).toUpperCase()}
+                </div>
+                <div className="text-left">
+                  <div className="text-xs font-semibold text-gray-800 leading-tight max-w-[120px] truncate">
+                    {profile.nombre}
+                  </div>
+                  <div className="flex items-center gap-1 text-[10px] text-petlink-green-700 font-medium">
+                    {profile.rol === 'ADMINISTRADOR' ? (
+                      <span className="inline-flex items-center gap-0.5 text-purple-700 font-semibold">
+                        <Shield className="w-2.5 h-2.5" /> Admin
+                      </span>
+                    ) : profile.rol === 'RESCATISTA' ? (
+                      <span className="text-emerald-700 font-semibold">Rescatista</span>
+                    ) : (
+                      <span>Comunidad</span>
+                    )}
+                  </div>
+                </div>
+              </div>
+              <button
+                onClick={handleLogout}
+                title="Cerrar sesión"
+                className="p-2 text-gray-500 hover:text-red-600 hover:bg-red-50 rounded-full transition-colors"
+                aria-label="Cerrar sesión"
+              >
+                <LogOut className="w-4 h-4" />
+              </button>
+            </div>
+          ) : (
+            <button
+              onClick={onOpenAuthModal}
+              className="inline-flex items-center gap-1.5 text-sm font-medium text-gray-700 hover:text-petlink-green-700 transition-colors px-3 py-2 rounded-xl hover:bg-gray-50"
+            >
+              <UserIcon className="w-4 h-4" />
+              <span>Iniciar sesión</span>
+            </button>
+          )}
+
           <button
             onClick={onOpenReportModal}
             className="inline-flex items-center gap-1.5 bg-petlink-green-600 hover:bg-petlink-green-700 text-white text-sm font-medium px-4 py-2.5 rounded-full shadow-sm hover:shadow transition-all"
@@ -85,15 +127,39 @@ export const Navbar = ({ onOpenReportModal, onOpenLoginNotice }: NavbarProps) =>
             ))}
           </nav>
           <div className="pt-3 border-t border-gray-100 flex flex-col gap-3">
-            <button
-              onClick={() => {
-                setMobileMenuOpen(false);
-                onOpenLoginNotice();
-              }}
-              className="w-full text-center py-2 text-sm font-medium text-gray-700 bg-gray-50 rounded-xl"
-            >
-              Iniciar sesión
-            </button>
+            {profile ? (
+              <div className="flex items-center justify-between bg-gray-50 p-3 rounded-xl">
+                <div className="flex items-center gap-2">
+                  <div className="w-8 h-8 rounded-full bg-petlink-green-100 text-petlink-green-800 flex items-center justify-center font-bold text-xs">
+                    {profile.nombre.charAt(0).toUpperCase()}
+                  </div>
+                  <div>
+                    <div className="text-sm font-semibold text-gray-900">{profile.nombre}</div>
+                    <div className="text-xs text-petlink-green-700">{profile.rol}</div>
+                  </div>
+                </div>
+                <button
+                  onClick={() => {
+                    handleLogout();
+                    setMobileMenuOpen(false);
+                  }}
+                  className="text-xs text-red-600 font-medium px-2 py-1 bg-white border border-red-200 rounded-lg"
+                >
+                  Cerrar sesión
+                </button>
+              </div>
+            ) : (
+              <button
+                onClick={() => {
+                  setMobileMenuOpen(false);
+                  onOpenAuthModal();
+                }}
+                className="w-full text-center py-2.5 text-sm font-medium text-gray-700 bg-gray-50 rounded-xl"
+              >
+                Iniciar sesión
+              </button>
+            )}
+
             <button
               onClick={() => {
                 setMobileMenuOpen(false);

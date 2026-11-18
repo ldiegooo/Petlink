@@ -196,7 +196,7 @@ export const ReportModal = ({
                   type="text"
                   value={location}
                   onChange={(e) => setLocation(e.target.value)}
-                  placeholder="Ej. Parque México, Condesa / Chamberí, Madrid"
+                  placeholder="Ej. Centro Histórico, Morelia / Las Américas"
                   className="w-full text-sm bg-gray-50 border border-gray-200 rounded-xl px-3.5 py-2.5 focus:bg-white focus:outline-none focus:border-petlink-green-600 focus:ring-1 focus:ring-petlink-green-600 transition-all"
                 />
                 <span className="text-[11px] text-gray-400 mt-1 block">

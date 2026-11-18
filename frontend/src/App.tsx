@@ -10,6 +10,7 @@ import { AdoptionsSection } from './components/home/AdoptionsSection';
 import { AlertBanner } from './components/home/AlertBanner';
 import { ReportModal } from './components/modals/ReportModal';
 import { DetailModal } from './components/modals/DetailModal';
+import { AuthModal } from './components/modals/AuthModal';
 
 import { INITIAL_REPORTS } from './data/initialReports';
 import { INITIAL_ADOPTIONS } from './data/initialAdoptions';
@@ -26,6 +27,7 @@ export default function App() {
 
   const [selectedReport, setSelectedReport] = useState<PetReport | null>(null);
   const [reportModalMode, setReportModalMode] = useState<ReportKind | null>(null);
+  const [isAuthModalOpen, setIsAuthModalOpen] = useState<boolean>(false);
 
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
@@ -116,9 +118,7 @@ export default function App() {
       {/* Navbar */}
       <Navbar
         onOpenReportModal={() => setReportModalMode('lost')}
-        onOpenLoginNotice={() =>
-          showToast('El módulo de autenticación con Supabase Auth se implementará en la fase correspondiente de backend.')
-        }
+        onOpenAuthModal={() => setIsAuthModalOpen(true)}
       />
 
       {/* Main Content */}
@@ -191,7 +191,7 @@ export default function App() {
         <AlertBanner
           onRegisterAlerts={() =>
             showToast(
-              'Las alertas geolocalizadas por correo y WhatsApp se activarán en la fase de notificaciones del backend.'
+              'Las alertas de proximidad geolocalizadas se notificarán dentro de la plataforma PETLINK y por correo registrado.'
             )
           }
         />
@@ -217,6 +217,12 @@ export default function App() {
           showToast(`Prototipo: El canal de contacto seguro para el reporte de "${r.name}" se habilitará en la fase de backend.`);
           setSelectedReport(null);
         }}
+      />
+
+      <AuthModal
+        isOpen={isAuthModalOpen}
+        onClose={() => setIsAuthModalOpen(false)}
+        onSuccess={(msg) => showToast(msg)}
       />
 
       {/* Ephemeral Toast Notification */}
