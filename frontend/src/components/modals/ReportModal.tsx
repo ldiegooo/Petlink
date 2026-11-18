@@ -1,11 +1,13 @@
 import { useState } from 'react';
 import type { FormEvent } from 'react';
 import { X, Upload, ShieldCheck, CheckCircle2, Heart, PawPrint, Eye } from 'lucide-react';
-import { ReportKind } from '../../types/report';
+import { PetReport, ReportKind } from '../../types/report';
+import { createReport } from '../../services/reportsService';
 
 interface ReportModalProps {
   mode: ReportKind | null;
   onClose: () => void;
+  onReportCreated?: (report: PetReport) => void;
   onAddReportLocally?: (report: {
     name: string;
     kind: ReportKind;
@@ -19,9 +21,12 @@ interface ReportModalProps {
 export const ReportModal = ({
   mode,
   onClose,
+  onReportCreated,
   onAddReportLocally,
 }: ReportModalProps) => {
   const [submitted, setSubmitted] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState<string | null>(null);
   const [photoName, setPhotoName] = useState('');
   const [name, setName] = useState('');
   const [species, setSpecies] = useState<'Perro' | 'Gato' | 'Otro'>('Perro');
@@ -55,23 +60,59 @@ export const ReportModal = ({
     },
   }[mode];
 
-  const handleSubmit = (e: FormEvent) => {
+  const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
-    if (onAddReportLocally) {
-      onAddReportLocally({
-        name,
-        kind: mode,
-        species,
-        traits: traits.split(',').map((t) => t.trim()).filter(Boolean),
-        location,
-        description: traits,
-      });
+    setSubmitError(null);
+    setIsSubmitting(true);
+
+    try {
+      if (mode === 'lost' || mode === 'found') {
+        const created = await createReport({
+          tipoReporte: mode === 'lost' ? 'PERDIDA' : 'ENCONTRADA',
+          mascota: {
+            nombre: name.trim() || undefined,
+            especie: species,
+            caracteristicasDistintivas: traits.trim() || undefined,
+            fotos: [],
+          },
+          fechaEvento: dateTime ? new Date(dateTime).toISOString() : new Date().toISOString(),
+          ubicacion: {
+            type: 'Point',
+            coordinates: [-101.1949825, 19.7059504],
+          },
+          descripcion: `${traits.trim()}${location.trim() ? ` · Zona: ${location.trim()}` : ''}`,
+        });
+
+        if (onReportCreated) {
+          onReportCreated(created);
+        }
+      } else if (onAddReportLocally) {
+        onAddReportLocally({
+          name,
+          kind: mode,
+          species,
+          traits: traits.split(',').map((t) => t.trim()).filter(Boolean),
+          location,
+          description: traits,
+        });
+      }
+      setSubmitted(true);
+    } catch (err: unknown) {
+      const errorObj = err as { response?: { status?: number; data?: { message?: string | string[] } } };
+      if (errorObj.response?.status === 401) {
+        setSubmitError('Debes iniciar sesión para publicar un reporte.');
+      } else {
+        const msg = errorObj.response?.data?.message;
+        setSubmitError(Array.isArray(msg) ? msg.join(', ') : msg || 'No se pudo publicar el reporte en el servidor.');
+      }
+    } finally {
+      setIsSubmitting(false);
     }
-    setSubmitted(true);
   };
 
   const handleResetAndClose = () => {
     setSubmitted(false);
+    setSubmitError(null);
     setName('');
     setLocation('');
     setTraits('');
@@ -243,11 +284,18 @@ export const ReportModal = ({
                 </span>
               </div>
 
+              {submitError && (
+                <div className="p-3 rounded-xl bg-red-50 border border-red-200 text-red-700 text-xs font-medium">
+                  {submitError}
+                </div>
+              )}
+
               <button
                 type="submit"
-                className="w-full bg-petlink-green-600 hover:bg-petlink-green-700 text-white font-medium py-3 rounded-xl transition-colors shadow-sm text-sm"
+                disabled={isSubmitting}
+                className="w-full bg-petlink-green-600 hover:bg-petlink-green-700 disabled:opacity-60 text-white font-medium py-3 rounded-xl transition-colors shadow-sm text-sm"
               >
-                {config.button}
+                {isSubmitting ? 'Publicando reporte...' : config.button}
               </button>
             </form>
           </div>

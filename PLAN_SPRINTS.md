@@ -125,8 +125,8 @@ Construir y desplegar la arquitectura base del Backend en NestJS, integrar la au
 #### Integrante 3 (INT-3): Frontend Conectado, Sesión y Limpieza Semántica
 - [x] **TAREA-S2-09 (Cod. BITACORA: `ACT-F02-08`, `ACT-F02-09`):** Restaurar dependencias frontend (`npm install`), verificar compilación limpia (`npm run build`) y corregir textos de demostración en `App.tsx` (eliminar texto de WhatsApp según ERS RF-15 y ajustar referencias geográficas a Morelia/México).
 - [x] **TAREA-S2-10 (Cod. BITACORA: `ACT-F02-01` / Integración):** Configurar cliente Axios con interceptor de autorización JWT (`Authorization: Bearer <token>`). Crear modal/formulario de inicio de sesión y registro básico conectado a Supabase Auth.
-- [ ] **TAREA-S2-11 (Cod. BITACORA: `ACT-F02-04`, `ACT-F02-05`):** Conectar `ReportModal.tsx` al endpoint `POST /api/v1/reports`. Al enviar el formulario, el reporte debe guardarse en MongoDB Atlas y actualizar reactivamente la interfaz.
-- [ ] **TAREA-S2-12 (Cod. BITACORA: `ACT-F02-03`, `ACT-F02-04`):** Conectar `RecentReports.tsx` y `QuickSearch.tsx` al endpoint `GET /api/v1/reports`, reemplazando el arreglo estático en memoria por datos reales del backend.
+- [x] **TAREA-S2-11 (Cod. BITACORA: `ACT-F02-04`, `ACT-F02-05`):** Conectar `ReportModal.tsx` al endpoint `POST /api/v1/reports`. Al enviar el formulario, el reporte debe guardarse en MongoDB Atlas y actualizar reactivamente la interfaz.
+- [x] **TAREA-S2-12 (Cod. BITACORA: `ACT-F02-03`, `ACT-F02-04`):** Conectar `RecentReports.tsx` y `QuickSearch.tsx` al endpoint `GET /api/v1/reports`, reemplazando el arreglo estático en memoria por datos reales del backend.
 
 #### Integrante 4 (INT-4): QA, Pruebas Automatizadas, Bitácora y Demo
 - [x] **TAREA-S2-13 (Cod. BITACORA: `ACT-F16-01`, `ACT-F16-02`):** Configurar Jest y Supertest en `backend/`. Crear suite de pruebas de integración para el módulo de autenticación: verificar rechazo de tokens inválidos (401) y verificación de roles (403). [Verificado: 12/12 tests aprobados].

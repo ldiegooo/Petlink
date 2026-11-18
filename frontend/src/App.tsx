@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect, useCallback } from 'react';
 import { Navbar } from './components/layout/Navbar';
 import { Footer } from './components/layout/Footer';
 import { Hero } from './components/home/Hero';
@@ -12,13 +12,13 @@ import { ReportModal } from './components/modals/ReportModal';
 import { DetailModal } from './components/modals/DetailModal';
 import { AuthModal } from './components/modals/AuthModal';
 
-import { INITIAL_REPORTS } from './data/initialReports';
 import { INITIAL_ADOPTIONS } from './data/initialAdoptions';
 import { PetReport, FilterKind, ReportKind } from './types/report';
 import { AdoptionPet } from './types/adoption';
+import { fetchReports } from './services/reportsService';
 
 export default function App() {
-  const [reports, setReports] = useState<PetReport[]>(INITIAL_REPORTS);
+  const [reports, setReports] = useState<PetReport[]>([]);
   const [adoptions] = useState<AdoptionPet[]>(INITIAL_ADOPTIONS);
 
   const [activeFilter, setActiveFilter] = useState<FilterKind>('Todos los reportes');
@@ -30,6 +30,35 @@ export default function App() {
   const [isAuthModalOpen, setIsAuthModalOpen] = useState<boolean>(false);
 
   const [toastMessage, setToastMessage] = useState<string | null>(null);
+
+  const loadReports = useCallback(async () => {
+    try {
+      const tipo =
+        activeFilter === 'Perdidos'
+          ? 'lost'
+          : activeFilter === 'Encontrados'
+            ? 'found'
+            : undefined;
+      const especie =
+        searchSpecies !== 'Todas las mascotas' ? searchSpecies : undefined;
+      const texto = searchLocation.trim() || undefined;
+
+      const { reports: fetched } = await fetchReports({
+        tipo,
+        especie,
+        texto,
+        page: 1,
+        limit: 20,
+      });
+      setReports(fetched);
+    } catch (err) {
+      console.warn('No se pudieron cargar reportes desde el backend:', err);
+    }
+  }, [activeFilter, searchSpecies, searchLocation]);
+
+  useEffect(() => {
+    void loadReports();
+  }, [loadReports]);
 
   const showToast = (msg: string) => {
     setToastMessage(msg);
@@ -207,6 +236,10 @@ export default function App() {
       <ReportModal
         mode={reportModalMode}
         onClose={() => setReportModalMode(null)}
+        onReportCreated={(created) => {
+          setReports((prev) => [created, ...prev]);
+          showToast('Reporte publicado y guardado en MongoDB Atlas.');
+        }}
         onAddReportLocally={handleAddLocalReport}
       />
 
