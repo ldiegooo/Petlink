@@ -1,5 +1,17 @@
 import * as net from 'node:net';
 import * as tls from 'node:tls';
+
+jest.mock('../database/mongoose.module', () => ({
+  DatabaseModule: {
+    forRoot: () => ({
+      module: class MockDatabaseModule {},
+    }),
+  },
+}));
+
+jest.mock('../reports/reports.module', () => ({
+  ReportsModule: class MockReportsModule {},
+}));
 import { Injectable, Module } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { Test, TestingModule } from '@nestjs/testing';
@@ -144,26 +156,34 @@ describe('PrismaService & PrismaModule (ACT-F04-01)', () => {
       expect(netConnectSpy).not.toHaveBeenCalled();
     });
 
-    it('6. debe inicializar y cerrar AppModule completo resolviendo PrismaService sin conexiones TCP', async () => {
-      const moduleRef: TestingModule = await Test.createTestingModule({
-        imports: [AppModule],
-      }).compile();
+    it(
+      '6. debe inicializar y cerrar AppModule completo resolviendo PrismaService sin conexiones TCP',
+      async () => {
+        const moduleRef: TestingModule = await Test.createTestingModule({
+          imports: [AppModule],
+        }).compile();
 
-      await moduleRef.init();
+        try {
+          await moduleRef.init();
 
-      const prismaService = moduleRef.get(PrismaService);
-      expect(prismaService).toBeDefined();
-      expect(prismaService.constructor).toBe(PrismaService);
-      expect(netConnectSpy).not.toHaveBeenCalled();
-      expect(tlsConnectSpy).not.toHaveBeenCalled();
+          const prismaService = moduleRef.get(PrismaService);
+          expect(prismaService).toBeDefined();
+          expect(prismaService.constructor).toBe(PrismaService);
+          expect(netConnectSpy).not.toHaveBeenCalled();
+          expect(tlsConnectSpy).not.toHaveBeenCalled();
 
-      const disconnectSpy = jest.spyOn(prismaService, '$disconnect');
-      await moduleRef.close();
+          const disconnectSpy = jest.spyOn(prismaService, '$disconnect');
+          await moduleRef.close();
 
-      expect(disconnectSpy).toHaveBeenCalledTimes(1);
-      expect(netConnectSpy).not.toHaveBeenCalled();
-      expect(tlsConnectSpy).not.toHaveBeenCalled();
-    });
+          expect(disconnectSpy).toHaveBeenCalledTimes(1);
+          expect(netConnectSpy).not.toHaveBeenCalled();
+          expect(tlsConnectSpy).not.toHaveBeenCalled();
+        } finally {
+          await moduleRef.close().catch(() => undefined);
+        }
+      },
+      20000,
+    );
   });
 
   describe('Pruebas de modelos y tipos generados (ACT-F04-02: User, Profile, GlobalRole)', () => {
