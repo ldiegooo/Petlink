@@ -117,10 +117,10 @@ Construir y desplegar la arquitectura base del Backend en NestJS, integrar la au
 - [ ] **TAREA-S2-04 (Cod. BITACORA: `ACT-F07-01`):** Implementar endpoints de perfil: `GET /api/v1/users/me` y `POST /api/v1/users/sync` para sincronizar el usuario autenticado de Supabase con PostgreSQL.
 
 #### Integrante 2 (INT-2): Mongoose, MongoDB Atlas y Endpoints de Reportes
-- [ ] **TAREA-S2-05 (Cod. BITACORA: `ACT-F05-02`, `ACT-F05-03`):** Configurar el módulo `MongooseModule` en NestJS para conectar a la base `petlink_mongo` de Atlas. Definir el esquema Mongoose de `reportes_mascotas` idéntico al validador existente y con índice `2dsphere`.
-- [ ] **TAREA-S2-06 (Cod. BITACORA: `ACT-F08-01`):** Desarrollar endpoint `POST /api/v1/reports` para publicar reporte de mascota extraviada o encontrada. Validar que genere marcas temporales de servidor (`createdAt`) inmutables (RF-13, RF-24, RB-07).
-- [ ] **TAREA-S2-07 (Cod. BITACORA: `ACT-F08-02`):** Desarrollar endpoint `GET /api/v1/reports` con paginación y filtros por especie, tipo (`lost`/`found`) y texto descriptivo (RF-14, CU-06).
-- [ ] **TAREA-S2-08 (Cod. BITACORA: `ACT-F05-08`):** Implementar servicio de validación cruzada: comprobar que el `usuarioId` del token JWT existe en PostgreSQL antes de permitir la persistencia del reporte en MongoDB.
+- [x] **TAREA-S2-05 (Cod. BITACORA: `ACT-F05-02`, `ACT-F05-03`):** Configurar el módulo `MongooseModule` en NestJS para conectar a la base `petlink_mongo` de Atlas. Definir el esquema Mongoose de `reportes_mascotas` idéntico al validador existente y con índice `2dsphere`.
+- [x] **TAREA-S2-06 (Cod. BITACORA: `ACT-F08-01`):** Desarrollar endpoint `POST /api/v1/reports` para publicar reporte de mascota extraviada o encontrada. Validar que genere marcas temporales de servidor (`createdAt`) inmutables (RF-13, RF-24, RB-07).
+- [x] **TAREA-S2-07 (Cod. BITACORA: `ACT-F08-02`):** Desarrollar endpoint `GET /api/v1/reports` con paginación y filtros por especie, tipo (`lost`/`found`) y texto descriptivo (RF-14, CU-06).
+- [x] **TAREA-S2-08 (Cod. BITACORA: `ACT-F05-08`):** Implementar servicio de validación cruzada: comprobar que el `usuarioId` del token JWT existe en PostgreSQL antes de permitir la persistencia del reporte en MongoDB.
 
 #### Integrante 3 (INT-3): Frontend Conectado, Sesión y Limpieza Semántica
 - [ ] **TAREA-S2-09 (Cod. BITACORA: `ACT-F02-08`, `ACT-F02-09`):** Restaurar dependencias frontend (`npm install`), verificar compilación limpia (`npm run build`) y corregir textos de demostración en `App.tsx` (eliminar texto de WhatsApp según ERS RF-15 y ajustar referencias geográficas a Morelia/México).
