@@ -5,6 +5,7 @@ import { AppService } from './app.service';
 import { validate } from './config/env.validation';
 import { DatabaseModule } from './database/mongoose.module';
 import { ReportsModule } from './reports/reports.module';
+import { PrismaModule } from './prisma/prisma.module';
 
 @Module({
   imports: [
@@ -15,6 +16,7 @@ import { ReportsModule } from './reports/reports.module';
     }),
     DatabaseModule.forRoot(),
     ReportsModule,
+    PrismaModule,
   ],
   controllers: [AppController],
   providers: [AppService],
