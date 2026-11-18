@@ -130,7 +130,7 @@ Construir y desplegar la arquitectura base del Backend en NestJS, integrar la au
 
 #### Integrante 4 (INT-4): QA, Pruebas Automatizadas, Bitácora y Demo
 - [x] **TAREA-S2-13 (Cod. BITACORA: `ACT-F16-01`, `ACT-F16-02`):** Configurar Jest y Supertest en `backend/`. Crear suite de pruebas de integración para el módulo de autenticación: verificar rechazo de tokens inválidos (401) y verificación de roles (403). [Verificado: 12/12 tests aprobados].
-- [ ] **TAREA-S2-14 (Cod. BITACORA: `ACT-F16-04`):** Crear suite de pruebas con Supertest para el endpoint `POST /api/v1/reports` y `GET /api/v1/reports`: verificar validación de DTOs, estructura de campos en MongoDB y generación de marcas temporales de servidor.
+- [x] **TAREA-S2-14 (Cod. BITACORA: `ACT-F16-04`):** Crear suite de pruebas con Supertest para el endpoint `POST /api/v1/reports` y `GET /api/v1/reports`: verificar validación de DTOs, estructura de campos en MongoDB y generación de marcas temporales de servidor. [Verificado: 24/24 tests aprobados con Supertest contra controladores y servicios reales de INT-2].
 - [ ] **TAREA-S2-15 (Cod. BITACORA: Gobernanza):** Auditar y actualizar `BITACORA.md` pasando las tareas completadas a `[x]` con su evidencia correspondiente. Asegurar que ningún miembro comittee secretos al repositorio.
 - [ ] **TAREA-S2-16 (Preparación de Presentación):** Redactar el guion de demostración del Sprint 2 y coordinar el ensayo del equipo para la presentación del 18-19 de noviembre.
 

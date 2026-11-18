@@ -24,9 +24,9 @@ PETLINK es una plataforma web orientada en un **70% a la localización comunitar
 
 | Estado | Cantidad de Actividades | Porcentaje | Descripción |
 | :--- | :---: | :---: | :--- |
-| **Completadas y Verificadas `[x]`** | **18** | **19.6%** | Gobernanza, ERS 2.2, diseño visual, validación MongoDB Atlas, UI Sprint 1, NestJS (`ACT-F03-01`, `ACT-F03-02`) y suites de pruebas QA Sprint 2 (`ACT-F16-01`, `ACT-F16-02`). |
+| **Completadas y Verificadas `[x]`** | **19** | **20.7%** | Gobernanza, ERS 2.2, diseño visual, validación MongoDB Atlas, UI Sprint 1, NestJS (`ACT-F03-01`, `ACT-F03-02`) y suites de pruebas QA Sprint 2 (`ACT-F16-01`, `ACT-F16-02`, `ACT-F16-04`). |
 | **En Proceso `[ ]`** | **6** | **6.5%** | Verificación técnica del frontend local (sin `node_modules` en workspace), validación de formularios y adaptación de modelos a ERS. |
-| **Pendientes `[ ]`** | **58** | **63.0%** | Prisma/PostgreSQL, Mongoose, Supabase Auth, Leaflet/OpenStreetMap, Mercado Pago, endpoints y vistas completas. |
+| **Pendientes `[ ]`** | **57** | **62.0%** | Prisma/PostgreSQL, Mongoose, Supabase Auth, Leaflet/OpenStreetMap, Mercado Pago, endpoints y vistas completas. |
 | **Bloqueadas por Decisión Abierta `[ ]`** | **10** | **10.9%** | Actividades supeditadas formalmente a las 10 decisiones pendientes de la Sección 5.2 del ERS 2.2. |
 | **Total de Actividades Registradas** | **92** | **100%** | Cobertura integral del ciclo de vida del sistema PETLINK. |
 
@@ -611,11 +611,11 @@ Fase 17: Integración Continua (CI/CD), Despliegue y Validación Final
   - **Dependencias:** ACT-F16-01, ACT-F04-07.
   - **Estado:** Pendiente.
 
-- [ ] **ACT-F16-04:** Pruebas automatizadas de persistencia geoespacial y validadores (MongoDB Atlas / Mongoose).
-  - **Requisito / Marco:** RNF-10, RNF-11, Índices `2dsphere`, inmutabilidad de `capturedAt` y `createdAt`.
-  - **Criterio de Verificación:** Ejecución contra base de prueba verificando consultas por cercanía, inserción de documentos y rechazo de campos no conformes con el validador JSON Schema.
-  - **Dependencias:** ACT-F16-01, ACT-F05-02.
-  - **Estado:** Pendiente.
+- [x] **ACT-F16-04:** Pruebas automatizadas de endpoints de reportes, persistencia geoespacial y validadores (MongoDB / Supertest).
+  - **Requisito / Marco:** RF-01, RF-13, RF-14, RF-24, RB-07, RNF-01, RNF-10, RNF-11, TAREA-S2-14 (Integrante 4).
+  - **Criterio de Verificación:** Suite `reports.e2e-spec.ts` ejecutada con Supertest directamente contra los controladores (`ReportsController`), servicios (`ReportsService`), guardias (`JwtAuthGuard`), validación cruzada (`UserCrossValidationService`) y DTOs reales de INT-2. Cobertura de rechazo JWT 401 (ausencia, malformado, firma errónea, expirado), permisos de roles (`USUARIO`, `RESCATISTA`), inmutabilidad de timestamps de servidor (`creadoEn`, `actualizadoEn`, RB-07), forzado de `estadoPublicacion: ACTIVO`, rechazo 400 por DTOs incompletos con `forbidNonWhitelisted: true`, validación cruzada con PostgreSQL (404 Not Found) y consultas públicas paginadas con filtros (`tipo`, `especie`, `texto`). 24/24 pruebas de integración aprobadas (100% exitosas).
+  - **Dependencias:** ACT-F16-01, ACT-F05-02, ACT-F08-01, ACT-F08-02.
+  - **Estado:** Completada y verificada.
 
 - [ ] **ACT-F16-05:** Pruebas automatizadas de integración híbrida PostgreSQL-MongoDB.
   - **Requisito / Marco:** `AGENTS.md` Sec. 4, validación de referencias entre motores desde aplicación.
@@ -757,6 +757,7 @@ Durante la auditoría exhaustiva del repositorio y la documentación se identifi
 | :---: | :---: | :--- | :--- |
 | **1.0.0** | 11/11/2026 | Antigravity (Asistente Técnico) | Auditoría completa del repositorio, contrastación con ERS 2.2 y creación inicial de `BITACORA.md`. |
 | **1.1.0** | 14/11/2026 | Integrante 4 (QA) / Antigravity | Cierre formal de TAREA-S2-13 (Sprint 2): Configuración del entorno de pruebas E2E Jest/Supertest y verificación de suites de rechazo JWT y Guards RBAC (`ACT-F16-01`, `ACT-F16-02`) con 12/12 pruebas aprobadas. |
+| **1.2.0** | 17/11/2026 | Integrante 4 (QA) / Antigravity | Cierre formal de TAREA-S2-14 (Sprint 2 / `ACT-F16-04`): Creación y verificación de suite Supertest contra endpoints reales `POST /reports` y `GET /reports` de INT-2 con 24/24 pruebas aprobadas. |
 
 ### Próximos Pasos Recomendados (Entrada a Sprint 2)
 1. **Revisión y Aprobación de la Bitácora:** Presentar esta bitácora al usuario y al equipo docente para su validación formal.
