@@ -1,9 +1,20 @@
 // ============================================================================
-// PETLINK — Esquema Relacional Prisma ORM 7 (ACT-F04-01: Infraestructura Base)
+// PETLINK — Esquema Relacional Prisma ORM 7 (ACT-F04-01 y ACT-F04-02)
 // ============================================================================
-// Nota: La configuración de conexión del CLI (DIRECT_URL / DATABASE_URL) se
-// define en backend/prisma.config.ts conforme a la especificación de Prisma 7.
-// Los modelos de dominio se definirán en las actividades ACT-F04-02 a ACT-F04-06.
+// Decisiones de arquitectura aplicadas:
+// - Conexión CLI (DIRECT_URL / DATABASE_URL) gestionada en backend/prisma.config.ts.
+// - Identidad Supabase Auth (auth.users) desacoplada físicamente de public.users;
+//   vinculación lógica mediante supabaseUid (@unique @db.Uuid) sin asumir
+//   confirmación de correo ni almacenar contraseñas (RF-01, RNF-01).
+// - Taxonomía estricta de roles globales: USUARIO, RESCATISTA, ADMINISTRADOR.
+//   `@default(USUARIO)` establece únicamente el rol base cuando no se especifica
+//   otro; no constituye por sí solo un mecanismo de autorización ni impide
+//   asignaciones explícitas desde el backend. La prevención de autoasignación
+//   de roles privilegiados debe garantizarse en la lógica de autorización y
+//   registro del servidor (fuera del alcance de ACT-F04-02).
+// - Relación User–Profile 1:0..1 en base de datos con borrado en cascada
+//   (onDelete: Cascade). La creación conjunta User+Profile se garantiza por
+//   transacción en la capa de servicio.
 
 generator client {
   provider               = "prisma-client"
@@ -15,4 +26,39 @@ generator client {
 
 datasource db {
   provider = "postgresql"
+}
+
+enum GlobalRole {
+  USUARIO
+  RESCATISTA
+  ADMINISTRADOR
+}
+
+model User {
+  id          String     @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  supabaseUid String     @unique @db.Uuid
+  email       String     @unique @db.VarChar(255)
+  role        GlobalRole @default(USUARIO)
+  isActive    Boolean    @default(true)
+  createdAt   DateTime   @default(now()) @db.Timestamptz(6)
+  updatedAt   DateTime   @updatedAt @db.Timestamptz(6)
+
+  profile     Profile?
+
+  @@map("users")
+}
+
+model Profile {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId    String   @unique @db.Uuid
+  firstName String   @db.VarChar(100)
+  lastName  String   @db.VarChar(100)
+  phone     String?  @db.VarChar(20)
+  avatarUrl String?  @db.VarChar(500)
+  createdAt DateTime @default(now()) @db.Timestamptz(6)
+  updatedAt DateTime @updatedAt @db.Timestamptz(6)
+
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("profiles")
 }

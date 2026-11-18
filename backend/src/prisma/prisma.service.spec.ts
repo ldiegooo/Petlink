@@ -4,6 +4,7 @@ import { Injectable, Module } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { Test, TestingModule } from '@nestjs/testing';
 import { AppModule } from '../app.module';
+import { GlobalRole, Prisma } from '../generated/prisma/client';
 import { PrismaModule } from './prisma.module';
 import { PrismaService } from './prisma.service';
 
@@ -160,6 +161,85 @@ describe('PrismaService & PrismaModule (ACT-F04-01)', () => {
       await moduleRef.close();
 
       expect(disconnectSpy).toHaveBeenCalledTimes(1);
+      expect(netConnectSpy).not.toHaveBeenCalled();
+      expect(tlsConnectSpy).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('Pruebas de modelos y tipos generados (ACT-F04-02: User, Profile, GlobalRole)', () => {
+    it('7. debe definir estrictamente los 3 roles globales aprobados (USUARIO, RESCATISTA, ADMINISTRADOR) sin COLABORADOR', () => {
+      const roles = Object.values(GlobalRole);
+      expect(roles).toEqual(['USUARIO', 'RESCATISTA', 'ADMINISTRADOR']);
+      expect(roles).toHaveLength(3);
+      expect(roles).not.toContain('COLABORADOR');
+      expect(roles).not.toContain('RESPONSABLE_PRINCIPAL');
+    });
+
+    it('8. debe definir en User los campos exactos del esquema sin almacenar contraseñas (RF-01, RNF-01)', () => {
+      const userFields = Object.values(Prisma.UserScalarFieldEnum);
+      expect(userFields).toEqual([
+        'id',
+        'supabaseUid',
+        'email',
+        'role',
+        'isActive',
+        'createdAt',
+        'updatedAt',
+      ]);
+      expect(userFields).not.toContain('password');
+      expect(userFields).not.toContain('passwordHash');
+    });
+
+    it('9. debe definir en Profile los campos exactos sin requerir INE ni fecha de nacimiento en registro general', () => {
+      const profileFields = Object.values(Prisma.ProfileScalarFieldEnum);
+      expect(profileFields).toEqual([
+        'id',
+        'userId',
+        'firstName',
+        'lastName',
+        'phone',
+        'avatarUrl',
+        'createdAt',
+        'updatedAt',
+      ]);
+      expect(profileFields).not.toContain('ine');
+      expect(profileFields).not.toContain('birthDate');
+    });
+
+    it('10. debe exponer los delegados user y profile en PrismaService y validar tipos de creación 1:0..1 sin abrir conexiones TCP', () => {
+      const validConfigService = {
+        get: jest.fn().mockReturnValue(SYNTHETIC_DATABASE_URL),
+      } as unknown as ConfigService;
+
+      const service = new PrismaService(validConfigService);
+      expect(service.user).toBeDefined();
+      expect(typeof service.user.findUnique).toBe('function');
+      expect(typeof service.user.create).toBe('function');
+      expect(service.profile).toBeDefined();
+      expect(typeof service.profile.findUnique).toBe('function');
+      expect(typeof service.profile.upsert).toBe('function');
+
+      const validUserWithProfileInput: Prisma.UserCreateInput = {
+        supabaseUid: '00000000-0000-4000-8000-000000000001',
+        email: 'usuario@petlink.edu.mx',
+        profile: {
+          create: {
+            firstName: 'María',
+            lastName: 'Hernández',
+          },
+        },
+      };
+
+      const validProfileOptionalFields: Prisma.ProfileCreateWithoutUserInput = {
+        firstName: 'Carlos',
+        lastName: 'López',
+        phone: null,
+        avatarUrl: null,
+      };
+
+      expect(validUserWithProfileInput.role).toBeUndefined();
+      expect(validUserWithProfileInput.profile?.create).toBeDefined();
+      expect(validProfileOptionalFields.phone).toBeNull();
       expect(netConnectSpy).not.toHaveBeenCalled();
       expect(tlsConnectSpy).not.toHaveBeenCalled();
     });

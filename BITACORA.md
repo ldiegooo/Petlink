@@ -24,9 +24,9 @@ PETLINK es una plataforma web orientada en un **70% a la localización comunitar
 
 | Estado | Cantidad de Actividades | Porcentaje | Descripción |
 | :--- | :---: | :---: | :--- |
-| **Completadas y Verificadas `[x]`** | **17** | **18.5%** | Gobernanza, ERS 2.2, diseño visual, validación MongoDB Atlas, UI Sprint 1, inicialización NestJS (`ACT-F03-01`), variables de entorno tipadas (`ACT-F03-02`) e infraestructura base Prisma ORM 7.10.1 (`ACT-F04-01`). |
+| **Completadas y Verificadas `[x]`** | **18** | **19.6%** | Gobernanza, ERS 2.2, diseño visual, validación MongoDB Atlas, UI Sprint 1, inicialización NestJS (`ACT-F03-01`), variables de entorno tipadas (`ACT-F03-02`), infraestructura Prisma 7.10.1 (`ACT-F04-01`) y modelos `User`, `Profile` y `GlobalRole` (`ACT-F04-02`). |
 | **En Proceso `[ ]`** | **6** | **6.5%** | Verificación técnica del frontend local (sin `node_modules` en workspace), validación de formularios y adaptación de modelos a ERS. |
-| **Pendientes `[ ]`** | **59** | **64.1%** | Modelos y migraciones Prisma/PostgreSQL, Mongoose, Supabase Auth, Leaflet/OpenStreetMap, Mercado Pago, endpoints y vistas completas. |
+| **Pendientes `[ ]`** | **58** | **63.0%** | Modelos de dominio restantes y migraciones Prisma/PostgreSQL, Mongoose, Supabase Auth, Leaflet/OpenStreetMap, Mercado Pago, endpoints y vistas completas. |
 | **Bloqueadas por Decisión Abierta `[ ]`** | **10** | **10.9%** | Actividades supeditadas formalmente a las 10 decisiones pendientes de la Sección 5.2 del ERS 2.2. |
 | **Total de Actividades Registradas** | **92** | **100%** | Cobertura integral del ciclo de vida del sistema PETLINK. |
 
@@ -245,11 +245,11 @@ Fase 17: Integración Continua (CI/CD), Despliegue y Validación Final
   - **Dependencias:** ACT-F03-01.
   - **Estado:** Completada y verificada (infraestructura base e integración NestJS validadas; conexión física diferida a `ACT-F04-07`).
 
-- [ ] **ACT-F04-02:** Modelado del esquema relacional para usuarios, roles globales y perfiles (`User`, `Role`, `Profile`).
+- [x] **ACT-F04-02:** Modelado del esquema relacional para usuarios, roles globales y perfiles (`User`, `Role`, `Profile`).
   - **Requisito / Marco:** RF-01, RNF-01, Roles globales estrictos (`USUARIO`, `RESCATISTA`, `ADMINISTRADOR`).
-  - **Criterio de Verificación:** Modelo Prisma con clave única para email, clave foránea vinculada al `auth.uid` de Supabase Auth, campos opcionales para teléfono/foto, sin almacenamiento de contraseñas directas.
+  - **Criterio de Verificación:** Enum nativo `GlobalRole` (`USUARIO`, `RESCATISTA`, `ADMINISTRADOR`), modelo `User` (`@@map("users")`, `id` UUID con `gen_random_uuid()`, `supabaseUid` UUID `@unique` desacoplado de `auth.users`, `email` `@db.VarChar(255)` `@unique`, `role` `@default(USUARIO)`, `isActive` `@default(true)`, marcas `Timestamptz(6)` y sin almacenamiento de contraseñas) y modelo `Profile` (`@@map("profiles")`, `id` UUID con `gen_random_uuid()`, `userId` UUID `@unique` con relación 1:0..1 y `onDelete: Cascade`, `firstName` y `lastName` obligatorios, `phone` y `avatarUrl` opcionales). Nota de seguridad: `@default(USUARIO)` solo establece el rol base cuando no se especifica otro y no constituye por sí mismo un control de autorización ni impide asignaciones explícitas desde el backend; la prevención de autoasignación de roles privilegiados corresponde a la lógica de registro y autorización del servidor (fuera del alcance de `ACT-F04-02`). Validado con `prisma validate`, `prisma generate`, `tsc --noEmit`, `jest` (20/20 pruebas pasando), `jest-e2e` (1/1), `nest build` y `eslint`.
   - **Dependencias:** ACT-F04-01.
-  - **Estado:** Pendiente.
+  - **Estado:** Completada y verificada.
 
 - [ ] **ACT-F04-03:** Modelado del esquema relacional para refugios, verificación y asignación de Responsable Principal (`Shelter`, `ShelterVerification`).
   - **Requisito / Marco:** RF-02, RF-03, RB-01, RB-02, RB-21, RB-22, RB-23.
