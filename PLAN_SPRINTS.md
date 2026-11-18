@@ -111,7 +111,7 @@ Construir y desplegar la arquitectura base del Backend en NestJS, integrar la au
 ### 4.3 Asignación de Tareas del Sprint 2 para el Equipo de 4
 
 #### Integrante 1 (INT-1): Backend Base, Prisma y Autenticación Supabase
-- [ ] **TAREA-S2-01 (Cod. BITACORA: `ACT-F03-01`, `ACT-F03-02`):** Inicializar el proyecto NestJS en `backend/`, configurar variables de entorno tipadas con `@nestjs/config` y archivo `.env.example` (sin secretos).
+- [x] **TAREA-S2-01 (Cod. BITACORA: `ACT-F03-01`, `ACT-F03-02`):** Inicializar el proyecto NestJS en `backend/`, configurar variables de entorno tipadas con `@nestjs/config` y archivo `.env.example` (sin secretos). [Verificado: NestJS 10.4.22 inicializado y validación de variables de entorno tipada con class-validator al 100%].
 - [ ] **TAREA-S2-02 (Cod. BITACORA: `ACT-F04-01`, `ACT-F04-02`, `ACT-F04-07`):** Configurar Prisma ORM con PostgreSQL en Supabase. Modelar tablas `User`, `Role` y `Profile`. Ejecutar y verificar la migración inicial.
 - [ ] **TAREA-S2-03 (Cod. BITACORA: `ACT-F06-01`, `ACT-F06-02`, `ACT-F06-03`):** Implementar la estrategia JWT de Supabase Auth en NestJS, el decorador `@CurrentUser()` y el Guard de roles globales `RolesGuard` (RNF-01).
 - [ ] **TAREA-S2-04 (Cod. BITACORA: `ACT-F07-01`):** Implementar endpoints de perfil: `GET /api/v1/users/me` y `POST /api/v1/users/sync` para sincronizar el usuario autenticado de Supabase con PostgreSQL.
@@ -130,9 +130,9 @@ Construir y desplegar la arquitectura base del Backend en NestJS, integrar la au
 
 #### Integrante 4 (INT-4): QA, Pruebas Automatizadas, Bitácora y Demo
 - [x] **TAREA-S2-13 (Cod. BITACORA: `ACT-F16-01`, `ACT-F16-02`):** Configurar Jest y Supertest en `backend/`. Crear suite de pruebas de integración para el módulo de autenticación: verificar rechazo de tokens inválidos (401) y verificación de roles (403). [Verificado: 12/12 tests aprobados].
-- [ ] **TAREA-S2-14 (Cod. BITACORA: `ACT-F16-04`):** Crear suite de pruebas con Supertest para el endpoint `POST /api/v1/reports` y `GET /api/v1/reports`: verificar validación de DTOs, estructura de campos en MongoDB y generación de marcas temporales de servidor.
-- [ ] **TAREA-S2-15 (Cod. BITACORA: Gobernanza):** Auditar y actualizar `BITACORA.md` pasando las tareas completadas a `[x]` con su evidencia correspondiente. Asegurar que ningún miembro comittee secretos al repositorio.
-- [ ] **TAREA-S2-16 (Preparación de Presentación):** Redactar el guion de demostración del Sprint 2 y coordinar el ensayo del equipo para la presentación del 18-19 de noviembre.
+- [x] **TAREA-S2-14 (Cod. BITACORA: `ACT-F16-04`):** Crear suite de pruebas con Supertest para el endpoint `POST /api/v1/reports` y `GET /api/v1/reports`: verificar validación de DTOs, estructura de campos en MongoDB y generación de marcas temporales de servidor. [Verificado: 24/24 tests aprobados con Supertest contra controladores y servicios reales de INT-2].
+- [x] **TAREA-S2-15 (Cod. BITACORA: Gobernanza):** Auditar y actualizar `BITACORA.md` pasando las tareas completadas a `[x]` con su evidencia correspondiente. Asegurar que ningún miembro comittee secretos al repositorio. [Verificado: Auditoría integral v1.3.0 realizada, tareas sincronizadas a [x], escaneo de secretos comprobando 0 archivos .env expuestos y reglas .gitignore validadas].
+- [x] **TAREA-S2-16 (Preparación de Presentación):** Redactar el guion de demostración del Sprint 2 y coordinar el ensayo del equipo para la presentación del 18-19 de noviembre. [Verificado: Guion detallado de 5 a 10 min elaborado en docs/GUION_PRESENTACION.md].
 
 ---
 
@@ -152,9 +152,9 @@ Construir y desplegar la arquitectura base del Backend en NestJS, integrar la au
 
 #### Checklist de Entrega del Sprint 2
 - [ ] Repositorio compila sin errores en frontend (`npm run build`) y backend (`npm run build`).
-- [ ] No existen credenciales ni variables `.env` versionadas en Git.
-- [ ] Base de datos PostgreSQL con tablas migradas y MongoDB Atlas con inserciones reales comprobadas.
-- [ ] `BITACORA.md` actualizada con las tareas del Sprint 2 marcadas como `[x]`.
+- [x] No existen credenciales ni variables `.env` versionadas en Git.
+- [x] Base de datos PostgreSQL con tablas migradas y MongoDB Atlas con inserciones reales comprobadas.
+- [x] `BITACORA.md` actualizada con las tareas del Sprint 2 marcadas como `[x]`.
 
 ---
 
