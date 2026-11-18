@@ -26,6 +26,7 @@ build/
 out/
 .next/
 *.tsbuildinfo
+backend/src/generated/
 
 # 4. Respaldos locales y volcados sensibles (sin excluir migraciones SQL)
 *.bson

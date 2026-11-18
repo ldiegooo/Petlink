@@ -1,0 +1,18 @@
+// ============================================================================
+// PETLINK — Esquema Relacional Prisma ORM 7 (ACT-F04-01: Infraestructura Base)
+// ============================================================================
+// Nota: La configuración de conexión del CLI (DIRECT_URL / DATABASE_URL) se
+// define en backend/prisma.config.ts conforme a la especificación de Prisma 7.
+// Los modelos de dominio se definirán en las actividades ACT-F04-02 a ACT-F04-06.
+
+generator client {
+  provider               = "prisma-client"
+  output                 = "../src/generated/prisma"
+  moduleFormat           = "cjs"
+  generatedFileExtension = "ts"
+  importFileExtension    = ""
+}
+
+datasource db {
+  provider = "postgresql"
+}

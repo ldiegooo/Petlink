@@ -24,9 +24,9 @@ PETLINK es una plataforma web orientada en un **70% a la localización comunitar
 
 | Estado | Cantidad de Actividades | Porcentaje | Descripción |
 | :--- | :---: | :---: | :--- |
-| **Completadas y Verificadas `[x]`** | **16** | **17.4%** | Gobernanza, ERS 2.2, diseño visual, validación MongoDB Atlas, UI Sprint 1, inicialización NestJS (`ACT-F03-01`) y variables de entorno tipadas (`ACT-F03-02`). |
+| **Completadas y Verificadas `[x]`** | **17** | **18.5%** | Gobernanza, ERS 2.2, diseño visual, validación MongoDB Atlas, UI Sprint 1, inicialización NestJS (`ACT-F03-01`), variables de entorno tipadas (`ACT-F03-02`) e infraestructura base Prisma ORM 7.10.1 (`ACT-F04-01`). |
 | **En Proceso `[ ]`** | **6** | **6.5%** | Verificación técnica del frontend local (sin `node_modules` en workspace), validación de formularios y adaptación de modelos a ERS. |
-| **Pendientes `[ ]`** | **60** | **65.2%** | Prisma/PostgreSQL, Mongoose, Supabase Auth, Leaflet/OpenStreetMap, Mercado Pago, endpoints y vistas completas. |
+| **Pendientes `[ ]`** | **59** | **64.1%** | Modelos y migraciones Prisma/PostgreSQL, Mongoose, Supabase Auth, Leaflet/OpenStreetMap, Mercado Pago, endpoints y vistas completas. |
 | **Bloqueadas por Decisión Abierta `[ ]`** | **10** | **10.9%** | Actividades supeditadas formalmente a las 10 decisiones pendientes de la Sección 5.2 del ERS 2.2. |
 | **Total de Actividades Registradas** | **92** | **100%** | Cobertura integral del ciclo de vida del sistema PETLINK. |
 
@@ -239,11 +239,11 @@ Fase 17: Integración Continua (CI/CD), Despliegue y Validación Final
 
 ### FASE 4: Persistencia Relacional (PostgreSQL, Supabase y Prisma ORM)
 
-- [ ] **ACT-F04-01:** Configuración de Prisma ORM y conexión con PostgreSQL en Supabase.
+- [x] **ACT-F04-01:** Configuración de Prisma ORM y conexión con PostgreSQL en Supabase.
   - **Requisito / Marco:** Arquitectura de persistencia relacional (`AGENTS.md`, `PETLINK_CONTEXTO_Y_REQUISITOS_BD.md`).
-  - **Criterio de Verificación:** Archivo `prisma/schema.prisma` con cliente Prisma y proveedor `postgresql`, conexión exitosa sin errores de red en entorno de prueba.
+  - **Criterio de Verificación:** Archivo `prisma/schema.prisma` con cliente Prisma (`prisma-client` en formato CommonJS) y proveedor `postgresql`, configuración `prisma.config.ts` con precedencia `.env.local` > `.env`, integración de `PrismaService` (`@prisma/adapter-pg` + `pg`) y `PrismaModule` en NestJS con validación explícita de `DATABASE_URL` y sin abrir conexiones TCP automáticas. Validaciones ejecutadas y aprobadas: `prisma validate`, `prisma generate`, `tsc --noEmit`, `jest` (16/16 pruebas unitarias y de integración DI), `jest-e2e` (1/1), `nest build` y `eslint`. (La conexión TCP activa y migración contra PostgreSQL aislado corresponden a `ACT-F04-07`).
   - **Dependencias:** ACT-F03-01.
-  - **Estado:** Pendiente.
+  - **Estado:** Completada y verificada (infraestructura base e integración NestJS validadas; conexión física diferida a `ACT-F04-07`).
 
 - [ ] **ACT-F04-02:** Modelado del esquema relacional para usuarios, roles globales y perfiles (`User`, `Role`, `Profile`).
   - **Requisito / Marco:** RF-01, RNF-01, Roles globales estrictos (`USUARIO`, `RESCATISTA`, `ADMINISTRADOR`).

@@ -5,9 +5,26 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { INestApplication } from '@nestjs/common';
 import * as request from 'supertest';
 import { AppModule } from './../src/app.module';
+import { PrismaService } from './../src/prisma/prisma.service';
+
+const SYNTHETIC_E2E_DATABASE_URL =
+  'postgresql://postgres:e2e_offline@127.0.0.1:5432/petlink_e2e_test?schema=public';
 
 describe('AppController (e2e)', () => {
   let app: INestApplication;
+  const originalDatabaseUrl = process.env.DATABASE_URL;
+
+  beforeAll(() => {
+    process.env.DATABASE_URL ??= SYNTHETIC_E2E_DATABASE_URL;
+  });
+
+  afterAll(() => {
+    if (originalDatabaseUrl === undefined) {
+      delete process.env.DATABASE_URL;
+    } else {
+      process.env.DATABASE_URL = originalDatabaseUrl;
+    }
+  });
 
   beforeEach(async () => {
     const moduleFixture: TestingModule = await Test.createTestingModule({
@@ -19,7 +36,15 @@ describe('AppController (e2e)', () => {
     await app.init();
   });
 
+  afterEach(async () => {
+    await app.close();
+  });
+
   it('/api/v1 (GET)', () => {
+    const prismaService = app.get(PrismaService);
+    expect(prismaService).toBeDefined();
+    expect(prismaService.constructor).toBe(PrismaService);
+
     return request(app.getHttpServer())
       .get('/api/v1')
       .expect(200)
