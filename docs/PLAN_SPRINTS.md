@@ -29,13 +29,25 @@
 
 ---
 
-## 2. Línea Base Existente (Punto de Partida del Sprint 1)
+## 2. SPRINT 1 (Completado): Línea Base Frontend y Documentación
 
-Antes de iniciar el Sprint 2, el equipo cuenta con los siguientes artefactos validados:
-1. **Frontend (`frontend/`):** Desarrollado en React 18 + TypeScript + Vite 6 + Tailwind CSS. Cuenta con la estructura modular de la página principal (`Navbar`, `Footer`, `Hero`, `ActionCards`, `QuickSearch`, `RecentReports`, `HowItWorks`, `AdoptionsSection`, `AlertBanner`, `ReportModal`, `DetailModal`). Opera actualmente con datos locales demostrativos en memoria (`initialReports.ts`, `initialAdoptions.ts`).
-2. **MongoDB Atlas (`petlink_mongo`):** 5 colecciones creadas con 22 índices estructurales validados (`reportes_mascotas`, `avistamientos`, `reportes_maltrato`, `intervenciones_rescate`, `denuncias_retiro_indebido`), con 0 documentos.
-3. **Backend (`backend/`):** Directorio inicializado exclusivamente con `.gitkeep`.
-4. **Documentación:** ERS 2.2, PRD 1.0, BITACORA.md (92 actividades), AGENTS.md y guías técnicas de BD y pruebas.
+**Periodo:** 1 al 10 de noviembre de 2026  
+**Presentación / Cierre:** 10 de noviembre de 2026 (`docs/informe_implementacion_sprint_1.md`)  
+**Estado:** Completado. Se presenta solo como resumen (sin asignación por integrante).
+
+### 2.1 Objetivo del Sprint 1
+Transformar el prototipo inicial monolítico en una interfaz moderna, responsiva y modular, fiel a los diseños aprobados en `diseño/`, y consolidar la documentación técnica de referencia del proyecto.
+
+### 2.2 Resumen de lo realizado
+1. **Documentación y gobernanza (`ACT-F01-01` a `ACT-F01-07`):** `AGENTS.md`, ERS 2.2 (`PETLINK_ERS_Final.docx`), contexto de BD híbrida, estrategia de pruebas, guía técnica de MongoDB, propuesta e informe del Sprint 1.
+2. **Frontend (`ACT-F02-01` a `ACT-F02-07`):** Configuración de React 18 + TypeScript + Vite 6 + Tailwind CSS con la paleta institucional y descomposición en componentes (`Navbar`, `Footer`, `Hero`, `ActionCards`, `QuickSearch`, `RecentReports`, `HowItWorks`, `AdoptionsSection`, `AlertBanner`, `ReportModal`, `DetailModal`). En ese momento la página operaba con datos de demostración en memoria (`initialReports.ts`, `initialAdoptions.ts`).
+3. **MongoDB Atlas (`ACT-F05-01`):** Validación estructural de la base `petlink_mongo`: 5 colecciones y 22 índices válidos, sin documentos.
+4. **Backend:** No se inició en el Sprint 1 (`backend/` solo contenía `.gitkeep`).
+
+### 2.3 Limitaciones heredadas al Sprint 2
+- Sin persistencia real ni API REST; las acciones de backend se simulaban con avisos.
+- Texto con mención a WhatsApp y ubicaciones de ejemplo ajenas a Morelia (corregido en `TAREA-S2-09`).
+- El modo "avistamiento" se registra como reporte independiente (pendiente de rediseño en `TAREA-S3-10`).
 
 ---
 
@@ -86,7 +98,7 @@ Construir y desplegar la arquitectura base del Backend en NestJS, integrar la au
                                       │
                ┌──────────────────────┴──────────────────────┐
                ▼                                             ▼
-     [Prisma ORM (v5.x)]                           [Mongoose ODM (v8.x)]
+     [Prisma ORM (v7.10.1)]                        [Mongoose ODM (v8.x)]
                │                                             │
                ▼                                             ▼
    [PostgreSQL / Supabase]                         [MongoDB Atlas Cluster]
@@ -96,7 +108,7 @@ Construir y desplegar la arquitectura base del Backend en NestJS, integrar la au
 1. **Fase Preparatoria y Dependencias:**
    - **Frontend:** Ejecutar `npm install` en `frontend/` para restaurar `node_modules` (permitido formalmente al iniciar implementación).
    - **Backend:** En `backend/`, inicializar NestJS con `@nestjs/cli`: `npx @nestjs/cli new . --skip-git --package-manager npm`.
-   - **Librerías Backend clave:** `@nestjs/config`, `class-validator`, `class-transformer`, `@prisma/client`, `prisma`, `@nestjs/mongoose`, `mongoose`, `@nestjs/passport`, `passport`, `passport-jwt`, `@types/passport-jwt`, `helmet`, `cors`.
+   - **Librerías Backend clave (instaladas):** `@nestjs/config`, `class-validator`, `class-transformer`, `@prisma/client`, `prisma`, `@prisma/adapter-pg`, `pg`, `@nestjs/mongoose`, `mongoose` y `jose` (verificación de JWT de Supabase vía JWKS). *Nota: no se usó `passport`/`passport-jwt`; `helmet` y rate-limiting quedan pendientes (`ACT-F03-04`).*
 2. **Fase de Persistencia Relacional:**
    - Configurar `prisma/schema.prisma` con modelos `User`, `Role`, `Profile` respetando los 3 roles globales (`USUARIO`, `RESCATISTA`, `ADMINISTRADOR`) del ERS RF-01. Ejecutar `npx prisma migrate dev --name init_users`.
 3. **Fase de Persistencia NoSQL:**
@@ -112,9 +124,9 @@ Construir y desplegar la arquitectura base del Backend en NestJS, integrar la au
 
 #### Integrante 1 (INT-1): Backend Base, Prisma y Autenticación Supabase
 - [x] **TAREA-S2-01 (Cod. BITACORA: `ACT-F03-01`, `ACT-F03-02`):** Inicializar el proyecto NestJS en `backend/`, configurar variables de entorno tipadas con `@nestjs/config` y archivo `.env.example` (sin secretos). [Verificado: NestJS 10.4.22 inicializado y validación de variables de entorno tipada con class-validator al 100%].
-- [ ] **TAREA-S2-02 (Cod. BITACORA: `ACT-F04-01`, `ACT-F04-02`, `ACT-F04-07`):** Configurar Prisma ORM con PostgreSQL en Supabase. Modelar tablas `User`, `Role` y `Profile`. Ejecutar y verificar la migración inicial.
-- [ ] **TAREA-S2-03 (Cod. BITACORA: `ACT-F06-01`, `ACT-F06-02`, `ACT-F06-03`):** Implementar la estrategia JWT de Supabase Auth en NestJS, el decorador `@CurrentUser()` y el Guard de roles globales `RolesGuard` (RNF-01).
-- [ ] **TAREA-S2-04 (Cod. BITACORA: `ACT-F07-01`):** Implementar endpoints de perfil: `GET /api/v1/users/me` y `POST /api/v1/users/sync` para sincronizar el usuario autenticado de Supabase con PostgreSQL.
+- [x] **TAREA-S2-02 (Cod. BITACORA: `ACT-F04-01`, `ACT-F04-02`, `ACT-F04-07`):** Configurar Prisma ORM con PostgreSQL en Supabase. Modelar tablas `User`, `Role` y `Profile`. Ejecutar y verificar la migración inicial. [Verificado: Prisma 7.10.1, migración `init_users` aplicada y validada en Supabase].
+- [x] **TAREA-S2-03 (Cod. BITACORA: `ACT-F06-01`, `ACT-F06-02`, `ACT-F06-03`):** Implementar la estrategia JWT de Supabase Auth en NestJS, el decorador `@CurrentUser()` y el Guard de roles globales `RolesGuard` (RNF-01). [Verificado: `SupabaseJwtVerifier` con `jose`/JWKS, `JwtAuthGuard`, `@CurrentUser()` y `RolesGuard` probados en E2E].
+- [x] **TAREA-S2-04 (Cod. BITACORA: `ACT-F07-01`):** Implementar endpoints de perfil: `GET /api/v1/auth/me` y `POST /api/v1/auth/sync` para sincronizar el usuario autenticado de Supabase con PostgreSQL. [Verificado: `AuthController` y `AuthService` probados con `register-sync.e2e-spec.ts`].
 
 #### Integrante 2 (INT-2): Mongoose, MongoDB Atlas y Endpoints de Reportes
 - [x] **TAREA-S2-05 (Cod. BITACORA: `ACT-F05-02`, `ACT-F05-03`):** Configurar el módulo `MongooseModule` en NestJS para conectar a la base `petlink_mongo` de Atlas. Definir el esquema Mongoose de `reportes_mascotas` idéntico al validador existente y con índice `2dsphere`.
@@ -151,7 +163,7 @@ Construir y desplegar la arquitectura base del Backend en NestJS, integrar la au
 5. **Preguntas y Cierre (Todo el equipo, 2 min).**
 
 #### Checklist de Entrega del Sprint 2
-- [ ] Repositorio compila sin errores en frontend (`npm run build`) y backend (`npm run build`).
+- [x] Repositorio compila sin errores en frontend (`npm run build`) y backend (`npm run build`).
 - [x] No existen credenciales ni variables `.env` versionadas en Git.
 - [x] Base de datos PostgreSQL con tablas migradas y MongoDB Atlas con inserciones reales comprobadas.
 - [x] `BITACORA.md` actualizada con las tareas del Sprint 2 marcadas como `[x]`.

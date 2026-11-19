@@ -1,4 +1,5 @@
-process.env.PORT = '0';
+// app.init() no abre puerto; se usa un valor válido para env.validation (PORT >= 1)
+process.env.PORT = '3000';
 process.env.NODE_ENV = 'test';
 
 import { Test, TestingModule } from '@nestjs/testing';
