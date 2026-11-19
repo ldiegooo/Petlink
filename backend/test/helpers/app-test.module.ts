@@ -1,159 +1,172 @@
 /**
  * app-test.module.ts
  * ─────────────────────────────────────────────────────────────
- * Módulo NestJS de prueba completamente aislado.
+ * Módulo NestJS de prueba aislado que usa los guards REALES de producción
+ * (src/auth): SupabaseJwtVerifier + JwtAuthGuard + RolesGuard.
  *
- * Registra los Guards y la estrategia JWT con la clave fija de
- * test (TEST_JWT_SECRET), sin conectarse a Supabase, PostgreSQL
- * ni MongoDB. Expone un endpoint protegido por rol para que las
- * suites de Supertest puedan validar los comportamientos HTTP.
+ * Solo se sustituyen las dependencias externas:
+ *   - JWKS remoto de Supabase → JWKS local con clave efímera (jwt-test.helper)
+ *   - PrismaService           → repositorio en memoria (TEST_USERS)
+ * No se contacta Supabase, PostgreSQL ni MongoDB.
  * ─────────────────────────────────────────────────────────────
  */
 
-import {
-  Controller,
-  Get,
-  Module,
-  UseGuards,
-  Request,
-  UnauthorizedException,
-  ForbiddenException,
-  SetMetadata,
-  Injectable,
-  ExecutionContext,
-  CanActivate,
-} from '@nestjs/common';
-import { Reflector } from '@nestjs/core';
 import * as crypto from 'crypto';
-import { TEST_JWT_SECRET, TestRole } from './jwt-test.helper';
+import { Controller, Get, Module, Request, UseGuards } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
+import { JwtAuthGuard, AuthenticatedUser } from '../../src/auth/jwt-auth.guard';
+import { Roles, RolesGuard } from '../../src/auth/roles.guard';
+import {
+  SUPABASE_JWT_KEY_RESOLVER,
+  SupabaseJwtVerifier,
+} from '../../src/auth/supabase-jwt.verifier';
+import { PrismaService } from '../../src/prisma/prisma.service';
+import {
+  TEST_SUPABASE_URL,
+  TestRole,
+  testKeyResolver,
+} from './jwt-test.helper';
 
-// ─── Constante de metadatos de roles ──────────────────────────────────────
+// ─── Usuarios sintéticos de public.users ──────────────────────────────────
 
-export const ROLES_KEY = 'roles';
-export const Roles = (...roles: TestRole[]) => SetMetadata(ROLES_KEY, roles);
-
-// ─── Guard JWT de prueba ───────────────────────────────────────────────────
-
-/**
- * JwtAuthGuardTest
- * Verifica el token del header Authorization usando HMAC-SHA256
- * con la clave fija de prueba. No contacta a Supabase ni a ningún
- * servicio externo.
- */
-@Injectable()
-export class JwtAuthGuardTest implements CanActivate {
-  canActivate(context: ExecutionContext): boolean {
-    const req = context.switchToHttp().getRequest<{
-      headers: Record<string, string | undefined>;
-      user?: { sub: string; role: TestRole };
-    }>();
-
-    const authHeader = req.headers['authorization'];
-
-    // TC-AUTH-01: sin header Authorization
-    if (!authHeader) {
-      throw new UnauthorizedException('Token no proporcionado');
-    }
-
-    // TC-AUTH-05: formato incorrecto (falta "Bearer ")
-    if (!authHeader.startsWith('Bearer ')) {
-      throw new UnauthorizedException('Formato de token inválido');
-    }
-
-    const token = authHeader.slice(7); // quitar "Bearer "
-
-    // TC-AUTH-02: token mal formado (no tiene exactamente 3 segmentos)
-    const parts = token.split('.');
-    if (parts.length !== 3) {
-      throw new UnauthorizedException('Token con formato incorrecto');
-    }
-
-    try {
-      // Verificar firma manualmente (mismo algoritmo que jwt-test.helper.ts)
-      const [header, payload, signature] = parts;
-      const expectedSig = crypto
-        .createHmac('sha256', TEST_JWT_SECRET)
-        .update(`${header}.${payload}`)
-        .digest('base64')
-        .replace(/\+/g, '-')
-        .replace(/\//g, '_')
-        .replace(/=/g, '');
-
-      // TC-AUTH-03: firma incorrecta
-      if (signature !== expectedSig) {
-        throw new UnauthorizedException('Firma del token inválida');
-      }
-
-      // Decodificar payload
-      const decoded = JSON.parse(
-        Buffer.from(payload, 'base64').toString('utf8'),
-      ) as { sub: string; role: TestRole; exp: number; iat: number };
-
-      // TC-AUTH-04: token expirado
-      const now = Math.floor(Date.now() / 1000);
-      if (decoded.exp < now) {
-        throw new UnauthorizedException('Token expirado');
-      }
-
-      // Adjuntar usuario al request para los guards de roles
-      req.user = { sub: decoded.sub, role: decoded.role };
-      return true;
-    } catch (err) {
-      if (err instanceof UnauthorizedException) throw err;
-      throw new UnauthorizedException('Token inválido o corrupto');
-    }
-  }
+export interface TestDbUser {
+  id: string;
+  supabaseUid: string;
+  email: string;
+  role: TestRole;
+  isActive: boolean;
 }
 
-// ─── Guard de Roles de prueba ──────────────────────────────────────────────
+export const TEST_USERS = {
+  usuario: {
+    id: '00000000-0000-4000-8000-000000000101',
+    supabaseUid: '11111111-1111-4111-8111-111111111101',
+    email: 'usuario@petlink.test',
+    role: 'USUARIO',
+    isActive: true,
+  },
+  rescatista: {
+    id: '00000000-0000-4000-8000-000000000102',
+    supabaseUid: '11111111-1111-4111-8111-111111111102',
+    email: 'rescatista@petlink.test',
+    role: 'RESCATISTA',
+    isActive: true,
+  },
+  administrador: {
+    id: '00000000-0000-4000-8000-000000000103',
+    supabaseUid: '11111111-1111-4111-8111-111111111103',
+    email: 'admin@petlink.test',
+    role: 'ADMINISTRADOR',
+    isActive: true,
+  },
+  inactivo: {
+    id: '00000000-0000-4000-8000-000000000104',
+    supabaseUid: '11111111-1111-4111-8111-111111111104',
+    email: 'inactivo@petlink.test',
+    role: 'ADMINISTRADOR',
+    isActive: false,
+  },
+} satisfies Record<string, TestDbUser>;
 
-/**
- * RolesGuardTest
- * Verifica que el usuario autenticado tenga al menos uno de los
- * roles requeridos por el decorador @Roles(). Si la ruta no tiene
- * @Roles definido, se permite el acceso.
- */
-@Injectable()
-export class RolesGuardTest implements CanActivate {
-  constructor(private reflector: Reflector) {}
+/** UID de Supabase válido que no existe en public.users. */
+export const UNREGISTERED_SUPABASE_UID = '11111111-1111-4111-8111-111111111199';
 
-  canActivate(context: ExecutionContext): boolean {
-    const requiredRoles = this.reflector.getAllAndOverride<TestRole[]>(
-      ROLES_KEY,
-      [context.getHandler(), context.getClass()],
-    );
+/** Mock mínimo de PrismaService (solo lectura de `user.findUnique`). */
+export function createPrismaMock(
+  seed: TestDbUser[] = Object.values(TEST_USERS),
+) {
+  // Copia para que las altas de una suite no afecten a otras.
+  const users: TestDbUser[] = seed.map((u) => ({ ...u }));
+  const profiles: Array<Record<string, unknown>> = [];
+  return {
+    users,
+    profiles,
+    user: {
+      create: jest.fn(
+        async ({
+          data,
+        }: {
+          data: {
+            supabaseUid: string;
+            email: string;
+            profile?: { create: Record<string, unknown> };
+          };
+        }) => {
+          if (
+            users.some(
+              (u) =>
+                u.supabaseUid === data.supabaseUid || u.email === data.email,
+            )
+          ) {
+            throw Object.assign(new Error('Unique constraint failed'), {
+              code: 'P2002',
+            });
+          }
+          const created: TestDbUser = {
+            id: crypto.randomUUID(),
+            supabaseUid: data.supabaseUid,
+            email: data.email,
+            role: 'USUARIO', // valor por defecto de la BD
+            isActive: true,
+          };
+          users.push(created);
+          if (data.profile) {
+            profiles.push({ userId: created.id, ...data.profile.create });
+          }
+          return { ...created };
+        },
+      ),
+      findUnique: jest.fn(
+        async ({ where }: { where: { supabaseUid?: string; id?: string } }) => {
+          const found = users.find(
+            (u) =>
+              (where.supabaseUid !== undefined &&
+                u.supabaseUid === where.supabaseUid) ||
+              (where.id !== undefined && u.id === where.id),
+          );
+          return found ? { ...found } : null;
+        },
+      ),
+    },
+  };
+}
 
-    // Sin @Roles: acceso libre (solo autenticación)
-    if (!requiredRoles || requiredRoles.length === 0) {
-      return true;
-    }
+/** ConfigService de prueba: solo SUPABASE_URL (sin secretos). */
+export function createConfigMock(overrides: Record<string, unknown> = {}) {
+  const values: Record<string, unknown> = {
+    NODE_ENV: 'test',
+    SUPABASE_URL: TEST_SUPABASE_URL,
+    ...overrides,
+  };
+  return {
+    get: jest.fn((key: string, defaultValue?: unknown) =>
+      key in values ? values[key] : defaultValue,
+    ),
+  };
+}
 
-    const req = context.switchToHttp().getRequest<{
-      user?: { sub: string; role: TestRole };
-    }>();
-
-    const userRole = req.user?.role;
-
-    if (!userRole || !requiredRoles.includes(userRole)) {
-      throw new ForbiddenException(
-        `Acceso denegado. Se requiere uno de: [${requiredRoles.join(', ')}]`,
-      );
-    }
-
-    return true;
-  }
+/** Proveedores de autenticación reales con dependencias externas simuladas. */
+export function authTestProviders(
+  prismaMock = createPrismaMock(),
+  configMock = createConfigMock(),
+) {
+  return [
+    SupabaseJwtVerifier,
+    JwtAuthGuard,
+    RolesGuard,
+    { provide: SUPABASE_JWT_KEY_RESOLVER, useValue: testKeyResolver },
+    { provide: PrismaService, useValue: prismaMock },
+    { provide: ConfigService, useValue: configMock },
+  ];
 }
 
 // ─── Controlador de prueba ─────────────────────────────────────────────────
 
 /**
- * TestController
- * Expone endpoints mínimos para ejercitar los Guards en las suites.
- *
  *   GET /api/v1/test/public    → sin guards (200 siempre)
- *   GET /api/v1/test/me        → JwtAuthGuard (401 si token inválido)
- *   GET /api/v1/test/admin     → JwtAuthGuard + @Roles(ADMINISTRADOR)
- *   GET /api/v1/test/rescuer   → JwtAuthGuard + @Roles(RESCATISTA)
+ *   GET /api/v1/test/me        → JwtAuthGuard
+ *   GET /api/v1/test/admin     → JwtAuthGuard + RolesGuard(ADMINISTRADOR)
+ *   GET /api/v1/test/rescuer   → JwtAuthGuard + RolesGuard(RESCATISTA)
  */
 @Controller('test')
 export class TestController {
@@ -163,30 +176,28 @@ export class TestController {
   }
 
   @Get('me')
-  @UseGuards(JwtAuthGuardTest)
-  getMe(@Request() req: { user: { sub: string; role: TestRole } }) {
+  @UseGuards(JwtAuthGuard)
+  getMe(@Request() req: { user: AuthenticatedUser }) {
     return { status: 'ok', user: req.user };
   }
 
   @Get('admin')
-  @UseGuards(JwtAuthGuardTest, RolesGuardTest)
+  @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles('ADMINISTRADOR')
   getAdminOnly() {
     return { status: 'ok', message: 'Acceso exclusivo ADMINISTRADOR' };
   }
 
   @Get('rescuer')
-  @UseGuards(JwtAuthGuardTest, RolesGuardTest)
+  @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles('RESCATISTA')
   getRescuerOnly() {
     return { status: 'ok', message: 'Acceso exclusivo RESCATISTA' };
   }
 }
 
-// ─── Módulo de prueba ──────────────────────────────────────────────────────
-
 @Module({
   controllers: [TestController],
-  providers: [JwtAuthGuardTest, RolesGuardTest, Reflector],
+  providers: authTestProviders(),
 })
 export class AppTestModule {}

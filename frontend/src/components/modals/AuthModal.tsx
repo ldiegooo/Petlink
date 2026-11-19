@@ -124,13 +124,13 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, onSuccess
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-gray-900/60 backdrop-blur-sm animate-in fade-in duration-200"
+      className="fixed inset-0 z-50 flex p-4 sm:p-6 overflow-y-auto overscroll-contain bg-gray-900/60 backdrop-blur-sm animate-in fade-in duration-200"
       onClick={handleClose}
       role="dialog"
       aria-modal="true"
     >
       <div
-        className="bg-white rounded-3xl max-w-md w-full shadow-2xl border border-gray-100 overflow-hidden relative"
+        className="bg-white rounded-3xl max-w-md w-full shadow-2xl border border-gray-100 overflow-hidden relative m-auto"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header con botón de cierre */}

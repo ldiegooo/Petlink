@@ -25,7 +25,6 @@ process.env.PORT = '0';
 
 import { Test, TestingModule } from '@nestjs/testing';
 import { INestApplication, ValidationPipe } from '@nestjs/common';
-import { ConfigService } from '@nestjs/config';
 import { getModelToken } from '@nestjs/mongoose';
 import * as request from 'supertest';
 import * as mongoose from 'mongoose';
@@ -33,7 +32,6 @@ import { ReportsController } from '../../src/reports/reports.controller';
 import { ReportsService } from '../../src/reports/reports.service';
 import { ReporteMascota } from '../../src/reports/schemas/reporte-mascota.schema';
 import { UserCrossValidationService } from '../../src/reports/services/user-cross-validation.service';
-import { JwtAuthGuard } from '../../src/reports/guards/jwt-auth.guard';
 import { TipoReporte } from '../../src/reports/enums/report-type.enum';
 import { EstadoCaso } from '../../src/reports/enums/case-status.enum';
 import { EstadoPublicacion } from '../../src/reports/enums/publication-status.enum';
@@ -42,7 +40,13 @@ import {
   generateExpiredToken,
   generateMalformedToken,
   generateWrongSignatureToken,
+  TEST_SUPABASE_URL,
 } from '../helpers/jwt-test.helper';
+import {
+  authTestProviders,
+  TEST_USERS,
+  UNREGISTERED_SUPABASE_UID,
+} from '../helpers/app-test.module';
 
 // ─── Repositorio Mongoose en Memoria para Pruebas E2E Aisladas ────────────────
 
@@ -181,17 +185,7 @@ describe('ReportsModule E2E — /api/v1/reports [TAREA-S2-14]', () => {
       providers: [
         ReportsService,
         UserCrossValidationService,
-        JwtAuthGuard,
-        {
-          provide: ConfigService,
-          useValue: {
-            get: jest.fn((key: string, defaultValue?: any) => {
-              if (key === 'JWT_SECRET') return 'petlink-test-secret-key-32chars!!';
-              if (key === 'NODE_ENV') return 'test';
-              return defaultValue;
-            }),
-          },
-        },
+        ...authTestProviders(),
         {
           provide: getModelToken(ReporteMascota.name),
           useValue: MockReporteModel,
@@ -211,9 +205,9 @@ describe('ReportsModule E2E — /api/v1/reports [TAREA-S2-14]', () => {
     await app.init();
 
     // Generar tokens válidos de prueba usando el generador del proyecto
-    tokenUsuario = generateValidToken('usr-test-regular-001', 'USUARIO');
-    tokenRescatista = generateValidToken('usr-test-rescuer-001', 'RESCATISTA');
-    tokenAdmin = generateValidToken('usr-test-admin-001', 'ADMINISTRADOR');
+    tokenUsuario = generateValidToken(TEST_USERS.usuario.supabaseUid, 'USUARIO');
+    tokenRescatista = generateValidToken(TEST_USERS.rescatista.supabaseUid, 'RESCATISTA');
+    tokenAdmin = generateValidToken(TEST_USERS.administrador.supabaseUid, 'ADMINISTRADOR');
   });
 
   afterAll(async () => {
@@ -254,7 +248,9 @@ describe('ReportsModule E2E — /api/v1/reports [TAREA-S2-14]', () => {
         tamano: 'GRANDE',
         sexo: 'MACHO',
         caracteristicasDistintivas: 'Collar rojo con placa',
-        fotos: ['https://example.com/max.jpg'],
+        fotos: [
+          `${TEST_SUPABASE_URL}/storage/v1/object/public/reportes-mascotas/${TEST_USERS.usuario.supabaseUid}/123e4567-e89b-42d3-a456-426614174000.jpg`,
+        ],
       },
       fechaEvento: new Date().toISOString(),
       ubicacion: {
@@ -295,7 +291,7 @@ describe('ReportsModule E2E — /api/v1/reports [TAREA-S2-14]', () => {
     });
 
     it('TC-RPT-03: debe rechazar creación con firma JWT apócrifa/inválida → 401', async () => {
-      const wrongSigToken = generateWrongSignatureToken('usr-test-regular-001');
+      const wrongSigToken = generateWrongSignatureToken(TEST_USERS.usuario.supabaseUid);
 
       const response = await request(app.getHttpServer())
         .post('/api/v1/reports')
@@ -310,7 +306,7 @@ describe('ReportsModule E2E — /api/v1/reports [TAREA-S2-14]', () => {
     });
 
     it('TC-RPT-04: debe rechazar creación con token expirado → 401', async () => {
-      const expiredToken = generateExpiredToken('usr-test-regular-001');
+      const expiredToken = generateExpiredToken(TEST_USERS.usuario.supabaseUid);
 
       const response = await request(app.getHttpServer())
         .post('/api/v1/reports')
@@ -335,7 +331,7 @@ describe('ReportsModule E2E — /api/v1/reports [TAREA-S2-14]', () => {
 
       expect(response.body).toBeDefined();
       expect(response.body._id).toBeDefined();
-      expect(response.body.usuarioId).toBe('usr-test-regular-001');
+      expect(response.body.usuarioId).toBe(TEST_USERS.usuario.supabaseUid);
       expect(response.body.tipoReporte).toBe(TipoReporte.PERDIDA);
       expect(response.body.estadoCaso).toBe(EstadoCaso.PERDIDA);
       expect(response.body.estadoPublicacion).toBe(EstadoPublicacion.ACTIVO);
@@ -367,7 +363,7 @@ describe('ReportsModule E2E — /api/v1/reports [TAREA-S2-14]', () => {
         .expect(201);
 
       expect(response.body).toBeDefined();
-      expect(response.body.usuarioId).toBe('usr-test-rescuer-001');
+      expect(response.body.usuarioId).toBe(TEST_USERS.rescatista.supabaseUid);
       expect(response.body.tipoReporte).toBe(TipoReporte.ENCONTRADA);
       expect(response.body.estadoCaso).toBe(EstadoCaso.ENCONTRADA);
       expect(response.body.estadoPublicacion).toBe(EstadoPublicacion.ACTIVO);
@@ -491,24 +487,22 @@ describe('ReportsModule E2E — /api/v1/reports [TAREA-S2-14]', () => {
 
     // ─── Caso de Validación Cruzada con PostgreSQL (TAREA-S2-08) ─────────────
 
-    it('TC-RPT-12: debe rechazar persistencia si el usuario no existe en PostgreSQL → 404 Not Found', async () => {
-      // Token con ID que no cumple el formato esperado en verifyUserInPostgres
-      const tokenUsuarioInexistente = generateValidToken(
-        'inexistente-sin-prefijo-valido',
-        'USUARIO',
-      );
+    it('TC-RPT-12: debe rechazar si el usuario autenticado no existe en PostgreSQL → 403 Forbidden', async () => {
+      // JWT válido de Supabase cuyo UID no está registrado en public.users:
+      // JwtAuthGuard lo rechaza antes de llegar al servicio.
+      const tokenUsuarioInexistente = generateValidToken(UNREGISTERED_SUPABASE_UID);
 
       const response = await request(app.getHttpServer())
         .post('/api/v1/reports')
         .set('Authorization', `Bearer ${tokenUsuarioInexistente}`)
         .send(validPerdidaDto)
-        .expect(404);
+        .expect(403);
 
       expect(response.body).toMatchObject({
-        statusCode: 404,
-        error: 'Not Found',
+        statusCode: 403,
+        message: 'Usuario no registrado en PETLINK',
       });
-      expect(response.body.message).toContain('no existe en la base de datos de usuarios');
+      expect(inMemoryReports).toHaveLength(0);
     });
   });
 

@@ -13,10 +13,15 @@ import { CreateReportDto } from './dto/create-report.dto';
 import { QueryReportsDto } from './dto/query-reports.dto';
 import { JwtAuthGuard, AuthenticatedUser } from './guards/jwt-auth.guard';
 import { CurrentUser } from './guards/current-user.decorator';
+import { ConfigService } from '@nestjs/config';
+import { assertOwnedPhotoUrls } from './report-photos.policy';
 
 @Controller('reports')
 export class ReportsController {
-  constructor(private readonly reportsService: ReportsService) {}
+  constructor(
+    private readonly reportsService: ReportsService,
+    private readonly configService: ConfigService,
+  ) {}
 
   /**
    * TAREA-S2-06 (ACT-F08-01):
@@ -30,6 +35,12 @@ export class ReportsController {
     @Body() createReportDto: CreateReportDto,
     @CurrentUser() user: AuthenticatedUser,
   ) {
+    // Fotos: solo URLs del Storage del proyecto en la carpeta del propio usuario
+    assertOwnedPhotoUrls(
+      createReportDto.mascota?.fotos,
+      this.configService.get<string>('SUPABASE_URL'),
+      user.sub,
+    );
     // La identidad se extrae estrictamente del token JWT (RF-01, RB-07)
     return this.reportsService.create(createReportDto, user.sub);
   }

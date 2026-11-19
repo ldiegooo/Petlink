@@ -11,22 +11,31 @@ export const api: AxiosInstance = axios.create({
   timeout: 10000,
 });
 
-// Interceptor de peticiones: inyecta automáticamente el token Bearer JWT
+/**
+ * Devuelve el access token de la sesión real de Supabase, o null si no existe.
+ * El modo demo nunca produce tokens: no hay ninguna credencial que enviar.
+ */
+export async function getAccessToken(): Promise<string | null> {
+  if (!isSupabaseConfigured()) return null;
+  const { data } = await supabase.auth.getSession();
+  return data.session?.access_token ?? null;
+}
+
+/** Error lanzado en el cliente antes de llamar a un endpoint protegido sin sesión real. */
+export class AuthRequiredError extends Error {
+  constructor(message = 'Debes iniciar sesión con una cuenta real para realizar esta acción.') {
+    super(message);
+    this.name = 'AuthRequiredError';
+  }
+}
+
+// Interceptor de peticiones: inyecta el token Bearer JWT solo si hay sesión real de Supabase
 api.interceptors.request.use(
   async (config: InternalAxiosRequestConfig) => {
     try {
-      if (isSupabaseConfigured()) {
-        const { data } = await supabase.auth.getSession();
-        const token = data.session?.access_token;
-        if (token && config.headers) {
-          config.headers.Authorization = `Bearer ${token}`;
-        }
-      } else {
-        // Modo demo/fallback local si Supabase aún no está conectado en el entorno
-        const localToken = localStorage.getItem('petlink_demo_token');
-        if (localToken && config.headers) {
-          config.headers.Authorization = `Bearer ${localToken}`;
-        }
+      const token = await getAccessToken();
+      if (token && config.headers) {
+        config.headers.Authorization = `Bearer ${token}`;
       }
     } catch (err) {
       console.warn('PETLINK API Client: no se pudo recuperar el token de autorización:', err);
@@ -51,5 +60,26 @@ api.interceptors.response.use(
     return Promise.reject(error);
   }
 );
+
+/**
+ * Convierte un error de axios en un mensaje claro para el usuario.
+ * Sin respuesta = el navegador no alcanzó al backend (apagado, URL o CORS).
+ */
+export function describeApiError(err: unknown, fallback: string): string {
+  const e = err as {
+    response?: { status?: number; data?: { message?: string | string[] } };
+    request?: unknown;
+    code?: string;
+  };
+  if (!e?.response) {
+    if (e?.code === 'ECONNABORTED') {
+      return 'El servidor de PETLINK tardó demasiado en responder. Intenta de nuevo.';
+    }
+    return `No se pudo conectar con el servidor de PETLINK (${API_BASE_URL}). Verifica que el backend esté encendido y que la página se abra desde la URL configurada en FRONTEND_URL.`;
+  }
+  const msg = e.response.data?.message;
+  const text = Array.isArray(msg) ? msg.join(', ') : msg;
+  return text ? `${text} (HTTP ${e.response.status})` : `${fallback} (HTTP ${e.response.status})`;
+}
 
 export default api;

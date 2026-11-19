@@ -28,7 +28,7 @@ process.env.PORT = '0';
 import { Test, TestingModule } from '@nestjs/testing';
 import { INestApplication, ValidationPipe } from '@nestjs/common';
 import * as request from 'supertest';
-import { AppTestModule } from '../helpers/app-test.module';
+import { AppTestModule, TEST_USERS } from '../helpers/app-test.module';
 import { generateValidToken } from '../helpers/jwt-test.helper';
 
 // ─── Endpoints bajo prueba ─────────────────────────────────────────────────
@@ -57,9 +57,9 @@ describe('TC-ROLE — Verificación de roles y Guard de autorización (403) [TAR
     await app.init();
 
     // Generar tokens con IDs sintéticos de prueba
-    tokenUsuario = generateValidToken('usr-test-001', 'USUARIO');
-    tokenRescatista = generateValidToken('usr-test-002', 'RESCATISTA');
-    tokenAdministrador = generateValidToken('usr-test-003', 'ADMINISTRADOR');
+    tokenUsuario = generateValidToken(TEST_USERS.usuario.supabaseUid, 'USUARIO');
+    tokenRescatista = generateValidToken(TEST_USERS.rescatista.supabaseUid, 'RESCATISTA');
+    tokenAdministrador = generateValidToken(TEST_USERS.administrador.supabaseUid, 'ADMINISTRADOR');
   });
 
   afterAll(async () => {
@@ -109,7 +109,8 @@ describe('TC-ROLE — Verificación de roles y Guard de autorización (403) [TAR
       expect(response.body).toMatchObject({
         status: 'ok',
         user: {
-          sub: 'usr-test-001',
+          sub: TEST_USERS.usuario.supabaseUid,
+          userId: TEST_USERS.usuario.id,
           role: 'USUARIO',
         },
       });

@@ -11,6 +11,7 @@ import { AlertBanner } from './components/home/AlertBanner';
 import { ReportModal } from './components/modals/ReportModal';
 import { DetailModal } from './components/modals/DetailModal';
 import { AuthModal } from './components/modals/AuthModal';
+import { useAuth } from './context/AuthContext';
 
 import { INITIAL_ADOPTIONS } from './data/initialAdoptions';
 import { PetReport, FilterKind, ReportKind } from './types/report';
@@ -66,6 +67,12 @@ export default function App() {
       setToastMessage(null);
     }, 4000);
   };
+
+  // Avisar si la cuenta no pudo darse de alta en el backend (registro incompleto)
+  const { backendSyncError } = useAuth();
+  useEffect(() => {
+    if (backendSyncError) showToast(backendSyncError);
+  }, [backendSyncError]);
 
   // Filtered reports calculation
   const filteredReports = useMemo(() => {

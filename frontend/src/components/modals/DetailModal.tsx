@@ -16,11 +16,11 @@ export const DetailModal = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto"
+      className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex p-4 sm:p-6 overflow-y-auto overscroll-contain"
       onClick={onClose}
     >
       <div
-        className="bg-white rounded-3xl max-w-lg w-full overflow-hidden shadow-2xl relative my-8"
+        className="bg-white rounded-3xl max-w-lg w-full overflow-hidden shadow-2xl relative m-auto"
         role="dialog"
         aria-modal="true"
         onClick={(e) => e.stopPropagation()}

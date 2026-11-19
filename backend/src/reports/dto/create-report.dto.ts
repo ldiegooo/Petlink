@@ -9,6 +9,7 @@ import {
   ArrayMinSize,
   ArrayMaxSize,
   IsNumber,
+  MaxLength,
 } from 'class-validator';
 import { Type } from 'class-transformer';
 import { TipoReporte } from '../enums/report-type.enum';
@@ -62,7 +63,9 @@ export class MascotaDetalleDto {
   caracteristicasDistintivas?: string;
 
   @IsArray()
+  @ArrayMaxSize(5, { message: 'Se permiten como máximo 5 fotografías' })
   @IsString({ each: true })
+  @MaxLength(500, { each: true })
   @IsOptional()
   fotos?: string[];
 }

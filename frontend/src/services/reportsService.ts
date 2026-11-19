@@ -1,4 +1,4 @@
-import api from './api';
+import api, { AuthRequiredError, getAccessToken } from './api';
 import { PetReport, ReportKind } from '../types/report';
 
 export interface BackendReport {
@@ -116,6 +116,10 @@ export async function fetchReports(params?: {
 }
 
 export async function createReport(payload: CreateReportPayload): Promise<PetReport> {
+  // Endpoint protegido: sin sesión real de Supabase (p. ej. modo demo) no se llama al backend.
+  if (!(await getAccessToken())) {
+    throw new AuthRequiredError();
+  }
   const response = await api.post<BackendReport>('/reports', payload);
   return mapBackendReportToFrontend(response.data);
 }

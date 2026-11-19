@@ -3,6 +3,8 @@ import type { FormEvent } from 'react';
 import { X, Upload, ShieldCheck, CheckCircle2, Heart, PawPrint, Eye } from 'lucide-react';
 import { PetReport, ReportKind } from '../../types/report';
 import { createReport } from '../../services/reportsService';
+import { AuthRequiredError, describeApiError } from '../../services/api';
+import { deleteReportPhoto, uploadReportPhoto, validatePhoto } from '../../services/photoUploadService';
 
 interface ReportModalProps {
   mode: ReportKind | null;
@@ -27,7 +29,9 @@ export const ReportModal = ({
   const [submitted, setSubmitted] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
-  const [photoName, setPhotoName] = useState('');
+  const [photoFile, setPhotoFile] = useState<File | null>(null);
+  const [photoPreview, setPhotoPreview] = useState<string | null>(null);
+  const [photoError, setPhotoError] = useState<string | null>(null);
   const [name, setName] = useState('');
   const [species, setSpecies] = useState<'Perro' | 'Gato' | 'Otro'>('Perro');
   const [dateTime, setDateTime] = useState('');
@@ -60,6 +64,25 @@ export const ReportModal = ({
     },
   }[mode];
 
+  const clearPhoto = () => {
+    if (photoPreview) URL.revokeObjectURL(photoPreview);
+    setPhotoFile(null);
+    setPhotoPreview(null);
+    setPhotoError(null);
+  };
+
+  const handlePhotoChange = (file: File | undefined) => {
+    clearPhoto();
+    if (!file) return;
+    const invalid = validatePhoto(file);
+    if (invalid) {
+      setPhotoError(invalid);
+      return;
+    }
+    setPhotoFile(file);
+    setPhotoPreview(URL.createObjectURL(file));
+  };
+
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     setSubmitError(null);
@@ -67,13 +90,17 @@ export const ReportModal = ({
 
     try {
       if (mode === 'lost' || mode === 'found') {
+        // 1) Subir la foto (si hay) a Supabase Storage con la sesión real del usuario
+        const uploaded = photoFile ? await uploadReportPhoto(photoFile) : null;
+
+        // 2) Publicar el reporte con la URL pública de la foto
         const created = await createReport({
           tipoReporte: mode === 'lost' ? 'PERDIDA' : 'ENCONTRADA',
           mascota: {
             nombre: name.trim() || undefined,
             especie: species,
             caracteristicasDistintivas: traits.trim() || undefined,
-            fotos: [],
+            fotos: uploaded ? [uploaded.url] : [],
           },
           fechaEvento: dateTime ? new Date(dateTime).toISOString() : new Date().toISOString(),
           ubicacion: {
@@ -81,6 +108,10 @@ export const ReportModal = ({
             coordinates: [-101.1949825, 19.7059504],
           },
           descripcion: `${traits.trim()}${location.trim() ? ` · Zona: ${location.trim()}` : ''}`,
+        }).catch(async (err: unknown) => {
+          // Si el reporte no se guardó, no dejar la foto huérfana en Storage.
+          if (uploaded) await deleteReportPhoto(uploaded.path);
+          throw err;
         });
 
         if (onReportCreated) {
@@ -98,12 +129,26 @@ export const ReportModal = ({
       }
       setSubmitted(true);
     } catch (err: unknown) {
+      if (err instanceof AuthRequiredError) {
+        setSubmitError(err.message);
+        return;
+      }
+      if (err instanceof Error && !(err as { isAxiosError?: boolean }).isAxiosError) {
+        // Errores de subida de foto (formato, tamaño, bucket o permisos)
+        setSubmitError(err.message);
+        return;
+      }
       const errorObj = err as { response?: { status?: number; data?: { message?: string | string[] } } };
       if (errorObj.response?.status === 401) {
         setSubmitError('Debes iniciar sesión para publicar un reporte.');
+      } else if (errorObj.response?.status === 403) {
+        setSubmitError(
+          `Tu cuenta no está habilitada para publicar reportes: ${
+            (errorObj.response?.data?.message as string) || 'acceso denegado'
+          }. Cierra sesión y vuelve a entrar para completar el registro.`
+        );
       } else {
-        const msg = errorObj.response?.data?.message;
-        setSubmitError(Array.isArray(msg) ? msg.join(', ') : msg || 'No se pudo publicar el reporte en el servidor.');
+        setSubmitError(describeApiError(err, 'No se pudo publicar el reporte en el servidor.'));
       }
     } finally {
       setIsSubmitting(false);
@@ -116,17 +161,17 @@ export const ReportModal = ({
     setName('');
     setLocation('');
     setTraits('');
-    setPhotoName('');
+    clearPhoto();
     onClose();
   };
 
   return (
     <div
-      className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto"
+      className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex p-4 sm:p-6 overflow-y-auto overscroll-contain"
       onClick={handleResetAndClose}
     >
       <div
-        className="bg-white rounded-3xl max-w-lg w-full p-6 sm:p-8 shadow-2xl relative my-8"
+        className="bg-white rounded-3xl max-w-lg w-full p-6 sm:p-8 shadow-2xl relative m-auto"
         role="dialog"
         aria-modal="true"
         onClick={(e) => e.stopPropagation()}
@@ -259,22 +304,40 @@ export const ReportModal = ({
                 />
               </div>
 
-              {/* Photo Upload Simulation */}
+              {/* Fotografía: se sube a Supabase Storage al publicar */}
               <label className="block border-2 border-dashed border-gray-200 hover:border-petlink-green-600 rounded-xl p-3 text-center cursor-pointer transition-colors bg-gray-50/50 hover:bg-emerald-50/30">
-                <Upload className="w-5 h-5 text-gray-400 mx-auto mb-1" />
-                <span className="text-xs font-semibold text-gray-700 block">
-                  {photoName || 'Adjuntar fotografía (opcional para la demo)'}
+                {photoPreview ? (
+                  <img
+                    src={photoPreview}
+                    alt="Vista previa de la fotografía"
+                    className="mx-auto mb-2 h-28 w-auto max-w-full rounded-lg object-cover"
+                  />
+                ) : (
+                  <Upload className="w-5 h-5 text-gray-400 mx-auto mb-1" />
+                )}
+                <span className="text-xs font-semibold text-gray-700 block truncate">
+                  {photoFile ? photoFile.name : 'Adjuntar fotografía (opcional)'}
                 </span>
                 <span className="text-[11px] text-gray-400 block mt-0.5">
-                  Una foto nítida agilizará el reconocimiento comunitario.
+                  {photoFile
+                    ? 'Toca para cambiarla. Se subirá al publicar el reporte.'
+                    : 'JPG, PNG o WebP de hasta 5 MB. Una foto nítida agiliza el reconocimiento.'}
                 </span>
                 <input
                   type="file"
-                  accept="image/*"
-                  onChange={(e) => setPhotoName(e.target.files?.[0]?.name || '')}
+                  accept="image/jpeg,image/png,image/webp"
+                  onChange={(e) => {
+                    handlePhotoChange(e.target.files?.[0]);
+                    e.target.value = '';
+                  }}
                   className="hidden"
                 />
               </label>
+              {photoError && (
+                <p className="text-xs text-red-600 -mt-2" role="alert">
+                  {photoError}
+                </p>
+              )}
 
               {/* Security Hint */}
               <div className="bg-emerald-50/80 border border-emerald-100 rounded-xl p-3 flex items-start gap-2.5 text-xs text-emerald-900">

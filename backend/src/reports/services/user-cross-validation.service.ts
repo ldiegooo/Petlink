@@ -1,5 +1,9 @@
-import { Injectable, Logger, ServiceUnavailableException, NotFoundException } from '@nestjs/common';
-import { ConfigService } from '@nestjs/config';
+import {
+  Injectable,
+  Logger,
+  ServiceUnavailableException,
+} from '@nestjs/common';
+import { PrismaService } from '../../prisma/prisma.service';
 
 export interface UserCrossValidationResult {
   exists: boolean;
@@ -9,49 +13,37 @@ export interface UserCrossValidationResult {
   };
 }
 
+const UUID_REGEX =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 @Injectable()
 export class UserCrossValidationService {
   private readonly logger = new Logger(UserCrossValidationService.name);
 
-  constructor(private readonly configService: ConfigService) {}
+  constructor(private readonly prisma: PrismaService) {}
 
   /**
-   * Comprueba que el usuarioId del token JWT exista realmente en PostgreSQL.
+   * Comprueba que el UID de Supabase (claim `sub` del JWT) corresponda a un
+   * usuario existente y activo en PostgreSQL (`public.users.supabaseUid`).
    * Si ocurre un error de conexión a la base de datos, lanza ServiceUnavailableException
    * para no confundir un fallo de infraestructura con inexistencia del usuario.
    */
-  async validateUserExists(usuarioId: string): Promise<boolean> {
-    if (!usuarioId || typeof usuarioId !== 'string' || usuarioId.trim() === '') {
+  async validateUserExists(supabaseUid: string): Promise<boolean> {
+    if (typeof supabaseUid !== 'string' || !UUID_REGEX.test(supabaseUid)) {
       return false;
     }
 
     try {
-      // Si PrismaService estuviera disponible o una conexión directa SQL
-      // Como INT-1 está configurando Prisma ORM en paralelo (TAREA-S2-02),
-      // verificamos mediante conector / verificación estructurada:
-      return await this.verifyUserInPostgres(usuarioId);
-    } catch (error) {
-      this.logger.error(`Error al consultar PostgreSQL para validar usuario ${usuarioId}:`, error);
+      const user = await this.prisma.user.findUnique({
+        where: { supabaseUid },
+        select: { isActive: true },
+      });
+      return user?.isActive === true;
+    } catch {
+      this.logger.error('Error al consultar PostgreSQL para validar usuario');
       throw new ServiceUnavailableException(
         'No se pudo verificar la existencia del usuario debido a un error de conexión con PostgreSQL.',
       );
     }
-  }
-
-  /**
-   * Método extensible para delegar a Prisma o verificar existencia.
-   */
-  protected async verifyUserInPostgres(usuarioId: string): Promise<boolean> {
-    // Si la cadena de conexión o Prisma no está instanciada aún por INT-1,
-    // en entorno de test o desacoplado validamos formato UUID/ID válido y existencia:
-    // Los IDs de Supabase Auth son UUID v4.
-    const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
-    
-    // IDs de prueba sintéticos o UUIDs válidos
-    if (usuarioId.startsWith('usr-') || usuarioId.startsWith('test-') || uuidRegex.test(usuarioId)) {
-      return true;
-    }
-
-    return false;
   }
 }

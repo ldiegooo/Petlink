@@ -1,11 +1,10 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { INestApplication, ValidationPipe } from '@nestjs/common';
-import { ConfigService } from '@nestjs/config';
 import * as request from 'supertest';
 import { ReportsController } from '../src/reports/reports.controller';
 import { ReportsService } from '../src/reports/reports.service';
-import { JwtAuthGuard } from '../src/reports/guards/jwt-auth.guard';
 import { generateValidToken } from './helpers/jwt-test.helper';
+import { authTestProviders, TEST_USERS } from './helpers/app-test.module';
 import { TipoReporte } from '../src/reports/enums/report-type.enum';
 import { EstadoCaso } from '../src/reports/enums/case-status.enum';
 import { EstadoPublicacion } from '../src/reports/enums/publication-status.enum';
@@ -15,7 +14,7 @@ describe('Reports API (Integration Tests) [TAREA-S2-06, S2-07, S2-08]', () => {
 
   const mockCreatedReport = {
     _id: 'report-integration-123',
-    usuarioId: 'usr-123e4567-e89b-12d3-a456-426614174000',
+    usuarioId: TEST_USERS.usuario.supabaseUid,
     tipoReporte: TipoReporte.PERDIDA,
     mascota: {
       nombre: 'Bobby',
@@ -60,13 +59,6 @@ describe('Reports API (Integration Tests) [TAREA-S2-06, S2-07, S2-08]', () => {
     }),
   };
 
-  const mockConfigService = {
-    get: jest.fn().mockImplementation((key: string) => {
-      if (key === 'JWT_SECRET') return 'petlink-test-secret-key-32chars!!';
-      return null;
-    }),
-  };
-
   beforeAll(async () => {
     const moduleFixture: TestingModule = await Test.createTestingModule({
       controllers: [ReportsController],
@@ -75,11 +67,7 @@ describe('Reports API (Integration Tests) [TAREA-S2-06, S2-07, S2-08]', () => {
           provide: ReportsService,
           useValue: mockReportsService,
         },
-        {
-          provide: ConfigService,
-          useValue: mockConfigService,
-        },
-        JwtAuthGuard,
+        ...authTestProviders(),
       ],
     }).compile();
 
@@ -126,7 +114,7 @@ describe('Reports API (Integration Tests) [TAREA-S2-06, S2-07, S2-08]', () => {
 
     it('debe crear el reporte con 201 Created cuando se provee JWT válido', async () => {
       const validToken = generateValidToken(
-        'usr-123e4567-e89b-12d3-a456-426614174000',
+        TEST_USERS.usuario.supabaseUid,
         'USUARIO',
       );
 
@@ -138,14 +126,14 @@ describe('Reports API (Integration Tests) [TAREA-S2-06, S2-07, S2-08]', () => {
 
       expect(response.body).toBeDefined();
       expect(response.body.usuarioId).toBe(
-        'usr-123e4567-e89b-12d3-a456-426614174000',
+        TEST_USERS.usuario.supabaseUid,
       );
       expect(mockReportsService.create).toHaveBeenCalled();
     });
 
     it('debe ignorar campos usuarioId y creadoEn enviados en el body (inmutabilidad RB-07, RF-24)', async () => {
       const validToken = generateValidToken(
-        'usr-123e4567-e89b-12d3-a456-426614174000',
+        TEST_USERS.usuario.supabaseUid,
         'USUARIO',
       );
 
@@ -163,12 +151,12 @@ describe('Reports API (Integration Tests) [TAREA-S2-06, S2-07, S2-08]', () => {
 
       // Debe asignar el id proveniente del token, no del body malicioso
       expect(response.body.usuarioId).toBe(
-        'usr-123e4567-e89b-12d3-a456-426614174000',
+        TEST_USERS.usuario.supabaseUid,
       );
     });
 
     it('debe rechazar con 400 Bad Request si faltan campos obligatorios', async () => {
-      const validToken = generateValidToken('usr-test', 'USUARIO');
+      const validToken = generateValidToken(TEST_USERS.usuario.supabaseUid, 'USUARIO');
 
       const invalidBody = {
         tipoReporte: 'PERDIDA',

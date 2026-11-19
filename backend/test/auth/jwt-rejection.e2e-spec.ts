@@ -27,7 +27,7 @@ process.env.PORT = '0'; // Puerto aleatorio para evitar conflictos
 import { Test, TestingModule } from '@nestjs/testing';
 import { INestApplication, ValidationPipe } from '@nestjs/common';
 import * as request from 'supertest';
-import { AppTestModule } from '../helpers/app-test.module';
+import { AppTestModule, TEST_USERS } from '../helpers/app-test.module';
 import {
   generateExpiredToken,
   generateMalformedToken,
@@ -91,7 +91,7 @@ describe('TC-AUTH — Rechazo de tokens inválidos (401) [TAREA-S2-13]', () => {
   // ─── TC-AUTH-03 ─────────────────────────────────────────────────────────
   it('TC-AUTH-03: debe rechazar token firmado con clave incorrecta → 401', async () => {
     // JWT válido en estructura pero con firma generada con una clave distinta
-    const wrongSigToken = generateWrongSignatureToken('user-test-001');
+    const wrongSigToken = generateWrongSignatureToken(TEST_USERS.usuario.supabaseUid);
 
     const response = await request(app.getHttpServer())
       .get(PROTECTED_ENDPOINT)
@@ -106,7 +106,7 @@ describe('TC-AUTH — Rechazo de tokens inválidos (401) [TAREA-S2-13]', () => {
   // ─── TC-AUTH-04 ─────────────────────────────────────────────────────────
   it('TC-AUTH-04: debe rechazar token expirado → 401', async () => {
     // JWT cuyo campo exp está en el pasado (hace 1 hora)
-    const expiredToken = generateExpiredToken('user-test-002');
+    const expiredToken = generateExpiredToken(TEST_USERS.usuario.supabaseUid);
 
     const response = await request(app.getHttpServer())
       .get(PROTECTED_ENDPOINT)
