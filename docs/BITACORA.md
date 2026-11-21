@@ -4,9 +4,9 @@
 **Institución:** Tecnológico Nacional de México — Campus Morelia (Ingeniería en Sistemas Computacionales)  
 **Equipo de Desarrollo:** Juan Diego Guzmán Guzmán y Equipo de Desarrollo PETLINK  
 **Línea Base Funcional:** Especificación de Requisitos de Software (IEEE 29148) — Revisión Consolidada 2.2 (Noviembre de 2026)  
-**Versión de la Bitácora:** 1.5.0  
+**Versión de la Bitácora:** 1.6.0
 **Fecha de Creación y Auditoría Inicial:** 11 de noviembre de 2026  
-**Última Auditoría de Gobernanza:** 19 de noviembre de 2026  
+**Última Auditoría de Gobernanza:** 21 de noviembre de 2026
 **Rama de Trabajo:** `develop`  
 
 ---
@@ -25,9 +25,9 @@ PETLINK es una plataforma web orientada en un **70% a la localización comunitar
 
 | Estado | Cantidad de Actividades | Porcentaje | Descripción |
 | :--- | :---: | :---: | :--- |
-| **Completadas y Verificadas `[x]`** | **33** | **35.9%** | Gobernanza, ERS 2.2, diseño visual, validación MongoDB Atlas, UI Sprint 1, NestJS (`ACT-F03-01`, `ACT-F03-02`), Prisma 7.10.1 y migración `init_users` (`ACT-F04-01`, `ACT-F04-02`, `ACT-F04-07`), Mongoose (`ACT-F05-02`, `ACT-F05-03`, `ACT-F05-08`), Supabase Auth JWT/JWKS y RBAC (`ACT-F06-01`, `ACT-F06-02`, `ACT-F06-03`), endpoints de reportes (`ACT-F08-01`, `ACT-F08-02`), frontend conectado a API y Supabase (`ACT-F02-08`, `ACT-F02-09`), y suites de pruebas QA Sprint 2 (`ACT-F16-01`, `ACT-F16-02`, `ACT-F16-04`). |
+| **Completadas y Verificadas `[x]`** | **41** | **44.6%** | Gobernanza, ERS 2.2, diseño visual, validación MongoDB Atlas, UI Sprint 1, NestJS (`ACT-F03-01`, `ACT-F03-02`), Prisma 7.10.1 y migración `init_users` (`ACT-F04-01`, `ACT-F04-02`, `ACT-F04-07`), modelos relacionales y módulos Sprint 3 INT-1 de refugios, rescatistas/afiliaciones y catálogo de adopciones (`ACT-F04-03`, `ACT-F04-04`, `ACT-F04-05`, `ACT-F07-02`, `ACT-F07-03`, `ACT-F07-04`, `ACT-F12-01`), Mongoose (`ACT-F05-02`, `ACT-F05-03`, `ACT-F05-08`), Supabase Auth JWT/JWKS, RBAC y guards de permisos locales de refugio (`ACT-F06-01`, `ACT-F06-02`, `ACT-F06-03`, `ACT-F06-04`), endpoints de reportes (`ACT-F08-01`, `ACT-F08-02`), frontend conectado a API y Supabase (`ACT-F02-08`, `ACT-F02-09`), y suites de pruebas QA (`ACT-F16-01`, `ACT-F16-02`, `ACT-F16-04`). |
 | **En Proceso `[ ]`** | **1** | **1.1%** | `ACT-F07-01`: `GET /api/v1/auth/me` y `POST /api/v1/auth/sync` implementados y probados; pendiente `PUT /users/me` para edición de perfil. |
-| **Pendientes `[ ]`** | **48** | **52.2%** | Modelos de dominio restantes Prisma/PostgreSQL, Leaflet/OpenStreetMap, Mercado Pago, endpoints avanzados y vistas completas. |
+| **Pendientes `[ ]`** | **40** | **43.5%** | Migración física en PostgreSQL de modelos Sprint 3 (`ACT-F16-03`), donaciones (`ACT-F04-06`), módulos MongoDB de avistamientos/intervenciones/denuncias, Leaflet/OpenStreetMap, Mercado Pago, solicitudes de adopción y vistas completas. |
 | **Bloqueadas por Decisión Abierta `[ ]`** | **10** | **10.9%** | Actividades supeditadas formalmente a las 10 decisiones pendientes de la Sección 5.2 del ERS 2.2. |
 | **Total de Actividades Registradas** | **92** | **100%** | Cobertura integral del ciclo de vida del sistema PETLINK. |
 
@@ -252,23 +252,23 @@ Fase 17: Integración Continua (CI/CD), Despliegue y Validación Final
   - **Dependencias:** ACT-F04-01.
   - **Estado:** Completada y verificada.
 
-- [ ] **ACT-F04-03:** Modelado del esquema relacional para refugios, verificación y asignación de Responsable Principal (`Shelter`, `ShelterVerification`).
-  - **Requisito / Marco:** RF-02, RF-03, RB-01, RB-02, RB-21, RB-22, RB-23.
-  - **Criterio de Verificación:** Modelos para datos del refugio, estado de verificación (`PENDIENTE`, `APROBADO`, `RECHAZADO`, `SUSPENDIDO`), vinculación de usuario como Responsable Principal (cargo local) e historial de cambios administrativos.
+- [x] **ACT-F04-03:** Modelado del esquema relacional para refugios, verificación y asignación de Responsable Principal (`Shelter`, `ShelterVerification`).
+  - **Requisito / Marco:** RF-02, RF-03, RB-01, RB-02, RB-21, RB-22, RB-23 (`TAREA-S3-01`, commit `6985c4b`).
+  - **Criterio de Verificación:** Enum `ShelterStatus` (`PENDIENTE`, `APROBADO`, `RECHAZADO`, `SUSPENDIDO`), modelo `Shelter` (`@@map("shelters")`, `ownerId` vinculado a `User` con relación `1:N` y `onDelete: Restrict`, `evidencePaths String[]`, índices por `ownerId`, `status` y `[city, state]`) y modelo `ShelterVerification` (`@@map("shelter_verifications")`, auditoría inmutable con `reviewerId`, `previousStatus`, `newStatus`, `reason` y `onDelete: Restrict`). Validado con `prisma validate`, `prisma generate`, pruebas de esquema en `prisma.service.spec.ts`, unitarias y E2E (`SH-01` a `SH-10`). *(Migración DDL física e integración sobre PostgreSQL real pendientes en `ACT-F16-03`)*.
   - **Dependencias:** ACT-F04-02.
-  - **Estado:** Pendiente.
+  - **Estado:** Completada y verificada (esquema Prisma, cliente tipado y suites automatizadas validadas; migración física en PostgreSQL real pendiente).
 
-- [ ] **ACT-F04-04:** Modelado del esquema relacional para solicitudes del rol global RESCATISTA y afiliaciones a refugios (`RescuerRequest`, `ShelterAffiliation`).
-  - **Requisito / Marco:** RF-25, RF-28, RB-03, RB-04, RB-19, RB-20.
-  - **Criterio de Verificación:** Modelo de solicitud de rescatista (con referencia protegida a documento INE); modelo de afiliación independiente con estados (`PENDIENTE`, `APROBADA`, `RECHAZADA`, `REVOCADA`), motivo obligatorio e historial.
+- [x] **ACT-F04-04:** Modelado del esquema relacional para solicitudes del rol global RESCATISTA y afiliaciones a refugios (`RescuerRequest`, `RescuerRequestReview`, `ShelterAffiliation`, `ShelterAffiliationHistory`).
+  - **Requisito / Marco:** RF-25, RF-28, RB-03, RB-04, RB-19, RB-20 (`TAREA-S3-02`, commit `eed6d06`).
+  - **Criterio de Verificación:** Enums `RescuerRequestStatus` (`PENDIENTE`, `APROBADA`, `RECHAZADA`, `SUSPENDIDA`, `REVOCADA`), `AffiliationStatus` (`PENDIENTE`, `APROBADA`, `RECHAZADA`, `REVOCADA`, `RETIRADA`) y `AffiliationActorRole` (`TITULAR_AFILIACION`, `RESPONSABLE_REFUGIO`). Modelos `RescuerRequest` (`@@map("rescuer_requests")`, `inePath` privado) y `RescuerRequestReview` (`@@map("rescuer_request_reviews")`); modelos `ShelterAffiliation` (`@@map("shelter_affiliations")`, sin `@unique([shelterId, rescuerId])` para conservar múltiples ciclos históricos de afiliación/reintento con índices compuestos `[shelterId, rescuerId, status]` y `[shelterId, rescuerId, rejectedAt]`) y `ShelterAffiliationHistory` (`@@map("shelter_affiliation_history")`, registrando `actorId`, `actorRole` local y `actorGlobalRole` snapshot). Relaciones con `onDelete: Restrict`. Validado con `prisma validate`, `prisma generate`, `prisma.service.spec.ts`, unitarias y E2E (`RS-01` a `RS-05`, `AF-01` a `AF-05`). *(Migración DDL física e integración sobre PostgreSQL real pendientes en `ACT-F16-03`)*.
   - **Dependencias:** ACT-F04-03.
-  - **Estado:** Pendiente.
+  - **Estado:** Completada y verificada (esquema Prisma, cliente tipado y suites automatizadas validadas; migración física en PostgreSQL real pendiente).
 
-- [ ] **ACT-F04-05:** Modelado del esquema relacional para catálogo de adopción, antecedentes de salud y solicitudes (`AdoptionPet`, `MedicalRecord`, `AdoptionApplication`).
-  - **Requisito / Marco:** RF-04, RF-06, RF-07, RF-08, RF-09, RF-10, RF-11, RF-12, RB-05, RNF-03, RNF-05.
-  - **Criterio de Verificación:** Tablas con enums de compatibilidad/salud y estados de solicitud (`PENDIENTE`, `EN_REVISION`, `APROBADA`, `RECHAZADA`, `CANCELADA`); relación estricta con refugio verificado.
+- [x] **ACT-F04-05:** Modelado del esquema relacional para catálogo de adopción, antecedentes de salud y solicitudes (`AdoptionPet`, `MedicalRecord`, `AdoptionApplication`).
+  - **Requisito / Marco:** RF-04, RF-06, RF-07, RF-08, RF-09, RF-10, RF-11, RF-12, RB-05, RNF-03, RNF-05 (`TAREA-S3-03`, commit `79bd5da`).
+  - **Criterio de Verificación:** Enums `PetSpecies`, `PetSex`, `PetSize`, `PetAgeCategory`, `EnergyLevel`, `HandlingLevel`, `TrainingLevel`, `AdoptionPetStatus` (`DISPONIBLE`, `PAUSADA`, `EN_PROCESO`, `ADOPTADA`) y `AdoptionApplicationStatus` (`PENDIENTE`, `EN_REVISION`, `APROBADA`, `RECHAZADA`, `CANCELADA`). Modelo `AdoptionPet` (`@@map("adoption_pets")`) con atributos obligatorios de personalidad y compatibilidad (`energyLevel`, `goodWithKids`, `goodWithDogs`, `goodWithCats`, `sociabilityWithPeople`, `sociabilityWithAnimals`, `trainingLevel`, `handlingDifficulty`, `apartmentCompatible`, `needsYard`) y rutas `photoPaths` en bucket `adopciones-mascotas`; modelo `MedicalRecord` (`@@map("medical_records")`, relación `1:1` vía `petId @unique`) separando indicadores públicos y detalles internos privados; y modelo `AdoptionApplication` (`@@map("adoption_applications")`, preparado para endpoints de Sprint 4). Todas las relaciones con `onDelete: Restrict`. Validado con `prisma validate`, `prisma generate`, `prisma.service.spec.ts`, unitarias y E2E (`AD-01` a `AD-09`). *(Migración DDL física e integración sobre PostgreSQL real pendientes en `ACT-F16-03`)*.
   - **Dependencias:** ACT-F04-03.
-  - **Estado:** Pendiente.
+  - **Estado:** Completada y verificada (esquema Prisma, cliente tipado y suites automatizadas validadas; migración física en PostgreSQL real pendiente).
 
 - [ ] **ACT-F04-06:** Modelado del esquema relacional para registro y conciliación de donaciones (`Donation`).
   - **Requisito / Marco:** RF-16, RF-17, RB-01, RB-06, RNF-02.
@@ -356,11 +356,11 @@ Fase 17: Integración Continua (CI/CD), Despliegue y Validación Final
   - **Dependencias:** ACT-F06-02.
   - **Estado:** Completada y verificada (`backend/src/auth/roles.guard.ts`, suites `roles-guard.e2e-spec.ts` y `supabase-jwt.e2e-spec.ts` aprobadas).
 
-- [ ] **ACT-F06-04:** Implementación de Guards para permisos locales de refugio (`ShelterOwnerGuard`, `ShelterAffiliateGuard`).
-  - **Requisito / Marco:** RB-02, RB-04, ERS Sec. 2.3.
-  - **Criterio de Verificación:** Verificación de que solo el Responsable Principal puede editar datos del refugio o administrar afiliados; los afiliados solo pueden consultar datos operativos y participar en rescates autorizados.
+- [x] **ACT-F06-04:** Implementación de Guards para permisos locales de refugio (`ShelterOwnerGuard`, `ShelterAffiliateGuard`).
+  - **Requisito / Marco:** RB-02, RB-04, RB-19, RB-20, RB-22, ERS Sec. 2.3 (`TAREA-S3-04`, commit `79bd5da` + correcciones de auditoría `BAJO-01` y `BAJO-02`).
+  - **Criterio de Verificación:** Implementación de `@ShelterIdSource(from: 'params' | 'body', field)` (`resolveTargetShelterId`), `ShelterOwnerGuard` (`shelter.ownerId === req.user.userId`, sin requerir rol `RESCATISTA` y sin bypass para `ADMINISTRADOR`) y `ShelterAffiliateGuard` (consulta paralela `Promise.all` en PostgreSQL de `User`, `Shelter` y `ShelterAffiliation`, verificando usuario existente/activo con rol `RESCATISTA`, afiliación `APROBADA` y refugio `APROBADO`). Integración de `ShelterOwnerGuard` en `PATCH /api/v1/shelters/:id/affiliations/:affiliationId` y `POST /api/v1/adoptions` conservando validaciones transaccionales y bloqueos en servicios. Verificado con `15/15` pruebas unitarias (`shelter-guards.spec.ts`) y `6/6` pruebas E2E (`shelter-guards.e2e-spec.ts`, casos `SG-01` a `SG-06`).
   - **Dependencias:** ACT-F06-02, ACT-F04-03.
-  - **Estado:** Pendiente.
+  - **Estado:** Completada y verificada.
 
 ---
 
@@ -372,23 +372,23 @@ Fase 17: Integración Continua (CI/CD), Despliegue y Validación Final
   - **Dependencias:** ACT-F06-02.
   - **Estado:** En proceso (`GET /api/v1/auth/me` y `POST /api/v1/auth/sync` verificados; pendiente `PUT /users/me` para edición de perfil).
 
-- [ ] **ACT-F07-02:** Endpoints para solicitud de registro y verificación administrativa de refugios.
-  - **Requisito / Marco:** RF-02, RF-03, CU-02, RB-01, RB-22, RB-23.
-  - **Criterio de Verificación:** `POST /shelters/register` (usuario autenticado), `GET /admin/shelters/pending` y `PATCH /admin/shelters/:id/verify` (Admin: aprobar, rechazar o suspender con justificación).
+- [x] **ACT-F07-02:** Endpoints para solicitud de registro y verificación administrativa de refugios.
+  - **Requisito / Marco:** RF-02, RF-03, CU-02, RB-01, RB-02, RB-22, RB-23 (`TAREA-S3-01`, commit `6985c4b`).
+  - **Criterio de Verificación:** Endpoints `POST /api/v1/shelters/register` (cualquier usuario autenticado solicita alta en estado `PENDIENTE` validando evidencias en `evidencias-refugios/<supabaseUid>/<uuid>.(pdf|jpg|png|webp)`), `GET /api/v1/shelters/mine`, `GET /api/v1/shelters` (público, solo `APROBADO`), `GET /api/v1/shelters/:id` (público, sin exponer `evidencePaths`, `verifications` ni datos privados del responsable), `GET /api/v1/admin/shelters/pending` y `PATCH /api/v1/admin/shelters/:id/verify` (exclusivos de `ADMINISTRADOR`, transacción `Serializable` con bloqueo `SELECT ... FOR UPDATE`, actualización CAS y auditoría en `ShelterVerification`, exigiendo motivo mínimo de 10 caracteres al rechazar o suspender). Verificado con suite unitaria (`shelters.service.spec.ts`) y E2E (`shelters.e2e-spec.ts`, 14/14 pruebas `SH-01` a `SH-10`). *(Integración física contra PostgreSQL real pendiente en `ACT-F16-03`)*.
   - **Dependencias:** ACT-F06-03, ACT-F04-03.
-  - **Estado:** Pendiente.
+  - **Estado:** Completada y verificada en pruebas automatizadas (integración física con PostgreSQL real pendiente).
 
-- [ ] **ACT-F07-03:** Endpoints para solicitud, aprobación, suspensión y revocación del rol global RESCATISTA.
-  - **Requisito / Marco:** RF-25, CU-15, RB-20.
-  - **Criterio de Verificación:** `POST /rescuers/request` (adjuntando datos e INE con almacenamiento privado), `PATCH /admin/rescuers/:id/review` (Admin); pruebas de que una revocación definitiva conserva la cuenta como USUARIO pero impide volver a solicitar RESCATISTA.
+- [x] **ACT-F07-03:** Endpoints para solicitud, aprobación, suspensión y revocación del rol global RESCATISTA.
+  - **Requisito / Marco:** RF-25, CU-15, RB-20 (`TAREA-S3-02`, commit `eed6d06`).
+  - **Criterio de Verificación:** Endpoints `POST /api/v1/rescuers/request` (valida `Profile.firstName` y `Profile.lastName` existentes en PostgreSQL, valida ruta privada `rescuers-ine/<supabaseUid>/<uuid>.(pdf|jpg|png|webp)` y excluye `inePath` de todas las respuestas ordinarias), `GET /api/v1/rescuers/requests/mine`, `GET /api/v1/admin/rescuers/requests`, `GET /api/v1/admin/rescuers/:id/ine-url` (exclusivo `ADMINISTRADOR`, genera URL firmada de 60 s con `AbortSignal.timeout(5000)`, validación estricta de origen/bucket `rescuers-ine` y `Cache-Control: no-store`) y `PATCH /api/v1/admin/rescuers/:id/review` (transiciones `PENDIENTE -> APROBADA/RECHAZADA`, `APROBADA -> SUSPENDIDA/REVOCADA`, `SUSPENDIDA -> APROBADA/REVOCADA`, con sincronización de `User.role` en transacción `Serializable` y bloqueo `REVOCADA` permanente para nuevas solicitudes de rol conservando cuenta como `USUARIO`). Verificado con suite unitaria (`rescuers.service.spec.ts`) y E2E (`rescuers-affiliations.e2e-spec.ts`, casos `RS-01` a `RS-05`). *(Integración física contra PostgreSQL real pendiente en `ACT-F16-03`)*.
   - **Dependencias:** ACT-F06-03, ACT-F04-04.
-  - **Estado:** Pendiente.
+  - **Estado:** Completada y verificada en pruebas automatizadas (integración física con PostgreSQL real pendiente).
 
-- [ ] **ACT-F07-04:** Endpoints para gestión del ciclo de afiliación de rescatistas a refugios.
-  - **Requisito / Marco:** RF-28, CU-16, RB-03, RB-04, RB-19.
-  - **Criterio de Verificación:** RESCATISTA solicita afiliación a refugio; Responsable aprueba o rechaza con motivo; regla de reintento tras 30 días de rechazo; retiro voluntario y revocación motivada sin perder el rol global.
+- [x] **ACT-F07-04:** Endpoints para gestión del ciclo de afiliación de rescatistas a refugios.
+  - **Requisito / Marco:** RF-28, CU-16, RB-02, RB-03, RB-04, RB-19, RB-20, RB-22 (`TAREA-S3-02` y `TAREA-S3-04`, commits `eed6d06` y `79bd5da`).
+  - **Criterio de Verificación:** Endpoints `POST /api/v1/shelters/:id/affiliations` (rol global `RESCATISTA` solicita afiliación a refugio `APROBADO`, bloqueando al propio `ownerId` y aplicando enfriamiento de 30 días tras rechazo `RECHAZADA` sobre `rejectedAt`), `GET /api/v1/shelters/affiliations/mine`, `GET /api/v1/shelters/:id/affiliations` (Responsable Principal o `ADMINISTRADOR`), `DELETE /api/v1/shelters/:id/affiliations/me` (retiro voluntario pasando a `RETIRADA` con historial en `ShelterAffiliationHistory`) y `PATCH /api/v1/shelters/:id/affiliations/:affiliationId` (protegido con `ShelterOwnerGuard`, donde el Responsable Principal aprueba, rechaza o revoca con motivo obligatorio en rechazo/revocación y sin alterar el rol global `RESCATISTA` del usuario). Orden canónico de bloqueos `Shelter -> User -> ShelterAffiliation` bajo aislamiento `Serializable`. Verificado con pruebas unitarias y E2E (`AF-01` a `AF-05`, 13/13 en `rescuers-affiliations.e2e-spec.ts`). *(Integración física contra PostgreSQL real pendiente en `ACT-F16-03`)*.
   - **Dependencias:** ACT-F07-03, ACT-F04-04.
-  - **Estado:** Pendiente.
+  - **Estado:** Completada y verificada en pruebas automatizadas (integración física con PostgreSQL real pendiente).
 
 - [ ] **ACT-F07-05:** Endpoints para transferencia regulada de Responsable Principal de un refugio.
   - **Requisito / Marco:** RB-21, ERS Sec. 5.
@@ -518,11 +518,11 @@ Fase 17: Integración Continua (CI/CD), Despliegue y Validación Final
 
 ### FASE 12: Módulo de Adopciones Responsables y Seguimiento Postadopción
 
-- [ ] **ACT-F12-01:** Endpoints para publicación y consulta del catálogo de adopciones (`/adoptions`).
-  - **Requisito / Marco:** RF-04, RF-05, RF-06, RF-07, CU-03, RB-02, RB-04, RNF-05.
-  - **Criterio de Verificación:** Solo refugios con verificación `APROBADO` pueden publicar; consulta pública con filtros por especie, edad, tamaño, sexo y compatibilidad; presentación de antecedentes médicos y conducta.
+- [x] **ACT-F12-01:** Endpoints para publicación y consulta del catálogo de adopciones (`/adoptions`).
+  - **Requisito / Marco:** RF-04, RF-05, RF-06, RF-07, CU-03, RB-02, RB-04, RB-22, RB-23, RNF-05 (`TAREA-S3-03` y `TAREA-S3-04`, commit `79bd5da`).
+  - **Criterio de Verificación:** Endpoints `POST /api/v1/adoptions` (protegido con `JwtAuthGuard`, `ShelterOwnerGuard` y `@ShelterIdSource('body', 'shelterId')`, exige refugio `APROBADO`, valida rutas `adopciones-mascotas/<supabaseUid>/<uuid>.(jpg|png|webp)` de 1 a 5 fotos y crea atómicamente `AdoptionPet` + `MedicalRecord` en transacción `Serializable` con `lockShelterRow`), `GET /api/v1/adoptions` (catálogo público paginado filtrando `shelter.status === 'APROBADO'` y combinando `species`, `sex`, `size`, `ageCategory`, `energyLevel`, `goodWithKids`, `goodWithDogs`, `goodWithCats`, `apartmentCompatible`, `isSterilized`, `isVaccinated`, `shelterId`, `city`, `state`, `search`), `GET /api/v1/adoptions/:id` (detalle público con `PUBLIC_MEDICAL_RECORD_SELECT` que excluye `vaccinationDetails`, `dewormingDetails` e `internalNotes`), `PATCH /api/v1/adoptions/:id` (rechaza payloads sin campos válidos con `400 Bad Request` antes de abrir transacción y sincroniza `MedicalRecord` mediante `upsert` transaccional) y `GET /api/v1/shelters/:id/adoptions` (inventario privado con `PRIVATE_MEDICAL_RECORD_SELECT` accesible para Responsable Principal y `ADMINISTRADOR` incluso si el refugio está `SUSPENDIDO`). Verificado con `16/16` pruebas unitarias (`adoptions.service.spec.ts`) y `14/14` pruebas E2E (`adoptions.e2e-spec.ts`, casos `AD-01` a `AD-09`). *(Integración física contra PostgreSQL real pendiente en `ACT-F16-03`)*.
   - **Dependencias:** ACT-F04-05, ACT-F07-02.
-  - **Estado:** Pendiente.
+  - **Estado:** Completada y verificada en pruebas automatizadas (integración física con PostgreSQL real pendiente).
 
 - [ ] **ACT-F12-02:** Endpoints para envío y gestión privada de solicitudes de adopción (`/adoptions/:id/apply`).
   - **Requisito / Marco:** RF-08, RF-09, RF-10, RF-11, CU-04, RB-05, RNF-03.
@@ -608,9 +608,9 @@ Fase 17: Integración Continua (CI/CD), Despliegue y Validación Final
 
 - [ ] **ACT-F16-03:** Pruebas automatizadas de persistencia relacional (Prisma / PostgreSQL).
   - **Requisito / Marco:** Integridad referencial, restricciones de unicidad en correos y transacciones.
-  - **Criterio de Verificación:** Comprobación de que no se almacenan contraseñas en tablas PETLINK y que las relaciones de refugios y solicitudes operan con integridad.
+  - **Criterio de Verificación:** Comprobación de que no se almacenan contraseñas en tablas PETLINK y que las relaciones de refugios y solicitudes operan con integridad. *(Nota de avance Sprint 3: las pruebas automatizadas de esquema Prisma en `prisma.service.spec.ts`, las 120 pruebas unitarias y las 47 pruebas E2E con Supertest sobre los módulos relacionales de `TAREA-S3-01` a `TAREA-S3-04` están implementadas y aprobadas al 100%; permanece pendiente la ejecución de la migración DDL incremental y las pruebas de integración directa contra PostgreSQL real en Supabase)*.
   - **Dependencias:** ACT-F16-01, ACT-F04-07.
-  - **Estado:** Pendiente.
+  - **Estado:** Pendiente (pruebas unitarias y E2E en memoria aprobadas; pendiente migración e integración sobre PostgreSQL real).
 
 - [x] **ACT-F16-04:** Pruebas automatizadas de endpoints de reportes, persistencia geoespacial y validadores (MongoDB / Supertest).
   - **Requisito / Marco:** RF-01, RF-13, RF-14, RF-24, RB-07, RNF-01, RNF-10, RNF-11, TAREA-S2-14 (Integrante 4).
@@ -694,6 +694,63 @@ El Sprint 1 tuvo como objetivo transformar el prototipo inicial desestructurado 
 
 ---
 
+## 4.B. Registro y Auditoría Técnica de Avances del Sprint 3 — Bloque Relacional y Autorización Local (`TAREA-S3-01` a `TAREA-S3-04`)
+
+Durante el **21 de noviembre de 2026**, el Integrante 1 (Backend Relacional y Control de Acceso) implementó, auditó y verificó las cuatro tareas del bloque PostgreSQL/Prisma y autorización local correspondientes al Sprint 3:
+
+### 1. `TAREA-S3-01` (`ACT-F04-03`, `ACT-F07-02`): Registro y Verificación Administrativa de Refugios (Commit `6985c4b`)
+- **Modelos y Estados:** Enum `ShelterStatus` (`PENDIENTE`, `APROBADO`, `RECHAZADO`, `SUSPENDIDO`), modelo `Shelter` (`@@map("shelters")`, relación `1:N` con `User` mediante `ownerId` y `onDelete: Restrict`) y modelo de auditoría inmutable `ShelterVerification` (`@@map("shelter_verifications")`).
+- **Reglas y Seguridad:** Cualquier usuario autenticado (`USUARIO` o `RESCATISTA`) puede solicitar el alta de un refugio (`POST /api/v1/shelters/register`), quedando en estado `PENDIENTE` (**RF-02**, **RB-02**). Las rutas de evidencia se validan estrictamente en `evidencias-refugios/<supabaseUid>/<uuid>.(pdf|jpg|png|webp)` (máximo 5 archivos, sin duplicados, sin URLs externas ni `..`). Las consultas públicas (`GET /api/v1/shelters`, `GET /api/v1/shelters/:id`) exponen únicamente refugios `APROBADO` y excluyen `evidencePaths`, historial y datos privados del responsable. La verificación administrativa (`GET /api/v1/admin/shelters/pending`, `PATCH /api/v1/admin/shelters/:id/verify`) es exclusiva de `ADMINISTRADOR` (**RF-03**, **RB-01**), exige motivo mínimo de 10 caracteres al rechazar o suspender, y opera en transacción `Serializable` con bloqueo `SELECT ... FOR UPDATE`, actualización condicional CAS y registro en `ShelterVerification`.
+
+### 2. `TAREA-S3-02` (`ACT-F04-04`, `ACT-F07-03`, `ACT-F07-04`): Solicitudes Globales de Rol `RESCATISTA` y Afiliaciones a Refugios (Commit `eed6d06`)
+- **Modelos, Estados y Transiciones:**
+  - **Rol global `RESCATISTA`:** Enum `RescuerRequestStatus` (`PENDIENTE`, `APROBADA`, `RECHAZADA`, `SUSPENDIDA`, `REVOCADA`), modelos `RescuerRequest` (`@@map("rescuer_requests")`) y `RescuerRequestReview` (`@@map("rescuer_request_reviews")`). Transiciones autorizadas a `ADMINISTRADOR`: `PENDIENTE -> APROBADA | RECHAZADA`, `APROBADA -> SUSPENDIDA | REVOCADA` y `SUSPENDIDA -> APROBADA | REVOCADA` (sincronizando `User.role` en la misma transacción). Una solicitud `REVOCADA` conserva la cuenta con rol `USUARIO`, pero bloquea permanentemente futuras solicitudes del rol `RESCATISTA` (**RF-25**, **RB-20**).
+  - **Afiliaciones a refugios:** Enums `AffiliationStatus` (`PENDIENTE`, `APROBADA`, `RECHAZADA`, `REVOCADA`, `RETIRADA`) y `AffiliationActorRole` (`TITULAR_AFILIACION`, `RESPONSABLE_REFUGIO`), modelos `ShelterAffiliation` (`@@map("shelter_affiliations")`, sin restricción única compuesta en `[shelterId, rescuerId]` para preservar todos los registros históricos de reintento) y `ShelterAffiliationHistory` (`@@map("shelter_affiliation_history")`, almacenando `actorId`, `actorRole` local y `actorGlobalRole`). Transiciones del Responsable Principal: `PENDIENTE -> APROBADA | RECHAZADA` y `APROBADA -> REVOCADA` (motivo obligatorio >= 10 caracteres en `RECHAZADA` y `REVOCADA`); transición del titular: `PENDIENTE | APROBADA -> RETIRADA` (**RF-28**, **RB-03**, **RB-04**, **RB-19**).
+- **Reglas de Negocio, Seguridad y Correcciones de Auditoría:**
+  - **Identidad y Privacidad del INE:** `POST /api/v1/rescuers/request` verifica que el usuario tenga `Profile.firstName` y `Profile.lastName` no vacíos en PostgreSQL (sin aceptar nombres del body como sustituto) y valida la ruta `rescuers-ine/<supabaseUid>/<uuid>.(pdf|jpg|png|webp)`. El campo `inePath` jamás se incluye en respuestas ordinarias; solo `ADMINISTRADOR` puede solicitar `GET /api/v1/admin/rescuers/:id/ine-url`, que emite una URL firmada temporal de 60 segundos con `Cache-Control: no-store`, `AbortSignal.timeout(5000)` y validación estricta de origen (`SUPABASE_URL`), ruta firmada (`/storage/v1/object/sign/rescuers-ine/...`), objeto exacto y token `token` no vacío.
+  - **Independencia y Enfriamiento de 30 Días:** La afiliación exige rol global `RESCATISTA` activo y refugio `APROBADO`, prohíbe la autoafiliación del `ownerId`, bloquea nuevos envíos durante 30 días tras un rechazo (`rejectedAt`, **RF-28**), permite retiro voluntario o rechazo/revocación incluso si el refugio pasa a `SUSPENDIDO` (**RB-19**, **RB-22**), y nunca revoca el rol global `RESCATISTA` al terminar una afiliación.
+  - **Concurrencia y Auditoría:** En `backend/src/prisma/prisma-concurrency.util.ts` se implementaron `runSerializableTransaction` (aislamiento `Serializable`, reintentos acotados ante `P2034` e inspección de metadatos `P2002` incluyendo `driverAdapterError.cause.constraint` y `modelName`) y bloqueos pesimistas `SELECT ... FOR UPDATE` (`lockShelterRow`, `lockUserRow`, `lockRescuerRequestRow`, `lockShelterAffiliationRow`), respetando el orden canónico `Shelter -> User -> RescuerRequest / ShelterAffiliation` tanto en `reviewAffiliation()` como en `withdrawMyAffiliation()`.
+- **Endpoints y Pruebas:**
+  - Rescatistas: `POST /api/v1/rescuers/request`, `GET /api/v1/rescuers/requests/mine`, `GET /api/v1/admin/rescuers/requests`, `GET /api/v1/admin/rescuers/:id/ine-url`, `PATCH /api/v1/admin/rescuers/:id/review`.
+  - Afiliaciones: `POST /api/v1/shelters/:id/affiliations`, `GET /api/v1/shelters/affiliations/mine`, `GET /api/v1/shelters/:id/affiliations`, `PATCH /api/v1/shelters/:id/affiliations/:affiliationId`, `DELETE /api/v1/shelters/:id/affiliations/me`.
+  - Verificado con `rescuers.service.spec.ts` y `rescuers-affiliations.e2e-spec.ts` (`13/13` pruebas E2E, casos `RS-01` a `RS-05` y `AF-01` a `AF-05`).
+
+### 3. `TAREA-S3-03` (`ACT-F04-05`, `ACT-F12-01`): Catálogo de Adopciones y Antecedentes Médicos (Commit `79bd5da`)
+- **Modelos y Privacidad Médica:** Modelos `AdoptionPet` (`@@map("adoption_pets")`), `MedicalRecord` (`@@map("medical_records")`, relación `1:1` vía `petId @unique`) y `AdoptionApplication` (`@@map("adoption_applications")`, modelado en Prisma dejando sus endpoints para Sprint 4). Se definieron dos proyecciones explícitas para `MedicalRecord`:
+  - **Pública (`PUBLIC_MEDICAL_RECORD_SELECT`):** Expone en el catálogo público únicamente indicadores de adopción responsable (`isSterilized`, `isVaccinated`, `isDewormed`, `hasSpecialConditions`, `specialConditionsSummary`, `healthSummary`, `updatedAt`).
+  - **Privada (`PRIVATE_MEDICAL_RECORD_SELECT`):** Añade `vaccinationDetails`, `dewormingDetails` e `internalNotes` exclusivamente en rutas autenticadas del Responsable Principal o `ADMINISTRADOR`.
+- **Validaciones, Transacciones y Correcciones de Auditoría:**
+  - Fotografías validadas mediante `validateAdoptionPhotoPaths` sobre el bucket público `adopciones-mascotas/<supabaseUid>/<uuid>.(jpg|png|webp)` (1 a 5 rutas, sin duplicados, sin URLs externas ni `..`).
+  - Personalidad y compatibilidad completas y obligatorias al publicar (**RF-07**, **RNF-05**): sociabilidad con personas y animales, nivel de energía, convivencia con niños/perros/gatos, nivel de entrenamiento, dificultad de manipulación y compatibilidad con departamento/patio.
+  - Bloqueo `lockShelterRow` en transacción `Serializable` al publicar (`POST /api/v1/adoptions`) y actualizar (`PATCH /api/v1/adoptions/:id`), exigiendo que el actor sea `shelter.ownerId` (**RB-02**, **RB-04**) y que el refugio esté `APROBADO` (**RF-04**, **RB-22**). Si un refugio es suspendido, sus mascotas dejan de aparecer en el catálogo público, pero el propietario y `ADMINISTRADOR` conservan lectura de `GET /api/v1/shelters/:id/adoptions` (**RB-22**, **RB-23**).
+  - **Correcciones de auditoría aplicadas:** En `AdoptionsService.update()` se implementó validación previa (`hasPetChanges || hasMedicalChanges`) que rechaza con `400 Bad Request` cualquier `PATCH` sin campos válidos antes de abrir transacción, y se sustituyó el `update` anidado de `medicalRecord` por `upsert` transaccional (conservando valores existentes al actualizar o aplicando valores por defecto seguros si la mascota carecía de fila previa en `medical_records`).
+- **Endpoints y Pruebas:** `POST /api/v1/adoptions`, `GET /api/v1/adoptions` (con filtros combinables y transformación explícita de booleanos `"true"`/`"false"`), `GET /api/v1/adoptions/:id`, `PATCH /api/v1/adoptions/:id` y `GET /api/v1/shelters/:id/adoptions`. Verificado con `adoptions.service.spec.ts` (`16/16` pruebas unitarias) y `adoptions.e2e-spec.ts` (`14/14` pruebas E2E, casos `AD-01` a `AD-09`).
+
+### 4. `TAREA-S3-04` (`ACT-F06-04`): `ShelterOwnerGuard`, `ShelterAffiliateGuard` y `@ShelterIdSource` (Commit `79bd5da`)
+- **Diseño y Responsabilidades:**
+  - `@ShelterIdSource(from: 'params' | 'body', field = 'shelterId')` y `resolveTargetShelterId`: resuelven con `Reflector.getAllAndOverride` (prioridad `handler` > `class`, default `params.shelterId`) y validan formato UUID canónico (`400 Bad Request` si está ausente, no es string o no es UUID válido).
+  - `ShelterOwnerGuard`: requiere `JwtAuthGuard` previo (`403` si `!req.user`), consulta `Shelter` en PostgreSQL (`404` si no existe, `503` ante fallo de infraestructura preservando `HttpException`), y verifica `shelter.ownerId === req.user.userId` (`403` si no es el Responsable Principal). No exige rol global `RESCATISTA` (**RB-02**) y no otorga bypass a `ADMINISTRADOR` (**RB-04**).
+  - `ShelterAffiliateGuard`: requiere `JwtAuthGuard` previo y rol global `RESCATISTA` activo (`403` si no), consulta en paralelo (`Promise.all`) en PostgreSQL `User`, `Shelter` y `ShelterAffiliation` (`status: 'APROBADA'`), y verifica usuario activo con rol `RESCATISTA` (`403`), existencia del refugio (`404`), afiliación `APROBADA` vigente (`403`) y refugio en estado `APROBADO` (`409 Conflict` si está `SUSPENDIDO` o no aprobado, **RB-22**).
+- **Integración y Correcciones de Auditoría (`BAJO-01` y `BAJO-02`):**
+  - Integrado `ShelterOwnerGuard` en los dos endpoints exclusivos del Responsable Principal que reciben `shelterId` directamente: `PATCH /api/v1/shelters/:id/affiliations/:affiliationId` (`@ShelterIdSource('params', 'id')`) y `POST /api/v1/adoptions` (`@ShelterIdSource('body', 'shelterId')`), conservando intactas todas las validaciones transaccionales y bloqueos `lockShelterRow` en los servicios y sin alterar rutas de lectura dual propietario/`ADMINISTRADOR`.
+  - **`BAJO-01` aplicado:** `ShelterAffiliateGuard` consulta directamente `this.prisma.user.findUnique({ where: { id: req.user.userId }, select: { id: true, role: true, isActive: true } })` dentro de su `Promise.all` y rechaza con `403 Forbidden` si el usuario no existe, está inactivo (`!dbUser.isActive`) o perdió el rol `RESCATISTA` en PostgreSQL.
+  - **`BAJO-02` aplicado:** Se añadieron pruebas unitarias en `shelter-guards.spec.ts` para ausencia de `req.user` (`403`), usuario inexistente/inactivo/degradado en BD (`403`), fallo de PostgreSQL (`503`) y preservación de `HttpException` en `ShelterAffiliateGuard` (`15/15` unitarias), y se amplió `SG-04` en `shelter-guards.e2e-spec.ts` para comprobar que las afiliaciones en estado `REVOCADA` y `RETIRADA` deniegan el acceso con `403` (`6/6` E2E, casos `SG-01` a `SG-06`).
+
+### 5. Resumen de Verificación al Cierre de `TAREA-S3-04` y Alcance de Persistencia
+
+| Nivel de Verificación | Resultado Obtenido | Alcance / Observaciones |
+| :--- | :---: | :--- |
+| **Pruebas Unitarias (`npm test`)** | **10/10 suites (120/120 pruebas)** | Incluye `prisma.service.spec.ts`, `shelters.service.spec.ts`, `rescuers.service.spec.ts`, `adoptions.service.spec.ts`, `shelter-guards.spec.ts` (15/15), `supabase-jwt.verifier.spec.ts`, `env.validation.spec.ts`, `reports.service.spec.ts`, `user-cross-validation.service.spec.ts` y `app.controller.spec.ts`. |
+| **E2E Sprint 3 (`test:e2e` S3-01 a S3-04)** | **4/4 suites (47/47 pruebas)** | `shelters.e2e-spec.ts` (`SH-01..10`, 14/14), `rescuers-affiliations.e2e-spec.ts` (`RS-01..05` y `AF-01..05`, 13/13), `adoptions.e2e-spec.ts` (`AD-01..09`, 14/14) y `shelter-guards.e2e-spec.ts` (`SG-01..06`, 6/6). |
+| **Regresión Auth E2E (`npm run test:auth`)** | **5/5 suites (59/59 pruebas)** | `supabase-jwt.e2e-spec.ts`, `register-sync.e2e-spec.ts`, `shelter-guards.e2e-spec.ts`, `jwt-rejection.e2e-spec.ts` y `roles-guard.e2e-spec.ts`. |
+| **Regresión Reportes INT-2 (`npm run test:reports`)** | **2/2 suites (24/24 pruebas)** | `test/reports/reports.e2e-spec.ts` y `test/reports.e2e-spec.ts`. |
+| **Compilación TypeScript (`tsc --noEmit`)** | **0 errores** | Verificación estricta de tipos sobre `backend/tsconfig.json`. |
+| **Build NestJS (`npm run build`)** | **Correcto (0 errores)** | Ejecución exitosa de `prisma generate` + `nest build`. |
+| **ESLint (`eslint`)** | **0 errores** | Sin errores de lint en los módulos y pruebas de Sprint 3. |
+| **Integración con PostgreSQL real (Supabase)** | **Pendiente (`ACT-F16-03`)** | Las suites unitarias y E2E anteriores se ejecutan de forma aislada con repositorio en memoria y JWKS efímero local; la aplicación de la migración DDL incremental de Sprint 3 y las pruebas de integración directa sobre PostgreSQL real en Supabase permanecen pendientes. |
+
+---
+
 ## 5. Registro de Decisiones Pendientes (ERS 2.2 — Sección 5.2)
 
 Las siguientes 10 decisiones continúan formalmente abiertas en la ERS 2.2. Por mandato de `AGENTS.md` (Reglas 2, 7 y 11), **no deben resolverse mediante suposiciones ni código definitivo** hasta contar con la autorización formal del equipo de desarrollo y los docentes:
@@ -766,9 +823,13 @@ Durante la auditoría exhaustiva del repositorio y la documentación se identifi
 | **1.3.0** | 17/11/2026 | Integrante 4 (Gobernanza y Auditoría) / Antigravity | Cierre formal de TAREA-S2-15 y TAREA-S2-16: Auditoría general de bitácora sincronizando tareas completadas de INT-1, INT-2, INT-3 e INT-4 a `[x]` (`ACT-F02-08`, `ACT-F02-09`, `ACT-F16-04`), escaneo de seguridad sin secretos expuestos (.env protegido), y redacción de guion de demo Sprint 2 (`docs/GUION_PRESENTACION.md`). |
 | **1.4.0** | 18/11/2026 | Antigravity (Asistente Técnico) | Completada ACT-F04-07: Generación, aplicación y validación de migración inicial 'init_users' en PostgreSQL (Supabase) con verificación estricta de restricciones y suite de QA. |
 | **1.5.0** | 19/11/2026 | Antigravity (Asistente Técnico) | Cierre integral del Sprint 2: sincronización de `ACT-F06-01`, `ACT-F06-02`, `ACT-F06-03` (`[x]`), actualización de `ACT-F07-01` (En proceso: `/auth/me` y `/auth/sync` verificados), corrección de `test/app.e2e-spec.ts` (`PORT=3000`), y verificación de 46/46 unit tests + 90/90 E2E tests + builds limpios en frontend y backend. |
+| **1.6.0** | 21/11/2026 | Integrante 1 (Backend Relacional) / Antigravity | Cierre formal de `TAREA-S3-01` a `TAREA-S3-04` (Sprint 3): implementación, auditoría técnica y verificación de refugios y verificación administrativa (`ACT-F04-03`, `ACT-F07-02`), solicitudes de rol `RESCATISTA` y afiliaciones a refugios (`ACT-F04-04`, `ACT-F07-03`, `ACT-F07-04`), catálogo de adopciones y antecedentes médicos (`ACT-F04-05`, `ACT-F12-01`) y guards locales `ShelterOwnerGuard`/`ShelterAffiliateGuard` con `@ShelterIdSource` y correcciones `BAJO-01`/`BAJO-02` (`ACT-F06-04`). Verificadas 10/10 suites unitarias (120/120 pruebas), 4/4 suites E2E Sprint 3 (47/47 pruebas), 5/5 suites Auth E2E (59/59 pruebas), 2/2 suites Reportes INT-2 (24/24 pruebas), `tsc --noEmit` (0 errores), `nest build` y `eslint` (0 errores); pendiente migración DDL e integración con PostgreSQL real (`ACT-F16-03`). |
 
 ### Próximos Pasos Recomendados (Cierre Sprint 2 e Inicio Sprint 3)
 1. **Merge Request #1 e Integración Final:** Completar la revisión y merge de `features/integrante4` hacia `develop` e incorporar la rama de gobernanza `feature/gobernanza-sprint2`.
 2. **Presentación de Demostración del Sprint 2 (18-19 Noviembre):** Ejecutar la demo en vivo de 5 a 10 minutos conforme a `docs/GUION_PRESENTACION.md`, demostrando publicación/búsqueda de reportes y las 36 pruebas pasando en verde.
 3. **Inicio del Sprint 3 (20 de Noviembre):** Arrancar con la integración de OpenStreetMap + Leaflet (gratuita sin API Key comercial), módulo de avistamientos independientes con ubicación aproximada protegida y registro de refugios/adopciones en PostgreSQL.
+4. **Continuación del Sprint 3 tras `TAREA-S3-04` (21-26 de Noviembre):**
+   - Aplicar y validar la migración DDL incremental en PostgreSQL real (Supabase) para las tablas relacionales de Sprint 3 (`shelters`, `shelter_verifications`, `rescuer_requests`, `rescuer_request_reviews`, `shelter_affiliations`, `shelter_affiliation_history`, `adoption_pets`, `medical_records`, `adoption_applications`) junto con las pruebas de persistencia física (`ACT-F16-03`).
+   - Integrar los módulos de MongoDB del Integrante 2 (`TAREA-S3-05` a `TAREA-S3-08`: avistamientos e intervenciones de rescate) y las vistas frontend/mapas Leaflet del Integrante 3 (`TAREA-S3-09` a `TAREA-S3-12`).
 
