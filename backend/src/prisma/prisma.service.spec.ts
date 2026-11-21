@@ -16,7 +16,11 @@ import { Injectable, Module } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { Test, TestingModule } from '@nestjs/testing';
 import { AppModule } from '../app.module';
-import { GlobalRole, Prisma } from '../generated/prisma/client';
+import {
+  GlobalRole,
+  Prisma,
+  ShelterStatus,
+} from '../generated/prisma/client';
 import { PrismaModule } from './prisma.module';
 import { PrismaService } from './prisma.service';
 
@@ -260,6 +264,70 @@ describe('PrismaService & PrismaModule (ACT-F04-01)', () => {
       expect(validUserWithProfileInput.role).toBeUndefined();
       expect(validUserWithProfileInput.profile?.create).toBeDefined();
       expect(validProfileOptionalFields.phone).toBeNull();
+      expect(netConnectSpy).not.toHaveBeenCalled();
+      expect(tlsConnectSpy).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('Pruebas de modelos y tipos generados (ACT-F04-03: Shelter, ShelterVerification, ShelterStatus)', () => {
+    it('11. debe definir estrictamente los 4 estados de verificación de refugio en ShelterStatus', () => {
+      const statuses = Object.values(ShelterStatus);
+      expect(statuses).toEqual([
+        'PENDIENTE',
+        'APROBADO',
+        'RECHAZADO',
+        'SUSPENDIDO',
+      ]);
+      expect(statuses).toHaveLength(4);
+    });
+
+    it('12. debe definir en Shelter y ShelterVerification los campos exactos del esquema con evidencePaths y auditoría inmutable', () => {
+      const shelterFields = Object.values(Prisma.ShelterScalarFieldEnum);
+      expect(shelterFields).toEqual([
+        'id',
+        'ownerId',
+        'name',
+        'description',
+        'address',
+        'city',
+        'state',
+        'contactEmail',
+        'contactPhone',
+        'websiteUrl',
+        'evidencePaths',
+        'status',
+        'verifiedAt',
+        'createdAt',
+        'updatedAt',
+      ]);
+
+      const verificationFields = Object.values(
+        Prisma.ShelterVerificationScalarFieldEnum,
+      );
+      expect(verificationFields).toEqual([
+        'id',
+        'shelterId',
+        'reviewerId',
+        'previousStatus',
+        'newStatus',
+        'reason',
+        'createdAt',
+      ]);
+    });
+
+    it('13. debe exponer los delegados shelter y shelterVerification en PrismaService sin abrir conexiones TCP', () => {
+      const validConfigService = {
+        get: jest.fn().mockReturnValue(SYNTHETIC_DATABASE_URL),
+      } as unknown as ConfigService;
+
+      const service = new PrismaService(validConfigService);
+      expect(service.shelter).toBeDefined();
+      expect(typeof service.shelter.create).toBe('function');
+      expect(typeof service.shelter.findMany).toBe('function');
+      expect(typeof service.shelter.findUnique).toBe('function');
+      expect(typeof service.shelter.update).toBe('function');
+      expect(service.shelterVerification).toBeDefined();
+      expect(typeof service.shelterVerification.create).toBe('function');
       expect(netConnectSpy).not.toHaveBeenCalled();
       expect(tlsConnectSpy).not.toHaveBeenCalled();
     });

@@ -7,6 +7,7 @@ import { DatabaseModule } from './database/mongoose.module';
 import { ReportsModule } from './reports/reports.module';
 import { PrismaModule } from './prisma/prisma.module';
 import { AuthModule } from './auth/auth.module';
+import { SheltersModule } from './shelters/shelters.module';
 
 @Module({
   imports: [
@@ -19,6 +20,7 @@ import { AuthModule } from './auth/auth.module';
     ReportsModule,
     PrismaModule,
     AuthModule,
+    SheltersModule,
   ],
   controllers: [AppController],
   providers: [AppService],

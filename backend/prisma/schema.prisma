@@ -34,6 +34,13 @@ enum GlobalRole {
   ADMINISTRADOR
 }
 
+enum ShelterStatus {
+  PENDIENTE
+  APROBADO
+  RECHAZADO
+  SUSPENDIDO
+}
+
 model User {
   id          String     @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   supabaseUid String     @unique @db.Uuid
@@ -43,7 +50,9 @@ model User {
   createdAt   DateTime   @default(now()) @db.Timestamptz(6)
   updatedAt   DateTime   @updatedAt @db.Timestamptz(6)
 
-  profile     Profile?
+  profile              Profile?
+  ownedShelters        Shelter[]             @relation("ShelterOwner")
+  shelterVerifications ShelterVerification[] @relation("ShelterReviewer")
 
   @@map("users")
 }
@@ -61,4 +70,46 @@ model Profile {
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@map("profiles")
+}
+
+model Shelter {
+  id            String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  ownerId       String        @db.Uuid
+  name          String        @db.VarChar(150)
+  description   String        @db.Text
+  address       String        @db.VarChar(300)
+  city          String        @default("Morelia") @db.VarChar(100)
+  state         String        @default("Michoacán") @db.VarChar(100)
+  contactEmail  String        @db.VarChar(255)
+  contactPhone  String        @db.VarChar(20)
+  websiteUrl    String?       @db.VarChar(500)
+  evidencePaths String[]      @default([])
+  status        ShelterStatus @default(PENDIENTE)
+  verifiedAt    DateTime?     @db.Timestamptz(6)
+  createdAt     DateTime      @default(now()) @db.Timestamptz(6)
+  updatedAt     DateTime      @updatedAt @db.Timestamptz(6)
+
+  owner         User                  @relation("ShelterOwner", fields: [ownerId], references: [id], onDelete: Restrict)
+  verifications ShelterVerification[]
+
+  @@index([ownerId])
+  @@index([status])
+  @@map("shelters")
+}
+
+model ShelterVerification {
+  id             String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  shelterId      String        @db.Uuid
+  reviewerId     String        @db.Uuid
+  previousStatus ShelterStatus
+  newStatus      ShelterStatus
+  reason         String?       @db.Text
+  createdAt      DateTime      @default(now()) @db.Timestamptz(6)
+
+  shelter  Shelter @relation(fields: [shelterId], references: [id], onDelete: Restrict)
+  reviewer User    @relation("ShelterReviewer", fields: [reviewerId], references: [id], onDelete: Restrict)
+
+  @@index([shelterId, createdAt])
+  @@index([reviewerId])
+  @@map("shelter_verifications")
 }
