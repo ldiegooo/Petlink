@@ -68,6 +68,63 @@ export interface TestDbShelterVerification {
   createdAt: Date;
 }
 
+export type TestRescuerRequestStatus =
+  'PENDIENTE' | 'APROBADA' | 'RECHAZADA' | 'SUSPENDIDA' | 'REVOCADA';
+
+export interface TestDbRescuerRequest {
+  id: string;
+  userId: string;
+  phone: string;
+  inePath: string;
+  motivation: string;
+  experience: string | null;
+  status: TestRescuerRequestStatus;
+  reviewedAt: Date | null;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+export interface TestDbRescuerRequestReview {
+  id: string;
+  requestId: string;
+  reviewerId: string;
+  previousStatus: TestRescuerRequestStatus;
+  newStatus: TestRescuerRequestStatus;
+  reason: string | null;
+  createdAt: Date;
+}
+
+export type TestAffiliationStatus =
+  'PENDIENTE' | 'APROBADA' | 'RECHAZADA' | 'REVOCADA' | 'RETIRADA';
+
+export type TestAffiliationActorRole =
+  'TITULAR_AFILIACION' | 'RESPONSABLE_REFUGIO';
+
+export interface TestDbShelterAffiliation {
+  id: string;
+  shelterId: string;
+  rescuerId: string;
+  message: string | null;
+  status: TestAffiliationStatus;
+  resolvedAt: Date | null;
+  rejectedAt: Date | null;
+  withdrawnAt: Date | null;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+export interface TestDbShelterAffiliationHistory {
+  id: string;
+  affiliationId: string;
+  actorId: string;
+  actorRole: TestAffiliationActorRole;
+  actorGlobalRole: TestRole;
+  previousStatus: TestAffiliationStatus;
+  newStatus: TestAffiliationStatus;
+  reason: string | null;
+  createdAt: Date;
+}
+
 export const TEST_USERS = {
   usuario: {
     id: '00000000-0000-4000-8000-000000000101',
@@ -111,6 +168,35 @@ export function createPrismaMock(
   const profiles: Array<Record<string, unknown>> = [];
   const shelters: TestDbShelter[] = [];
   const shelterVerifications: TestDbShelterVerification[] = [];
+  const rescuerRequests: TestDbRescuerRequest[] = [];
+  const rescuerRequestReviews: TestDbRescuerRequestReview[] = [];
+  const shelterAffiliations: TestDbShelterAffiliation[] = [];
+  const shelterAffiliationHistory: TestDbShelterAffiliationHistory[] = [];
+  const lockCalls: string[] = [];
+
+  const projectUser = (
+    user: TestDbUser,
+    select?: Record<string, unknown>,
+  ): Record<string, unknown> => {
+    const profile = profiles.find((p) => p.userId === user.id) ?? {
+      userId: user.id,
+      firstName: 'Nombre',
+      lastName: 'Apellido',
+      phone: '4431234567',
+      avatarUrl: null,
+    };
+    if (!select) return { ...user };
+    const projected: Record<string, unknown> = {};
+    for (const [key, enabled] of Object.entries(select)) {
+      if (!enabled) continue;
+      if (key === 'profile') {
+        projected.profile = profile ? { ...profile } : null;
+      } else if (key in user) {
+        projected[key] = (user as unknown as Record<string, unknown>)[key];
+      }
+    }
+    return projected;
+  };
 
   const projectShelter = (
     shelter: TestDbShelter,
@@ -135,11 +221,85 @@ export function createPrismaMock(
     return projected;
   };
 
+  const projectRescuerRequest = (
+    reqItem: TestDbRescuerRequest,
+    select?: Record<string, unknown>,
+  ): Record<string, unknown> => {
+    if (!select) return { ...reqItem };
+    const projected: Record<string, unknown> = {};
+    for (const [key, enabled] of Object.entries(select)) {
+      if (!enabled) continue;
+      if (key === 'user') {
+        const u = users.find((usr) => usr.id === reqItem.userId) ?? null;
+        const userSelect =
+          typeof enabled === 'object' && enabled !== null
+            ? ((enabled as { select?: Record<string, unknown> }).select ??
+              undefined)
+            : undefined;
+        projected.user = u ? projectUser(u, userSelect) : null;
+      } else if (key === 'reviews') {
+        projected.reviews = rescuerRequestReviews
+          .filter((r) => r.requestId === reqItem.id)
+          .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime())
+          .map((r) => ({ ...r }));
+      } else if (key in reqItem) {
+        projected[key] = (reqItem as unknown as Record<string, unknown>)[key];
+      }
+    }
+    return projected;
+  };
+
+  const projectAffiliation = (
+    aff: TestDbShelterAffiliation,
+    select?: Record<string, unknown>,
+  ): Record<string, unknown> => {
+    if (!select) return { ...aff };
+    const projected: Record<string, unknown> = {};
+    for (const [key, enabled] of Object.entries(select)) {
+      if (!enabled) continue;
+      if (key === 'shelter') {
+        const sh = shelters.find((s) => s.id === aff.shelterId) ?? null;
+        projected.shelter = sh ? { ...sh } : null;
+      } else if (key === 'rescuer') {
+        const u = users.find((usr) => usr.id === aff.rescuerId) ?? null;
+        const userSelect =
+          typeof enabled === 'object' && enabled !== null
+            ? ((enabled as { select?: Record<string, unknown> }).select ??
+              undefined)
+            : undefined;
+        projected.rescuer = u ? projectUser(u, userSelect) : null;
+      } else if (key === 'history') {
+        projected.history = shelterAffiliationHistory
+          .filter((h) => h.affiliationId === aff.id)
+          .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime())
+          .map((h) => ({ ...h }));
+      } else if (key in aff) {
+        projected[key] = (aff as unknown as Record<string, unknown>)[key];
+      }
+    }
+    return projected;
+  };
+
   const baseMock = {
     users,
     profiles,
     shelters,
     shelterVerifications,
+    rescuerRequests,
+    rescuerRequestReviews,
+    shelterAffiliations,
+    shelterAffiliationHistoryIdMap: shelterAffiliationHistory,
+    lockCalls,
+    $queryRaw: jest.fn(async (strings: TemplateStringsArray, id: string) => {
+      const sql = strings.join('?');
+      if (sql.includes('"shelters"')) lockCalls.push(`LOCK_SHELTER:${id}`);
+      if (sql.includes('"users"')) lockCalls.push(`LOCK_USER:${id}`);
+      if (sql.includes('"rescuer_requests"'))
+        lockCalls.push(`LOCK_REQUEST:${id}`);
+      if (sql.includes('"shelter_affiliations"'))
+        lockCalls.push(`LOCK_AFFILIATION:${id}`);
+      return [{ id }];
+    }),
     user: {
       create: jest.fn(
         async ({
@@ -176,14 +336,39 @@ export function createPrismaMock(
         },
       ),
       findUnique: jest.fn(
-        async ({ where }: { where: { supabaseUid?: string; id?: string } }) => {
+        async ({
+          where,
+          select,
+        }: {
+          where: { supabaseUid?: string; id?: string };
+          select?: Record<string, unknown>;
+        }) => {
           const found = users.find(
             (u) =>
               (where.supabaseUid !== undefined &&
                 u.supabaseUid === where.supabaseUid) ||
               (where.id !== undefined && u.id === where.id),
           );
-          return found ? { ...found } : null;
+          return found ? projectUser(found, select) : null;
+        },
+      ),
+      update: jest.fn(
+        async ({
+          where,
+          data,
+        }: {
+          where: { id: string };
+          data: Partial<TestDbUser>;
+        }) => {
+          const found = users.find((u) => u.id === where.id);
+          if (!found) {
+            throw Object.assign(new Error('Record not found'), {
+              code: 'P2025',
+            });
+          }
+          if (data.role !== undefined) found.role = data.role;
+          if (data.isActive !== undefined) found.isActive = data.isActive;
+          return { ...found };
         },
       ),
     },
@@ -323,6 +508,250 @@ export function createPrismaMock(
             createdAt: new Date(),
           };
           shelterVerifications.push(created);
+          return { ...created };
+        },
+      ),
+    },
+    rescuerRequest: {
+      create: jest.fn(
+        async ({
+          data,
+          select,
+        }: {
+          data: {
+            userId: string;
+            phone: string;
+            inePath: string;
+            motivation: string;
+            experience?: string | null;
+            status?: TestRescuerRequestStatus;
+          };
+          select?: Record<string, unknown>;
+        }) => {
+          const now = new Date();
+          const created: TestDbRescuerRequest = {
+            id: crypto.randomUUID(),
+            userId: data.userId,
+            phone: data.phone,
+            inePath: data.inePath,
+            motivation: data.motivation,
+            experience: data.experience ?? null,
+            status: data.status ?? 'PENDIENTE',
+            reviewedAt: null,
+            createdAt: now,
+            updatedAt: now,
+          };
+          rescuerRequests.push(created);
+          return projectRescuerRequest(created, select);
+        },
+      ),
+      findMany: jest.fn(
+        async ({
+          where,
+          select,
+        }: {
+          where?: { userId?: string; status?: TestRescuerRequestStatus };
+          select?: Record<string, unknown>;
+        } = {}) => {
+          return rescuerRequests
+            .filter(
+              (r) =>
+                (where?.userId === undefined || r.userId === where.userId) &&
+                (where?.status === undefined || r.status === where.status),
+            )
+            .map((r) => projectRescuerRequest(r, select));
+        },
+      ),
+      findUnique: jest.fn(
+        async ({
+          where,
+          select,
+        }: {
+          where: { id: string };
+          select?: Record<string, unknown>;
+        }) => {
+          const found = rescuerRequests.find((r) => r.id === where.id);
+          return found ? projectRescuerRequest(found, select) : null;
+        },
+      ),
+      updateMany: jest.fn(
+        async ({
+          where,
+          data,
+        }: {
+          where: { id?: string; status?: TestRescuerRequestStatus };
+          data: Partial<TestDbRescuerRequest>;
+        }) => {
+          let count = 0;
+          for (const r of rescuerRequests) {
+            if (
+              (where.id === undefined || r.id === where.id) &&
+              (where.status === undefined || r.status === where.status)
+            ) {
+              if (data.status !== undefined) r.status = data.status;
+              if (data.reviewedAt !== undefined) r.reviewedAt = data.reviewedAt;
+              r.updatedAt = new Date();
+              count += 1;
+            }
+          }
+          return { count };
+        },
+      ),
+    },
+    rescuerRequestReview: {
+      create: jest.fn(
+        async ({
+          data,
+        }: {
+          data: {
+            requestId: string;
+            reviewerId: string;
+            previousStatus: TestRescuerRequestStatus;
+            newStatus: TestRescuerRequestStatus;
+            reason?: string | null;
+          };
+        }) => {
+          const created: TestDbRescuerRequestReview = {
+            id: crypto.randomUUID(),
+            requestId: data.requestId,
+            reviewerId: data.reviewerId,
+            previousStatus: data.previousStatus,
+            newStatus: data.newStatus,
+            reason: data.reason ?? null,
+            createdAt: new Date(),
+          };
+          rescuerRequestReviews.push(created);
+          return { ...created };
+        },
+      ),
+    },
+    shelterAffiliation: {
+      create: jest.fn(
+        async ({
+          data,
+          select,
+        }: {
+          data: {
+            shelterId: string;
+            rescuerId: string;
+            message?: string | null;
+            status?: TestAffiliationStatus;
+          };
+          select?: Record<string, unknown>;
+        }) => {
+          const now = new Date();
+          const created: TestDbShelterAffiliation = {
+            id: crypto.randomUUID(),
+            shelterId: data.shelterId,
+            rescuerId: data.rescuerId,
+            message: data.message ?? null,
+            status: data.status ?? 'PENDIENTE',
+            resolvedAt: null,
+            rejectedAt: null,
+            withdrawnAt: null,
+            createdAt: now,
+            updatedAt: now,
+          };
+          shelterAffiliations.push(created);
+          return projectAffiliation(created, select);
+        },
+      ),
+      findMany: jest.fn(
+        async ({
+          where,
+          select,
+        }: {
+          where?: {
+            shelterId?: string;
+            rescuerId?: string;
+            status?: TestAffiliationStatus;
+          };
+          select?: Record<string, unknown>;
+        } = {}) => {
+          return shelterAffiliations
+            .filter(
+              (a) =>
+                (where?.shelterId === undefined ||
+                  a.shelterId === where.shelterId) &&
+                (where?.rescuerId === undefined ||
+                  a.rescuerId === where.rescuerId) &&
+                (where?.status === undefined || a.status === where.status),
+            )
+            .map((a) => projectAffiliation(a, select));
+        },
+      ),
+      findUnique: jest.fn(
+        async ({
+          where,
+          select,
+        }: {
+          where: { id: string };
+          select?: Record<string, unknown>;
+        }) => {
+          const found = shelterAffiliations.find((a) => a.id === where.id);
+          return found ? projectAffiliation(found, select) : null;
+        },
+      ),
+      updateMany: jest.fn(
+        async ({
+          where,
+          data,
+        }: {
+          where: {
+            id?: string;
+            shelterId?: string;
+            status?: TestAffiliationStatus;
+          };
+          data: Partial<TestDbShelterAffiliation>;
+        }) => {
+          let count = 0;
+          for (const a of shelterAffiliations) {
+            if (
+              (where.id === undefined || a.id === where.id) &&
+              (where.shelterId === undefined ||
+                a.shelterId === where.shelterId) &&
+              (where.status === undefined || a.status === where.status)
+            ) {
+              if (data.status !== undefined) a.status = data.status;
+              if (data.resolvedAt !== undefined) a.resolvedAt = data.resolvedAt;
+              if (data.rejectedAt !== undefined) a.rejectedAt = data.rejectedAt;
+              if (data.withdrawnAt !== undefined)
+                a.withdrawnAt = data.withdrawnAt;
+              a.updatedAt = new Date();
+              count += 1;
+            }
+          }
+          return { count };
+        },
+      ),
+    },
+    shelterAffiliationHistory: {
+      create: jest.fn(
+        async ({
+          data,
+        }: {
+          data: {
+            affiliationId: string;
+            actorId: string;
+            actorRole: TestAffiliationActorRole;
+            actorGlobalRole: TestRole;
+            previousStatus: TestAffiliationStatus;
+            newStatus: TestAffiliationStatus;
+            reason?: string | null;
+          };
+        }) => {
+          const created: TestDbShelterAffiliationHistory = {
+            id: crypto.randomUUID(),
+            affiliationId: data.affiliationId,
+            actorId: data.actorId,
+            actorRole: data.actorRole,
+            actorGlobalRole: data.actorGlobalRole,
+            previousStatus: data.previousStatus,
+            newStatus: data.newStatus,
+            reason: data.reason ?? null,
+            createdAt: new Date(),
+          };
+          shelterAffiliationHistory.push(created);
           return { ...created };
         },
       ),

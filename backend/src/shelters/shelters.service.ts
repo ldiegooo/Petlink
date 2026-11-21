@@ -7,6 +7,10 @@ import {
   ServiceUnavailableException,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import {
+  lockShelterRow,
+  runSerializableTransaction,
+} from '../prisma/prisma-concurrency.util';
 import type { ShelterStatus } from '../generated/prisma/enums';
 import type { AuthenticatedUser } from '../auth/jwt-auth.guard';
 import type { RegisterShelterDto } from './dto/register-shelter.dto';
@@ -238,8 +242,12 @@ export class SheltersService {
       );
     }
 
-    try {
-      return await this.prisma.$transaction(async (tx) => {
+    return runSerializableTransaction(
+      this.prisma,
+      async (tx) => {
+        // 1. Bloqueo exclusivo sobre la fila del refugio (orden canónico: Shelter primero)
+        await lockShelterRow(tx, shelterId);
+
         const current = await tx.shelter.findUnique({
           where: { id: shelterId },
           select: { id: true, status: true, verifiedAt: true },
@@ -299,19 +307,12 @@ export class SheltersService {
           shelter: updatedShelter,
           verification,
         };
-      });
-    } catch (err) {
-      if (
-        err instanceof NotFoundException ||
-        err instanceof ConflictException ||
-        err instanceof BadRequestException
-      ) {
-        throw err;
-      }
-      this.logger.error('Error al persistir la verificación del refugio');
-      throw new ServiceUnavailableException(
-        'No fue posible actualizar la verificación del refugio en este momento.',
-      );
-    }
+      },
+      {
+        logger: this.logger,
+        operationErrorMessage:
+          'No fue posible actualizar la verificación del refugio en este momento.',
+      },
+    );
   }
 }

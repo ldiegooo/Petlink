@@ -41,6 +41,27 @@ enum ShelterStatus {
   SUSPENDIDO
 }
 
+enum RescuerRequestStatus {
+  PENDIENTE
+  APROBADA
+  RECHAZADA
+  SUSPENDIDA
+  REVOCADA
+}
+
+enum AffiliationStatus {
+  PENDIENTE
+  APROBADA
+  RECHAZADA
+  REVOCADA
+  RETIRADA
+}
+
+enum AffiliationActorRole {
+  TITULAR_AFILIACION
+  RESPONSABLE_REFUGIO
+}
+
 model User {
   id          String     @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   supabaseUid String     @unique @db.Uuid
@@ -50,9 +71,13 @@ model User {
   createdAt   DateTime   @default(now()) @db.Timestamptz(6)
   updatedAt   DateTime   @updatedAt @db.Timestamptz(6)
 
-  profile              Profile?
-  ownedShelters        Shelter[]             @relation("ShelterOwner")
-  shelterVerifications ShelterVerification[] @relation("ShelterReviewer")
+  profile                  Profile?
+  ownedShelters            Shelter[]                   @relation("ShelterOwner")
+  shelterVerifications     ShelterVerification[]       @relation("ShelterReviewer")
+  rescuerRequests          RescuerRequest[]            @relation("UserRescuerRequests")
+  rescuerRequestReviews    RescuerRequestReview[]      @relation("AdminRescuerReviews")
+  shelterAffiliations      ShelterAffiliation[]        @relation("RescuerAffiliations")
+  affiliationHistoryEvents ShelterAffiliationHistory[] @relation("AffiliationHistoryActors")
 
   @@map("users")
 }
@@ -91,6 +116,7 @@ model Shelter {
 
   owner         User                  @relation("ShelterOwner", fields: [ownerId], references: [id], onDelete: Restrict)
   verifications ShelterVerification[]
+  affiliations  ShelterAffiliation[]
 
   @@index([ownerId])
   @@index([status])
@@ -112,4 +138,83 @@ model ShelterVerification {
   @@index([shelterId, createdAt])
   @@index([reviewerId])
   @@map("shelter_verifications")
+}
+
+model RescuerRequest {
+  id         String               @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId     String               @db.Uuid
+  phone      String               @db.VarChar(20)
+  inePath    String               @db.VarChar(500)
+  motivation String               @db.Text
+  experience String?              @db.Text
+  status     RescuerRequestStatus @default(PENDIENTE)
+  reviewedAt DateTime?            @db.Timestamptz(6)
+  createdAt  DateTime             @default(now()) @db.Timestamptz(6)
+  updatedAt  DateTime             @updatedAt @db.Timestamptz(6)
+
+  user    User                   @relation("UserRescuerRequests", fields: [userId], references: [id], onDelete: Restrict)
+  reviews RescuerRequestReview[]
+
+  @@index([userId, status])
+  @@index([status, createdAt])
+  @@map("rescuer_requests")
+}
+
+model RescuerRequestReview {
+  id             String               @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  requestId      String               @db.Uuid
+  reviewerId     String               @db.Uuid
+  previousStatus RescuerRequestStatus
+  newStatus      RescuerRequestStatus
+  reason         String?              @db.Text
+  createdAt      DateTime             @default(now()) @db.Timestamptz(6)
+
+  request  RescuerRequest @relation(fields: [requestId], references: [id], onDelete: Restrict)
+  reviewer User           @relation("AdminRescuerReviews", fields: [reviewerId], references: [id], onDelete: Restrict)
+
+  @@index([requestId, createdAt])
+  @@index([reviewerId])
+  @@map("rescuer_request_reviews")
+}
+
+model ShelterAffiliation {
+  id          String            @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  shelterId   String            @db.Uuid
+  rescuerId   String            @db.Uuid
+  message     String?           @db.Text
+  status      AffiliationStatus @default(PENDIENTE)
+  resolvedAt  DateTime?         @db.Timestamptz(6)
+  rejectedAt  DateTime?         @db.Timestamptz(6)
+  withdrawnAt DateTime?         @db.Timestamptz(6)
+  createdAt   DateTime          @default(now()) @db.Timestamptz(6)
+  updatedAt   DateTime          @updatedAt @db.Timestamptz(6)
+
+  shelter Shelter                     @relation(fields: [shelterId], references: [id], onDelete: Restrict)
+  rescuer User                        @relation("RescuerAffiliations", fields: [rescuerId], references: [id], onDelete: Restrict)
+  history ShelterAffiliationHistory[]
+
+  @@index([shelterId, rescuerId, status])
+  @@index([shelterId, rescuerId, rejectedAt])
+  @@index([rescuerId, status])
+  @@index([shelterId, status])
+  @@map("shelter_affiliations")
+}
+
+model ShelterAffiliationHistory {
+  id              String               @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  affiliationId   String               @db.Uuid
+  actorId         String               @db.Uuid
+  actorRole       AffiliationActorRole
+  actorGlobalRole GlobalRole
+  previousStatus  AffiliationStatus
+  newStatus       AffiliationStatus
+  reason          String?              @db.Text
+  createdAt       DateTime             @default(now()) @db.Timestamptz(6)
+
+  affiliation ShelterAffiliation @relation(fields: [affiliationId], references: [id], onDelete: Restrict)
+  actor       User               @relation("AffiliationHistoryActors", fields: [actorId], references: [id], onDelete: Restrict)
+
+  @@index([affiliationId, createdAt])
+  @@index([actorId])
+  @@map("shelter_affiliation_history")
 }

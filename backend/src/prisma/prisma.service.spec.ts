@@ -17,8 +17,11 @@ import { ConfigModule, ConfigService } from '@nestjs/config';
 import { Test, TestingModule } from '@nestjs/testing';
 import { AppModule } from '../app.module';
 import {
+  AffiliationActorRole,
+  AffiliationStatus,
   GlobalRole,
   Prisma,
+  RescuerRequestStatus,
   ShelterStatus,
 } from '../generated/prisma/client';
 import { PrismaModule } from './prisma.module';
@@ -328,6 +331,101 @@ describe('PrismaService & PrismaModule (ACT-F04-01)', () => {
       expect(typeof service.shelter.update).toBe('function');
       expect(service.shelterVerification).toBeDefined();
       expect(typeof service.shelterVerification.create).toBe('function');
+      expect(netConnectSpy).not.toHaveBeenCalled();
+      expect(tlsConnectSpy).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('Pruebas de modelos y tipos generados (ACT-F04-04: RescuerRequest, RescuerRequestReview, ShelterAffiliation, ShelterAffiliationHistory)', () => {
+    it('14. debe definir estrictamente los enums RescuerRequestStatus, AffiliationStatus y AffiliationActorRole', () => {
+      expect(Object.values(RescuerRequestStatus)).toEqual([
+        'PENDIENTE',
+        'APROBADA',
+        'RECHAZADA',
+        'SUSPENDIDA',
+        'REVOCADA',
+      ]);
+      expect(Object.values(AffiliationStatus)).toEqual([
+        'PENDIENTE',
+        'APROBADA',
+        'RECHAZADA',
+        'REVOCADA',
+        'RETIRADA',
+      ]);
+      expect(Object.values(AffiliationActorRole)).toEqual([
+        'TITULAR_AFILIACION',
+        'RESPONSABLE_REFUGIO',
+      ]);
+    });
+
+    it('15. debe definir los campos exactos en RescuerRequest, RescuerRequestReview, ShelterAffiliation y ShelterAffiliationHistory', () => {
+      expect(Object.values(Prisma.RescuerRequestScalarFieldEnum)).toEqual([
+        'id',
+        'userId',
+        'phone',
+        'inePath',
+        'motivation',
+        'experience',
+        'status',
+        'reviewedAt',
+        'createdAt',
+        'updatedAt',
+      ]);
+
+      expect(Object.values(Prisma.RescuerRequestReviewScalarFieldEnum)).toEqual(
+        [
+          'id',
+          'requestId',
+          'reviewerId',
+          'previousStatus',
+          'newStatus',
+          'reason',
+          'createdAt',
+        ],
+      );
+
+      expect(Object.values(Prisma.ShelterAffiliationScalarFieldEnum)).toEqual([
+        'id',
+        'shelterId',
+        'rescuerId',
+        'message',
+        'status',
+        'resolvedAt',
+        'rejectedAt',
+        'withdrawnAt',
+        'createdAt',
+        'updatedAt',
+      ]);
+
+      expect(
+        Object.values(Prisma.ShelterAffiliationHistoryScalarFieldEnum),
+      ).toEqual([
+        'id',
+        'affiliationId',
+        'actorId',
+        'actorRole',
+        'actorGlobalRole',
+        'previousStatus',
+        'newStatus',
+        'reason',
+        'createdAt',
+      ]);
+    });
+
+    it('16. debe exponer los delegados rescuerRequest, rescuerRequestReview, shelterAffiliation y shelterAffiliationHistory sin abrir conexiones TCP', () => {
+      const validConfigService = {
+        get: jest.fn().mockReturnValue(SYNTHETIC_DATABASE_URL),
+      } as unknown as ConfigService;
+
+      const service = new PrismaService(validConfigService);
+      expect(service.rescuerRequest).toBeDefined();
+      expect(typeof service.rescuerRequest.create).toBe('function');
+      expect(service.rescuerRequestReview).toBeDefined();
+      expect(typeof service.rescuerRequestReview.create).toBe('function');
+      expect(service.shelterAffiliation).toBeDefined();
+      expect(typeof service.shelterAffiliation.create).toBe('function');
+      expect(service.shelterAffiliationHistory).toBeDefined();
+      expect(typeof service.shelterAffiliationHistory.create).toBe('function');
       expect(netConnectSpy).not.toHaveBeenCalled();
       expect(tlsConnectSpy).not.toHaveBeenCalled();
     });
