@@ -62,6 +62,63 @@ enum AffiliationActorRole {
   RESPONSABLE_REFUGIO
 }
 
+enum PetSpecies {
+  PERRO
+  GATO
+  OTRO
+}
+
+enum PetSex {
+  MACHO
+  HEMBRA
+}
+
+enum PetSize {
+  PEQUENO
+  MEDIANO
+  GRANDE
+}
+
+enum PetAgeCategory {
+  CACHORRO
+  JOVEN
+  ADULTO
+  SENIOR
+}
+
+enum EnergyLevel {
+  BAJO
+  MEDIO
+  ALTO
+}
+
+enum HandlingLevel {
+  FACIL
+  MODERADO
+  REQUIERE_EXPERIENCIA
+}
+
+enum TrainingLevel {
+  NINGUNO
+  BASICO
+  AVANZADO
+}
+
+enum AdoptionPetStatus {
+  DISPONIBLE
+  EN_PROCESO
+  ADOPTADO
+  PAUSADO
+}
+
+enum AdoptionApplicationStatus {
+  PENDIENTE
+  EN_REVISION
+  APROBADA
+  RECHAZADA
+  CANCELADA
+}
+
 model User {
   id          String     @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   supabaseUid String     @unique @db.Uuid
@@ -78,6 +135,7 @@ model User {
   rescuerRequestReviews    RescuerRequestReview[]      @relation("AdminRescuerReviews")
   shelterAffiliations      ShelterAffiliation[]        @relation("RescuerAffiliations")
   affiliationHistoryEvents ShelterAffiliationHistory[] @relation("AffiliationHistoryActors")
+  adoptionApplications     AdoptionApplication[]       @relation("UserAdoptionApplications")
 
   @@map("users")
 }
@@ -117,6 +175,7 @@ model Shelter {
   owner         User                  @relation("ShelterOwner", fields: [ownerId], references: [id], onDelete: Restrict)
   verifications ShelterVerification[]
   affiliations  ShelterAffiliation[]
+  adoptionPets  AdoptionPet[]
 
   @@index([ownerId])
   @@index([status])
@@ -217,4 +276,81 @@ model ShelterAffiliationHistory {
   @@index([affiliationId, createdAt])
   @@index([actorId])
   @@map("shelter_affiliation_history")
+}
+
+model AdoptionPet {
+  id                String            @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  shelterId         String            @db.Uuid
+  name              String            @db.VarChar(100)
+  species           PetSpecies
+  breed             String            @default("Mestizo") @db.VarChar(100)
+  sex               PetSex
+  size              PetSize
+  ageCategory       PetAgeCategory
+  ageMonths         Int?
+  description       String            @db.Text
+  photoPaths        String[]          @default([])
+  energyLevel       EnergyLevel
+  handlingLevel     HandlingLevel
+  trainingLevel     TrainingLevel
+  goodWithPeople    Boolean
+  goodWithKids      Boolean
+  goodWithDogs      Boolean
+  goodWithCats      Boolean
+  apartmentFriendly Boolean
+  yardRequired      Boolean
+  status            AdoptionPetStatus @default(DISPONIBLE)
+  createdAt         DateTime          @default(now()) @db.Timestamptz(6)
+  updatedAt         DateTime          @updatedAt @db.Timestamptz(6)
+
+  shelter       Shelter               @relation(fields: [shelterId], references: [id], onDelete: Restrict)
+  medicalRecord MedicalRecord?
+  applications  AdoptionApplication[]
+
+  @@index([shelterId, status])
+  @@index([status, species, size, ageCategory, sex])
+  @@index([status, goodWithKids, goodWithDogs, goodWithCats, apartmentFriendly])
+  @@map("adoption_pets")
+}
+
+model MedicalRecord {
+  id                 String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  petId              String   @unique @db.Uuid
+  vaccinated         Boolean  @default(false)
+  vaccinationDetails String?  @db.Text
+  dewormed           Boolean  @default(false)
+  dewormingDetails   String?  @db.Text
+  sterilized         Boolean  @default(false)
+  healthConditions   String?  @db.Text
+  specialCare        String?  @db.Text
+  internalNotes      String?  @db.Text
+  createdAt          DateTime @default(now()) @db.Timestamptz(6)
+  updatedAt          DateTime @updatedAt @db.Timestamptz(6)
+
+  pet AdoptionPet @relation(fields: [petId], references: [id], onDelete: Restrict)
+
+  @@map("medical_records")
+}
+
+model AdoptionApplication {
+  id                  String                    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  petId               String                    @db.Uuid
+  applicantId         String                    @db.Uuid
+  housingType         String                    @db.VarChar(100)
+  hasYard             Boolean
+  householdConditions String                    @db.Text
+  petExperience       String                    @db.Text
+  commitmentStatement String                    @db.Text
+  status              AdoptionApplicationStatus @default(PENDIENTE)
+  reviewerNotes       String?                   @db.Text
+  reviewedAt          DateTime?                 @db.Timestamptz(6)
+  createdAt           DateTime                  @default(now()) @db.Timestamptz(6)
+  updatedAt           DateTime                  @updatedAt @db.Timestamptz(6)
+
+  pet       AdoptionPet @relation(fields: [petId], references: [id], onDelete: Restrict)
+  applicant User        @relation("UserAdoptionApplications", fields: [applicantId], references: [id], onDelete: Restrict)
+
+  @@index([petId, status])
+  @@index([applicantId, status])
+  @@map("adoption_applications")
 }

@@ -12,6 +12,8 @@ import {
 } from '@nestjs/common';
 import { AuthenticatedUser, JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { Roles, RolesGuard } from '../auth/roles.guard';
+import { ShelterOwnerGuard } from '../auth/shelter-owner.guard';
+import { ShelterIdSource } from '../auth/shelter-id-source.decorator';
 import { CurrentUser } from '../auth/current-user.decorator';
 import { CreateAffiliationDto } from './dto/create-affiliation.dto';
 import { ReviewAffiliationDto } from './dto/review-affiliation.dto';
@@ -79,6 +81,8 @@ export class ShelterAffiliationsController {
    * RF-28, RB-02, RB-04: El Responsable Principal del refugio aprueba, rechaza o revoca una afiliación.
    */
   @Patch(':id/affiliations/:affiliationId')
+  @UseGuards(JwtAuthGuard, ShelterOwnerGuard)
+  @ShelterIdSource('params', 'id')
   review(
     @Param('id') shelterId: string,
     @Param('affiliationId') affiliationId: string,

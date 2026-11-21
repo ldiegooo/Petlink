@@ -17,12 +17,21 @@ import { ConfigModule, ConfigService } from '@nestjs/config';
 import { Test, TestingModule } from '@nestjs/testing';
 import { AppModule } from '../app.module';
 import {
+  AdoptionApplicationStatus,
+  AdoptionPetStatus,
   AffiliationActorRole,
   AffiliationStatus,
+  EnergyLevel,
   GlobalRole,
+  HandlingLevel,
+  PetAgeCategory,
+  PetSex,
+  PetSize,
+  PetSpecies,
   Prisma,
   RescuerRequestStatus,
   ShelterStatus,
+  TrainingLevel,
 } from '../generated/prisma/client';
 import { PrismaModule } from './prisma.module';
 import { PrismaService } from './prisma.service';
@@ -426,6 +435,119 @@ describe('PrismaService & PrismaModule (ACT-F04-01)', () => {
       expect(typeof service.shelterAffiliation.create).toBe('function');
       expect(service.shelterAffiliationHistory).toBeDefined();
       expect(typeof service.shelterAffiliationHistory.create).toBe('function');
+      expect(netConnectSpy).not.toHaveBeenCalled();
+      expect(tlsConnectSpy).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('Pruebas de modelos y tipos generados (ACT-F04-05: AdoptionPet, MedicalRecord, AdoptionApplication)', () => {
+    it('17. debe definir estrictamente los enums de catálogo de adopción, conducta y solicitudes', () => {
+      expect(Object.values(PetSpecies)).toEqual(['PERRO', 'GATO', 'OTRO']);
+      expect(Object.values(PetSex)).toEqual(['MACHO', 'HEMBRA']);
+      expect(Object.values(PetSize)).toEqual(['PEQUENO', 'MEDIANO', 'GRANDE']);
+      expect(Object.values(PetAgeCategory)).toEqual([
+        'CACHORRO',
+        'JOVEN',
+        'ADULTO',
+        'SENIOR',
+      ]);
+      expect(Object.values(EnergyLevel)).toEqual(['BAJO', 'MEDIO', 'ALTO']);
+      expect(Object.values(HandlingLevel)).toEqual([
+        'FACIL',
+        'MODERADO',
+        'REQUIERE_EXPERIENCIA',
+      ]);
+      expect(Object.values(TrainingLevel)).toEqual([
+        'NINGUNO',
+        'BASICO',
+        'AVANZADO',
+      ]);
+      expect(Object.values(AdoptionPetStatus)).toEqual([
+        'DISPONIBLE',
+        'EN_PROCESO',
+        'ADOPTADO',
+        'PAUSADO',
+      ]);
+      expect(Object.values(AdoptionApplicationStatus)).toEqual([
+        'PENDIENTE',
+        'EN_REVISION',
+        'APROBADA',
+        'RECHAZADA',
+        'CANCELADA',
+      ]);
+    });
+
+    it('18. debe definir los campos exactos en AdoptionPet, MedicalRecord y AdoptionApplication', () => {
+      expect(Object.values(Prisma.AdoptionPetScalarFieldEnum)).toEqual([
+        'id',
+        'shelterId',
+        'name',
+        'species',
+        'breed',
+        'sex',
+        'size',
+        'ageCategory',
+        'ageMonths',
+        'description',
+        'photoPaths',
+        'energyLevel',
+        'handlingLevel',
+        'trainingLevel',
+        'goodWithPeople',
+        'goodWithKids',
+        'goodWithDogs',
+        'goodWithCats',
+        'apartmentFriendly',
+        'yardRequired',
+        'status',
+        'createdAt',
+        'updatedAt',
+      ]);
+
+      expect(Object.values(Prisma.MedicalRecordScalarFieldEnum)).toEqual([
+        'id',
+        'petId',
+        'vaccinated',
+        'vaccinationDetails',
+        'dewormed',
+        'dewormingDetails',
+        'sterilized',
+        'healthConditions',
+        'specialCare',
+        'internalNotes',
+        'createdAt',
+        'updatedAt',
+      ]);
+
+      expect(Object.values(Prisma.AdoptionApplicationScalarFieldEnum)).toEqual([
+        'id',
+        'petId',
+        'applicantId',
+        'housingType',
+        'hasYard',
+        'householdConditions',
+        'petExperience',
+        'commitmentStatement',
+        'status',
+        'reviewerNotes',
+        'reviewedAt',
+        'createdAt',
+        'updatedAt',
+      ]);
+    });
+
+    it('19. debe exponer los delegados adoptionPet, medicalRecord y adoptionApplication sin abrir conexiones TCP', () => {
+      const validConfigService = {
+        get: jest.fn().mockReturnValue(SYNTHETIC_DATABASE_URL),
+      } as unknown as ConfigService;
+
+      const service = new PrismaService(validConfigService);
+      expect(service.adoptionPet).toBeDefined();
+      expect(typeof service.adoptionPet.create).toBe('function');
+      expect(service.medicalRecord).toBeDefined();
+      expect(typeof service.medicalRecord.findUnique).toBe('function');
+      expect(service.adoptionApplication).toBeDefined();
+      expect(typeof service.adoptionApplication.create).toBe('function');
       expect(netConnectSpy).not.toHaveBeenCalled();
       expect(tlsConnectSpy).not.toHaveBeenCalled();
     });

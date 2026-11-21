@@ -9,6 +9,7 @@ import { PrismaModule } from './prisma/prisma.module';
 import { AuthModule } from './auth/auth.module';
 import { SheltersModule } from './shelters/shelters.module';
 import { RescuersModule } from './rescuers/rescuers.module';
+import { AdoptionsModule } from './adoptions/adoptions.module';
 
 @Module({
   imports: [
@@ -23,6 +24,7 @@ import { RescuersModule } from './rescuers/rescuers.module';
     AuthModule,
     SheltersModule,
     RescuersModule,
+    AdoptionsModule,
   ],
   controllers: [AppController],
   providers: [AppService],

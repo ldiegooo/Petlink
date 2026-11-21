@@ -16,6 +16,8 @@ import { Controller, Get, Module, Request, UseGuards } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { JwtAuthGuard, AuthenticatedUser } from '../../src/auth/jwt-auth.guard';
 import { Roles, RolesGuard } from '../../src/auth/roles.guard';
+import { ShelterOwnerGuard } from '../../src/auth/shelter-owner.guard';
+import { ShelterAffiliateGuard } from '../../src/auth/shelter-affiliate.guard';
 import {
   SUPABASE_JWT_KEY_RESOLVER,
   SupabaseJwtVerifier,
@@ -125,6 +127,50 @@ export interface TestDbShelterAffiliationHistory {
   createdAt: Date;
 }
 
+export type TestAdoptionPetStatus =
+  'DISPONIBLE' | 'EN_PROCESO' | 'ADOPTADO' | 'PAUSADO';
+
+export interface TestDbMedicalRecord {
+  id: string;
+  petId: string;
+  vaccinated: boolean;
+  vaccinationDetails: string | null;
+  dewormed: boolean;
+  dewormingDetails: string | null;
+  sterilized: boolean;
+  healthConditions: string | null;
+  specialCare: string | null;
+  internalNotes: string | null;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+export interface TestDbAdoptionPet {
+  id: string;
+  shelterId: string;
+  name: string;
+  species: 'PERRO' | 'GATO' | 'OTRO';
+  breed: string;
+  sex: 'MACHO' | 'HEMBRA';
+  size: 'PEQUENO' | 'MEDIANO' | 'GRANDE';
+  ageCategory: 'CACHORRO' | 'JOVEN' | 'ADULTO' | 'SENIOR';
+  ageMonths: number | null;
+  description: string;
+  photoPaths: string[];
+  energyLevel: 'BAJO' | 'MEDIO' | 'ALTO';
+  handlingLevel: 'FACIL' | 'MODERADO' | 'REQUIERE_EXPERIENCIA';
+  trainingLevel: 'NINGUNO' | 'BASICO' | 'AVANZADO';
+  goodWithPeople: boolean;
+  goodWithKids: boolean;
+  goodWithDogs: boolean;
+  goodWithCats: boolean;
+  apartmentFriendly: boolean;
+  yardRequired: boolean;
+  status: TestAdoptionPetStatus;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
 export const TEST_USERS = {
   usuario: {
     id: '00000000-0000-4000-8000-000000000101',
@@ -172,6 +218,8 @@ export function createPrismaMock(
   const rescuerRequestReviews: TestDbRescuerRequestReview[] = [];
   const shelterAffiliations: TestDbShelterAffiliation[] = [];
   const shelterAffiliationHistory: TestDbShelterAffiliationHistory[] = [];
+  const adoptionPets: TestDbAdoptionPet[] = [];
+  const medicalRecords: TestDbMedicalRecord[] = [];
   const lockCalls: string[] = [];
 
   const projectUser = (
@@ -280,6 +328,91 @@ export function createPrismaMock(
     return projected;
   };
 
+  const projectMedicalRecord = (
+    med: TestDbMedicalRecord,
+    select?: Record<string, unknown>,
+  ): Record<string, unknown> => {
+    if (!select) return { ...med };
+    const projected: Record<string, unknown> = {};
+    for (const [key, enabled] of Object.entries(select)) {
+      if (!enabled) continue;
+      if (key in med) {
+        projected[key] = (med as unknown as Record<string, unknown>)[key];
+      }
+    }
+    return projected;
+  };
+
+  const projectAdoptionPet = (
+    pet: TestDbAdoptionPet,
+    select?: Record<string, unknown>,
+  ): Record<string, unknown> => {
+    const shelter = shelters.find((s) => s.id === pet.shelterId) ?? null;
+    const med = medicalRecords.find((m) => m.petId === pet.id) ?? null;
+    if (!select) return { ...pet, shelter, medicalRecord: med };
+    const projected: Record<string, unknown> = {};
+    for (const [key, enabled] of Object.entries(select)) {
+      if (!enabled) continue;
+      if (key === 'shelter') {
+        const shSelect =
+          typeof enabled === 'object' && enabled !== null
+            ? ((enabled as { select?: Record<string, unknown> }).select ??
+              undefined)
+            : undefined;
+        projected.shelter = shelter ? projectShelter(shelter, shSelect) : null;
+      } else if (key === 'medicalRecord') {
+        const medSelect =
+          typeof enabled === 'object' && enabled !== null
+            ? ((enabled as { select?: Record<string, unknown> }).select ??
+              undefined)
+            : undefined;
+        projected.medicalRecord = med
+          ? projectMedicalRecord(med, medSelect)
+          : null;
+      } else if (key in pet) {
+        projected[key] = (pet as unknown as Record<string, unknown>)[key];
+      }
+    }
+    return projected;
+  };
+
+  const matchesAdoptionWhere = (
+    pet: TestDbAdoptionPet,
+    where?: Record<string, any>,
+  ): boolean => {
+    if (!where) return true;
+    const shelter = shelters.find((s) => s.id === pet.shelterId);
+    const med = medicalRecords.find((m) => m.petId === pet.id);
+
+    for (const [key, expected] of Object.entries(where)) {
+      if (expected === undefined) continue;
+      if (key === 'shelter') {
+        if (!shelter) return false;
+        if (
+          expected.status !== undefined &&
+          shelter.status !== expected.status
+        ) {
+          return false;
+        }
+      } else if (key === 'medicalRecord') {
+        if (!med) return false;
+        for (const [mKey, mVal] of Object.entries(expected)) {
+          if (
+            mVal !== undefined &&
+            (med as unknown as Record<string, unknown>)[mKey] !== mVal
+          ) {
+            return false;
+          }
+        }
+      } else if (
+        (pet as unknown as Record<string, unknown>)[key] !== expected
+      ) {
+        return false;
+      }
+    }
+    return true;
+  };
+
   const baseMock = {
     users,
     profiles,
@@ -289,6 +422,8 @@ export function createPrismaMock(
     rescuerRequestReviews,
     shelterAffiliations,
     shelterAffiliationHistoryIdMap: shelterAffiliationHistory,
+    adoptionPets,
+    medicalRecords,
     lockCalls,
     $queryRaw: jest.fn(async (strings: TemplateStringsArray, id: string) => {
       const sql = strings.join('?');
@@ -756,6 +891,164 @@ export function createPrismaMock(
         },
       ),
     },
+    adoptionPet: {
+      create: jest.fn(
+        async ({
+          data,
+          select,
+        }: {
+          data: Omit<TestDbAdoptionPet, 'id' | 'createdAt' | 'updatedAt'> & {
+            medicalRecord?: {
+              create: Omit<
+                TestDbMedicalRecord,
+                'id' | 'petId' | 'createdAt' | 'updatedAt'
+              >;
+            };
+          };
+          select?: Record<string, unknown>;
+        }) => {
+          const now = new Date();
+          const petId = crypto.randomUUID();
+          const createdPet: TestDbAdoptionPet = {
+            id: petId,
+            shelterId: data.shelterId,
+            name: data.name,
+            species: data.species,
+            breed: data.breed ?? 'Mestizo',
+            sex: data.sex,
+            size: data.size,
+            ageCategory: data.ageCategory,
+            ageMonths: data.ageMonths ?? null,
+            description: data.description,
+            photoPaths: [...(data.photoPaths ?? [])],
+            energyLevel: data.energyLevel,
+            handlingLevel: data.handlingLevel,
+            trainingLevel: data.trainingLevel,
+            goodWithPeople: data.goodWithPeople,
+            goodWithKids: data.goodWithKids,
+            goodWithDogs: data.goodWithDogs,
+            goodWithCats: data.goodWithCats,
+            apartmentFriendly: data.apartmentFriendly,
+            yardRequired: data.yardRequired,
+            status: data.status ?? 'DISPONIBLE',
+            createdAt: now,
+            updatedAt: now,
+          };
+          adoptionPets.push(createdPet);
+
+          if (data.medicalRecord?.create) {
+            const medData = data.medicalRecord.create;
+            medicalRecords.push({
+              id: crypto.randomUUID(),
+              petId,
+              vaccinated: medData.vaccinated,
+              vaccinationDetails: medData.vaccinationDetails ?? null,
+              dewormed: medData.dewormed,
+              dewormingDetails: medData.dewormingDetails ?? null,
+              sterilized: medData.sterilized,
+              healthConditions: medData.healthConditions ?? null,
+              specialCare: medData.specialCare ?? null,
+              internalNotes: medData.internalNotes ?? null,
+              createdAt: now,
+              updatedAt: now,
+            });
+          }
+
+          return projectAdoptionPet(createdPet, select);
+        },
+      ),
+      findMany: jest.fn(
+        async ({
+          where,
+          select,
+          skip = 0,
+          take,
+        }: {
+          where?: Record<string, any>;
+          select?: Record<string, unknown>;
+          skip?: number;
+          take?: number;
+        } = {}) => {
+          const filtered = adoptionPets.filter((p) =>
+            matchesAdoptionWhere(p, where),
+          );
+          const sliced =
+            take !== undefined ? filtered.slice(skip, skip + take) : filtered;
+          return sliced.map((p) => projectAdoptionPet(p, select));
+        },
+      ),
+      count: jest.fn(
+        async ({ where }: { where?: Record<string, any> } = {}) => {
+          return adoptionPets.filter((p) => matchesAdoptionWhere(p, where))
+            .length;
+        },
+      ),
+      findUnique: jest.fn(
+        async ({
+          where,
+          select,
+        }: {
+          where: { id: string };
+          select?: Record<string, unknown>;
+        }) => {
+          const found = adoptionPets.find((p) => p.id === where.id);
+          return found ? projectAdoptionPet(found, select) : null;
+        },
+      ),
+      update: jest.fn(
+        async ({
+          where,
+          data,
+          select,
+        }: {
+          where: { id: string };
+          data: Record<string, any>;
+          select?: Record<string, unknown>;
+        }) => {
+          const found = adoptionPets.find((p) => p.id === where.id);
+          if (!found) {
+            throw Object.assign(new Error('Record not found'), {
+              code: 'P2025',
+            });
+          }
+          for (const [k, v] of Object.entries(data)) {
+            if (k === 'medicalRecord') {
+              const med = medicalRecords.find((m) => m.petId === found.id);
+              if (v?.upsert) {
+                if (med) {
+                  Object.assign(med, v.upsert.update, {
+                    updatedAt: new Date(),
+                  });
+                } else {
+                  const now = new Date();
+                  const c = v.upsert.create;
+                  medicalRecords.push({
+                    id: crypto.randomUUID(),
+                    petId: found.id,
+                    vaccinated: c.vaccinated ?? false,
+                    vaccinationDetails: c.vaccinationDetails ?? null,
+                    dewormed: c.dewormed ?? false,
+                    dewormingDetails: c.dewormingDetails ?? null,
+                    sterilized: c.sterilized ?? false,
+                    healthConditions: c.healthConditions ?? null,
+                    specialCare: c.specialCare ?? null,
+                    internalNotes: c.internalNotes ?? null,
+                    createdAt: now,
+                    updatedAt: now,
+                  });
+                }
+              } else if (v?.update && med) {
+                Object.assign(med, v.update, { updatedAt: new Date() });
+              }
+            } else if (v !== undefined && k in found) {
+              (found as unknown as Record<string, unknown>)[k] = v;
+            }
+          }
+          found.updatedAt = new Date();
+          return projectAdoptionPet(found, select);
+        },
+      ),
+    },
   };
 
   return {
@@ -790,6 +1083,8 @@ export function authTestProviders(
     SupabaseJwtVerifier,
     JwtAuthGuard,
     RolesGuard,
+    ShelterOwnerGuard,
+    ShelterAffiliateGuard,
     { provide: SUPABASE_JWT_KEY_RESOLVER, useValue: testKeyResolver },
     { provide: PrismaService, useValue: prismaMock },
     { provide: ConfigService, useValue: configMock },
