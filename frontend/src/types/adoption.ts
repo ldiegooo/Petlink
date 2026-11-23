@@ -14,13 +14,15 @@ export type AdoptionPetStatus = 'DISPONIBLE' | 'EN_PROCESO' | 'ADOPTADO' | 'PAUS
 
 export interface MedicalRecordInfo {
   id?: string;
+  petId?: string;
   vaccinated: boolean;
-  vaccinationDetails?: string;
+  vaccinationDetails?: string | null;
   dewormed: boolean;
-  dewormingDetails?: string;
+  dewormingDetails?: string | null;
   sterilized: boolean;
-  healthConditions?: string;
-  specialCare?: string;
+  healthConditions?: string | null;
+  specialCare?: string | null;
+  updatedAt?: string;
 }
 
 export interface ShelterSummary {
@@ -28,9 +30,42 @@ export interface ShelterSummary {
   name: string;
   city: string;
   state: string;
-  contactEmail?: string;
-  contactPhone?: string;
-  websiteUrl?: string;
+  contactEmail?: string | null;
+  contactPhone?: string | null;
+  websiteUrl?: string | null;
+  verifiedAt?: string | null;
+}
+
+/**
+ * Forma exacta devuelta por GET /api/v1/adoptions y GET /api/v1/adoptions/:id
+ * (PUBLIC_ADOPTION_PET_SELECT en NestJS).
+ */
+export interface BackendAdoptionPet {
+  id: string;
+  shelterId: string;
+  name: string;
+  species: PetSpecies;
+  breed?: string | null;
+  sex: PetSex;
+  size: PetSize;
+  ageCategory: PetAgeCategory;
+  ageMonths?: number | null;
+  description: string;
+  photoPaths: string[];
+  energyLevel: EnergyLevel;
+  handlingLevel?: HandlingLevel | null;
+  trainingLevel?: TrainingLevel | null;
+  goodWithPeople: boolean;
+  goodWithKids: boolean;
+  goodWithDogs: boolean;
+  goodWithCats: boolean;
+  apartmentFriendly: boolean;
+  yardRequired: boolean;
+  status: AdoptionPetStatus;
+  createdAt?: string;
+  updatedAt?: string;
+  shelter?: ShelterSummary | null;
+  medicalRecord?: MedicalRecordInfo | null;
 }
 
 export interface AdoptionPet {
@@ -67,12 +102,20 @@ export interface AdoptionPet {
   sizeOrTag?: string;
 }
 
+export interface AdoptionsMeta {
+  total: number;
+  page: number;
+  limit: number;
+  totalPages: number;
+}
+
 export interface QueryAdoptionsParams {
   species?: PetSpecies | 'TODOS';
   sex?: PetSex | 'TODOS';
   size?: PetSize | 'TODOS';
   ageCategory?: PetAgeCategory | 'TODOS';
   energyLevel?: EnergyLevel | 'TODOS';
+  goodWithPeople?: boolean;
   goodWithKids?: boolean;
   goodWithDogs?: boolean;
   goodWithCats?: boolean;
@@ -81,5 +124,8 @@ export interface QueryAdoptionsParams {
   vaccinated?: boolean;
   dewormed?: boolean;
   sterilized?: boolean;
+  shelterId?: string;
   search?: string;
+  page?: number;
+  limit?: number;
 }

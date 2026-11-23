@@ -71,7 +71,7 @@ export const AdoptionsSection = ({
                     {pet.name}
                   </h3>
                   <span className="text-xs text-gray-500 font-medium">
-                    {pet.sex} · {pet.ageDisplay || pet.age}
+                    {pet.sex === 'MACHO' ? 'Macho' : 'Hembra'} · {pet.ageDisplay || pet.age}
                   </span>
                 </div>
 
@@ -92,7 +92,7 @@ export const AdoptionsSection = ({
                     </span>
                   )}
                   <span className="text-[10px] font-semibold bg-gray-50 text-gray-700 px-2 py-0.5 rounded flex items-center gap-1 border border-gray-200">
-                    <Zap className="w-3 h-3 text-amber-500" /> {pet.energyLevel.toLowerCase()}
+                    <Zap className="w-3 h-3 text-amber-500" /> Energía {pet.energyLevel.toLowerCase()}
                   </span>
                 </div>
               </div>

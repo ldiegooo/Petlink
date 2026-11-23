@@ -1,12 +1,14 @@
 import { useState } from 'react';
-import { PawPrint, Menu, X, Plus, LogOut, User as UserIcon, Shield } from 'lucide-react';
+import { PawPrint, Menu, X, Plus, LogOut, User as UserIcon, Shield, Home } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
+
+export type AppView = 'home' | 'adoptions' | 'shelter-dashboard';
 
 interface NavbarProps {
   onOpenReportModal: () => void;
   onOpenAuthModal: () => void;
-  currentView?: 'home' | 'adoptions';
-  onNavigate?: (view: 'home' | 'adoptions') => void;
+  currentView?: AppView;
+  onNavigate?: (view: AppView) => void;
 }
 
 export const Navbar = ({
@@ -21,7 +23,7 @@ export const Navbar = ({
   const navLinks = [
     { label: 'Buscar mascotas', href: '#reportes', view: 'home' as const },
     { label: 'Adopciones', href: '#adopciones', view: 'adoptions' as const },
-    { label: 'Refugios', href: '#refugios', view: 'home' as const },
+    { label: 'Refugios', href: '#refugios', view: 'shelter-dashboard' as const },
     { label: 'Cuidados', href: '#como-funciona', view: 'home' as const },
   ];
 
@@ -29,14 +31,14 @@ export const Navbar = ({
     await signOut();
   };
 
-  const handleLinkClick = (e: React.MouseEvent, link: { href: string; view: 'home' | 'adoptions' }) => {
+  const handleLinkClick = (e: React.MouseEvent, link: { href: string; view: AppView }) => {
     if (onNavigate) {
-      if (link.view === 'adoptions') {
+      if (link.view === 'adoptions' || link.view === 'shelter-dashboard') {
         e.preventDefault();
-        onNavigate('adoptions');
+        onNavigate(link.view);
         return;
       }
-      if (currentView === 'adoptions' && link.view === 'home') {
+      if (currentView !== 'home' && link.view === 'home') {
         onNavigate('home');
       }
     }
@@ -72,7 +74,7 @@ export const Navbar = ({
               href={link.href}
               onClick={(e) => handleLinkClick(e, link)}
               className={`text-sm font-medium transition-colors ${
-                currentView === link.view && link.view === 'adoptions'
+                currentView === link.view && (link.view === 'adoptions' || link.view === 'shelter-dashboard')
                   ? 'text-petlink-green-700 font-bold border-b-2 border-petlink-green-600 pb-0.5'
                   : 'text-gray-700 hover:text-petlink-green-700'
               }`}
@@ -84,6 +86,20 @@ export const Navbar = ({
 
         {/* Right Actions */}
         <div className="hidden md:flex items-center gap-4">
+          {/* Quick Shelter Dashboard button */}
+          <button
+            type="button"
+            onClick={() => onNavigate && onNavigate('shelter-dashboard')}
+            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold border transition-all ${
+              currentView === 'shelter-dashboard'
+                ? 'bg-petlink-green-50 border-petlink-green-300 text-petlink-green-800'
+                : 'bg-white border-gray-200 text-gray-700 hover:bg-gray-50'
+            }`}
+          >
+            <Home className="w-3.5 h-3.5 text-petlink-green-600" />
+            <span>Panel Refugio</span>
+          </button>
+
           {profile ? (
             <div className="flex items-center gap-3">
               <div className="flex items-center gap-2 bg-gray-50 border border-gray-200/80 px-3 py-1.5 rounded-full">
@@ -155,6 +171,17 @@ export const Navbar = ({
           </nav>
 
           <div className="pt-2 flex flex-col gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                setMobileMenuOpen(false);
+                onNavigate && onNavigate('shelter-dashboard');
+              }}
+              className="w-full text-center py-2 text-xs font-semibold bg-petlink-green-50 text-petlink-green-800 rounded-xl border border-petlink-green-200"
+            >
+              Ir al Panel de Refugio
+            </button>
+
             {profile ? (
               <div className="flex items-center justify-between bg-gray-50 p-3 rounded-xl">
                 <div className="flex items-center gap-2">

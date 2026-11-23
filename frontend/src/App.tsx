@@ -1,5 +1,5 @@
 import { useState, useMemo, useEffect, useCallback } from 'react';
-import { Navbar } from './components/layout/Navbar';
+import { Navbar, AppView } from './components/layout/Navbar';
 import { Footer } from './components/layout/Footer';
 import { Hero } from './components/home/Hero';
 import { ActionCards } from './components/home/ActionCards';
@@ -13,17 +13,35 @@ import { DetailModal } from './components/modals/DetailModal';
 import { AuthModal } from './components/modals/AuthModal';
 import { AdoptionDetailModal } from './components/modals/AdoptionDetailModal';
 import { AdoptionsCatalog } from './components/adoptions/AdoptionsCatalog';
+import { ShelterDashboard } from './components/shelters/ShelterDashboard';
 import { useAuth } from './context/AuthContext';
 
 import { INITIAL_ADOPTIONS } from './data/initialAdoptions';
 import { PetReport, FilterKind, ReportKind } from './types/report';
 import { AdoptionPet } from './types/adoption';
 import { fetchReports } from './services/reportsService';
+import { fetchAdoptionPets } from './services/adoptionsService';
+
+function getViewFromPathname(pathname: string): AppView {
+  const normalized = pathname.toLowerCase().replace(/\/+$/, '') || '/';
+  if (normalized === '/adopciones') return 'adoptions';
+  if (normalized === '/refugios') return 'shelter-dashboard';
+  return 'home';
+}
+
+function getPathnameFromView(view: AppView): string {
+  if (view === 'adoptions') return '/adopciones';
+  if (view === 'shelter-dashboard') return '/refugios';
+  return '/';
+}
 
 export default function App() {
-  const [currentView, setCurrentView] = useState<'home' | 'adoptions'>('home');
+  const [currentView, setCurrentView] = useState<AppView>(() =>
+    typeof window !== 'undefined' ? getViewFromPathname(window.location.pathname) : 'home'
+  );
   const [reports, setReports] = useState<PetReport[]>([]);
-  const [adoptions] = useState<AdoptionPet[]>(INITIAL_ADOPTIONS);
+  const [adoptions, setAdoptions] = useState<AdoptionPet[]>(INITIAL_ADOPTIONS);
+  const [sessionPublishedPets, setSessionPublishedPets] = useState<AdoptionPet[]>([]);
   const [selectedAdoptionPet, setSelectedAdoptionPet] = useState<AdoptionPet | null>(null);
 
   const [activeFilter, setActiveFilter] = useState<FilterKind>('Todos los reportes');
@@ -35,6 +53,26 @@ export default function App() {
   const [isAuthModalOpen, setIsAuthModalOpen] = useState<boolean>(false);
 
   const [toastMessage, setToastMessage] = useState<string | null>(null);
+
+  const navigateToView = useCallback((view: AppView) => {
+    setCurrentView(view);
+    if (typeof window !== 'undefined') {
+      const targetPath = getPathnameFromView(view);
+      if (window.location.pathname !== targetPath) {
+        window.history.pushState({ view }, '', targetPath);
+      }
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  }, []);
+
+  // Sincronización con los botones Atrás/Adelante del navegador (ruta /adopciones, /refugios, /)
+  useEffect(() => {
+    const handlePopState = () => {
+      setCurrentView(getViewFromPathname(window.location.pathname));
+    };
+    window.addEventListener('popstate', handlePopState);
+    return () => window.removeEventListener('popstate', handlePopState);
+  }, []);
 
   const loadReports = useCallback(async () => {
     try {
@@ -64,6 +102,21 @@ export default function App() {
   useEffect(() => {
     void loadReports();
   }, [loadReports]);
+
+  // Cargar vista previa de adopciones desde el backend (con fallback inteligente a catálogo local)
+  useEffect(() => {
+    let isMounted = true;
+    const loadAdoptionsPreview = async () => {
+      const result = await fetchAdoptionPets({ page: 1, limit: 6 }, sessionPublishedPets);
+      if (isMounted) {
+        setAdoptions(result.items);
+      }
+    };
+    void loadAdoptionsPreview();
+    return () => {
+      isMounted = false;
+    };
+  }, [sessionPublishedPets]);
 
   const showToast = (msg: string) => {
     setToastMessage(msg);
@@ -161,18 +214,27 @@ export default function App() {
         onOpenReportModal={() => setReportModalMode('lost')}
         onOpenAuthModal={() => setIsAuthModalOpen(true)}
         currentView={currentView}
-        onNavigate={(view) => setCurrentView(view)}
+        onNavigate={navigateToView}
       />
 
       {/* Main Content */}
       <main className="flex-1">
         {currentView === 'adoptions' ? (
           <AdoptionsCatalog
-            onBackToHome={() => setCurrentView('home')}
+            onBackToHome={() => navigateToView('home')}
+            extraPets={sessionPublishedPets}
             onApplyForAdoption={(pet) =>
               showToast(
                 `Prototipo Sprint 4: La solicitud socioeconómica y seguimiento privado para adoptar a "${pet.name}" se habilitará en la siguiente fase.`
               )
+            }
+          />
+        ) : currentView === 'shelter-dashboard' ? (
+          <ShelterDashboard
+            onBackToHome={() => navigateToView('home')}
+            onOpenAdoptionDetail={(pet) => setSelectedAdoptionPet(pet)}
+            onPetPublishedExternal={(pet) =>
+              setSessionPublishedPets((prev) => [pet, ...prev])
             }
           />
         ) : (
@@ -231,12 +293,8 @@ export default function App() {
             <AdoptionsSection
               adoptions={adoptions}
               onSelectPet={(pet: AdoptionPet) => setSelectedAdoptionPet(pet)}
-              onViewAllAdoptions={() => setCurrentView('adoptions')}
-              onViewShelters={() =>
-                showToast(
-                  'Directorio de refugios aprobados en Michoacán con verificación administrativa (RF-02, RF-03).'
-                )
-              }
+              onViewAllAdoptions={() => navigateToView('adoptions')}
+              onViewShelters={() => navigateToView('shelter-dashboard')}
             />
 
             {/* Alert Callout Banner */}
