@@ -24,7 +24,8 @@
     "test:e2e": "jest --config ./test/jest-e2e.json",
     "test:auth": "jest --config ./test/jest-e2e.json auth --verbose",
     "test:reports": "jest --config ./test/jest-e2e.json reports.e2e-spec --verbose",
-    "test:adoptions:restrictions": "jest --config ./test/jest-e2e.json adoption-restrictions.e2e-spec --verbose"
+    "test:adoptions:restrictions": "jest --config ./test/jest-e2e.json adoption-restrictions.e2e-spec --verbose",
+    "test:rescues": "jest --config ./test/jest-e2e.json rescue-modalities.e2e-spec --verbose"
   },
   "dependencies": {
     "@nestjs/common": "^10.0.0",
