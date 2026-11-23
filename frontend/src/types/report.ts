@@ -1,6 +1,6 @@
 export type ReportKind = 'lost' | 'found' | 'sighting';
 
-export type ReportBadge = 'SE BUSCA' | 'ENCONTRADO';
+export type ReportBadge = 'SE BUSCA' | 'ENCONTRADO' | 'AVISTAMIENTO';
 
 export interface PetReport {
   id: string;

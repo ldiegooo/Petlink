@@ -260,6 +260,26 @@ export default function App() {
           showToast(`Prototipo: El canal de contacto seguro para el reporte de "${r.name}" se habilitará en la fase de backend.`);
           setSelectedReport(null);
         }}
+        onSightingCreated={(sighting) => {
+          showToast(`¡Avistamiento registrado para ${selectedReport?.name || 'la mascota'}!`);
+          const sightingReport: PetReport = {
+            id: sighting.id,
+            name: `Avistamiento de ${selectedReport?.name || 'Mascota'}`,
+            kind: 'sighting',
+            badge: 'AVISTAMIENTO',
+            species: selectedReport?.species || 'Otro',
+            traits: ['Avistamiento comunitario', sighting.ubicacion.referencia || 'Zona aproximada'],
+            location: sighting.ubicacion.referencia || selectedReport?.location || 'Morelia, Michoacán',
+            timeAgo: 'Hace unos momentos',
+            imageUrl: sighting.evidencia[0] || selectedReport?.imageUrl || '',
+            description: sighting.observacion,
+            coordinates: {
+              lat: sighting.ubicacion.coordinates[1],
+              lng: sighting.ubicacion.coordinates[0],
+            },
+          };
+          setReports((prev) => [sightingReport, ...prev]);
+        }}
       />
 
       <AuthModal

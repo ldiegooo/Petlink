@@ -218,7 +218,11 @@ export const InteractivePetMap = ({
                       />
                       <span
                         className={`absolute top-1.5 left-1.5 px-2 py-0.5 rounded-full text-[10px] font-bold text-white shadow-sm ${
-                          isLost ? 'bg-amber-600' : 'bg-petlink-green-600'
+                          report.kind === 'sighting'
+                            ? 'bg-blue-600'
+                            : isLost
+                            ? 'bg-amber-600'
+                            : 'bg-petlink-green-600'
                         }`}
                       >
                         {report.badge}
