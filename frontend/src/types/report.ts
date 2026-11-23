@@ -14,6 +14,10 @@ export interface PetReport {
   imageUrl: string;
   description: string;
   contactHint?: string;
+  coordinates?: {
+    lat: number;
+    lng: number;
+  };
 }
 
 export type FilterKind = 'Todos los reportes' | 'Perdidos' | 'Encontrados';

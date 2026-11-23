@@ -1,11 +1,16 @@
 import { useState } from 'react';
-import { Heart, PawPrint, Check } from 'lucide-react';
+import { Heart, Check, AlertTriangle, MapPin } from 'lucide-react';
+import { PetReport } from '../../types/report';
+import { INITIAL_REPORTS } from '../../data/initialReports';
+import { InteractivePetMap } from '../map/InteractivePetMap';
 
 interface HeroProps {
   onSelectMapCategory?: (category: string) => void;
+  reports?: PetReport[];
+  onSelectReport?: (report: PetReport) => void;
 }
 
-export const Hero = ({ onSelectMapCategory }: HeroProps) => {
+export const Hero = ({ onSelectMapCategory, reports, onSelectReport }: HeroProps) => {
   const [activeMapFilter, setActiveMapFilter] = useState<'Todos' | 'Perros' | 'Gatos' | 'Otros'>('Todos');
 
   const mapFilters: ('Todos' | 'Perros' | 'Gatos' | 'Otros')[] = ['Todos', 'Perros', 'Gatos', 'Otros'];
@@ -17,19 +22,7 @@ export const Hero = ({ onSelectMapCategory }: HeroProps) => {
     }
   };
 
-  // Mock pins for the map preview
-  const pins = [
-    { id: 1, top: '22%', left: '28%', type: 'paw' },
-    { id: 2, top: '18%', left: '72%', type: 'paw' },
-    { id: 3, top: '35%', left: '46%', type: 'paw' },
-    { id: 4, top: '48%', left: '32%', type: 'paw' },
-    { id: 5, top: '42%', left: '80%', type: 'paw' },
-    { id: 6, top: '65%', left: '22%', type: 'paw' },
-    { id: 7, top: '58%', left: '62%', type: 'paw' },
-    { id: 8, top: '75%', left: '72%', type: 'check' },
-    { id: 9, top: '30%', left: '86%', type: 'paw' },
-    { id: 10, top: '62%', left: '88%', type: 'paw' },
-  ];
+  const displayedReports = (reports && reports.length > 0) ? reports : INITIAL_REPORTS;
 
   return (
     <section id="inicio" className="pt-8 pb-10 sm:pt-12 sm:pb-12 bg-white">
@@ -68,75 +61,30 @@ export const Hero = ({ onSelectMapCategory }: HeroProps) => {
             </div>
           </div>
 
-          {/* Right Column: Stylized Map Card */}
+          {/* Right Column: Leaflet & OpenStreetMap Interactive Map Card */}
           <div className="lg:col-span-6">
             <div className="bg-white rounded-3xl border border-gray-200/90 shadow-sm overflow-hidden transition-all hover:shadow-md">
               {/* Map Header */}
-              <div className="p-5 pb-3">
-                <h3 className="text-base font-bold text-gray-900">
-                  Mapa de reportes de mascotas
-                </h3>
-                <p className="text-xs text-gray-500 font-medium">
-                  300 reportes activos en tu zona
-                </p>
-              </div>
+              <div className="p-5 pb-3 flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h3 className="text-base font-bold text-gray-900">
+                    Mapa de reportes de mascotas
+                  </h3>
+                  <p className="text-xs text-gray-500 font-medium">
+                    {displayedReports.length} reportes activos en tu zona (OpenStreetMap)
+                  </p>
+                </div>
 
-              {/* Map Canvas Illustration */}
-              <div className="relative h-64 sm:h-72 w-full bg-[#EBF1EB] overflow-hidden select-none">
-                {/* SVG Stylized Road Network Background */}
-                <svg
-                  className="absolute inset-0 w-full h-full opacity-60"
-                  viewBox="0 0 500 300"
-                  fill="none"
-                  preserveAspectRatio="xMidYMid slice"
-                >
-                  {/* Subtle blocks */}
-                  <rect x="20" y="20" width="100" height="70" rx="8" fill="#DDEADE" />
-                  <rect x="140" y="20" width="120" height="120" rx="10" fill="#E2EEE3" />
-                  <rect x="280" y="30" width="90" height="60" rx="6" fill="#DDEADE" />
-                  <rect x="390" y="20" width="90" height="100" rx="8" fill="#E4EFE5" />
-                  <rect x="30" y="110" width="90" height="140" rx="10" fill="#E2EEE3" />
-                  <rect x="140" y="160" width="110" height="110" rx="12" fill="#D9E7DA" />
-                  <rect x="270" y="110" width="100" height="130" rx="10" fill="#E2EEE3" />
-                  <rect x="390" y="140" width="90" height="120" rx="8" fill="#DDEADE" />
-
-                  {/* Curving roads */}
-                  <path d="M 0 90 Q 250 80 500 130" stroke="#FFFFFF" strokeWidth="8" />
-                  <path d="M 130 0 Q 140 180 120 300" stroke="#FFFFFF" strokeWidth="7" />
-                  <path d="M 260 0 Q 270 200 280 300" stroke="#FFFFFF" strokeWidth="7" />
-                  <path d="M 380 0 Q 370 180 390 300" stroke="#FFFFFF" strokeWidth="6" />
-                  <path d="M 0 210 Q 300 240 500 190" stroke="#FFFFFF" strokeWidth="7" />
-                </svg>
-
-                {/* Pins */}
-                {pins.map((pin) => (
-                  <div
-                    key={pin.id}
-                    style={{ top: pin.top, left: pin.left }}
-                    className="absolute -translate-x-1/2 -translate-y-1/2 cursor-pointer transition-transform hover:scale-125"
-                  >
-                    {pin.type === 'check' ? (
-                      <div className="w-6 h-6 rounded-full bg-petlink-green-600 text-white flex items-center justify-center shadow-md border-2 border-white">
-                        <Check className="w-3.5 h-3.5 stroke-[3]" />
-                      </div>
-                    ) : (
-                      <div className="w-6 h-6 rounded-full bg-white text-petlink-green-600 flex items-center justify-center shadow-md border border-gray-100">
-                        <PawPrint className="w-3.5 h-3.5 fill-petlink-green-600" />
-                      </div>
-                    )}
-                  </div>
-                ))}
-
-                {/* Filter Chips inside map at bottom left */}
-                <div className="absolute bottom-3 left-3 flex items-center gap-1.5 z-10">
+                {/* Filter Chips inside card header */}
+                <div className="flex items-center gap-1.5 flex-wrap">
                   {mapFilters.map((filter) => (
                     <button
                       key={filter}
                       onClick={() => handleFilterClick(filter)}
-                      className={`text-xs px-3 py-1 rounded-full font-medium transition-colors shadow-sm ${
+                      className={`text-xs px-2.5 py-1 rounded-full font-medium transition-colors shadow-sm ${
                         activeMapFilter === filter
                           ? 'bg-petlink-green-600 text-white'
-                          : 'bg-white/95 text-gray-700 hover:bg-white border border-gray-200'
+                          : 'bg-gray-100 text-gray-700 hover:bg-gray-200 border border-gray-200'
                       }`}
                     >
                       {filter}
@@ -145,19 +93,39 @@ export const Hero = ({ onSelectMapCategory }: HeroProps) => {
                 </div>
               </div>
 
-              {/* Map Footer Legend */}
-              <div className="bg-[#1E3F2A] px-5 py-2.5 flex items-center gap-6 text-xs text-white/90">
+              {/* Map Canvas: OpenStreetMap + Leaflet + Geolocation API */}
+              <div className="relative w-full overflow-hidden">
+                <InteractivePetMap
+                  reports={displayedReports}
+                  selectedCategory={activeMapFilter}
+                  onSelectReport={onSelectReport}
+                  className="h-72 sm:h-80 w-full"
+                />
+              </div>
+
+              {/* Map Footer Legend (RNF-11, RB-11) */}
+              <div className="bg-[#1E3F2A] px-4 py-2.5 flex flex-wrap items-center justify-between gap-y-2 gap-x-4 text-[11px] text-white/90">
                 <div className="flex items-center gap-1.5">
-                  <div className="w-4 h-4 rounded-full bg-white/20 flex items-center justify-center">
-                    <PawPrint className="w-2.5 h-2.5 text-white" />
+                  <div className="w-3.5 h-3.5 rounded-full bg-amber-500 flex items-center justify-center">
+                    <AlertTriangle className="w-2 h-2 text-white" />
                   </div>
-                  <span>Huella de reporte</span>
+                  <span>Perdido</span>
                 </div>
                 <div className="flex items-center gap-1.5">
-                  <div className="w-4 h-4 rounded-full bg-emerald-400 text-emerald-950 flex items-center justify-center">
-                    <Check className="w-2.5 h-2.5 stroke-[3]" />
+                  <div className="w-3.5 h-3.5 rounded-full bg-emerald-500 flex items-center justify-center">
+                    <Check className="w-2 h-2 text-white stroke-[3]" />
                   </div>
-                  <span>Reporte resuelto</span>
+                  <span>Encontrado</span>
+                </div>
+                <div className="flex items-center gap-1.5">
+                  <div className="w-3.5 h-3.5 rounded-full bg-blue-500 flex items-center justify-center">
+                    <MapPin className="w-2 h-2 text-white" />
+                  </div>
+                  <span>Mi ubicación</span>
+                </div>
+                <div className="flex items-center gap-1.5 text-white/70">
+                  <span className="w-3 h-3 rounded-full border border-dashed border-emerald-300 inline-block"></span>
+                  <span>Zona aprox. (Privacidad RNF-11)</span>
                 </div>
               </div>
             </div>

@@ -144,6 +144,7 @@ export default function App() {
           ? 'https://images.unsplash.com/photo-1514888286974-6c03e2ca1dba?auto=format&fit=crop&w=800&q=80'
           : 'https://images.unsplash.com/photo-1552053831-71594a27632d?auto=format&fit=crop&w=800&q=80',
       description: newReport.description,
+      coordinates: { lat: 19.70595, lng: -101.19498 },
     };
 
     setReports((prev) => [reportItem, ...prev]);
@@ -159,8 +160,10 @@ export default function App() {
 
       {/* Main Content */}
       <main className="flex-1">
-        {/* Hero Section with stylized map */}
+        {/* Hero Section with OpenStreetMap + Leaflet map */}
         <Hero
+          reports={reports}
+          onSelectReport={(r) => setSelectedReport(r)}
           onSelectMapCategory={(cat) => {
             if (cat === 'Todos') {
               setSearchSpecies('Todas las mascotas');
