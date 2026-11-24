@@ -4,7 +4,7 @@
 **Institución:** Tecnológico Nacional de México — Campus Morelia (Ingeniería en Sistemas Computacionales)  
 **Equipo de Desarrollo:** Juan Diego Guzmán Guzmán y Equipo de Desarrollo PETLINK  
 **Línea Base Funcional:** Especificación de Requisitos de Software (IEEE 29148) — Revisión Consolidada 2.2 (Noviembre de 2026)  
-**Versión de la Bitácora:** 1.7.0
+**Versión de la Bitácora:** 1.7.1
 **Fecha de Creación y Auditoría Inicial:** 11 de noviembre de 2026  
 **Última Auditoría de Gobernanza:** 22 de noviembre de 2026
 **Rama de Trabajo:** `develop`  
@@ -25,7 +25,7 @@ PETLINK es una plataforma web orientada en un **70% a la localización comunitar
 
 | Estado | Cantidad de Actividades | Porcentaje | Descripción |
 | :--- | :---: | :---: | :--- |
-| **Completadas y Verificadas `[x]`** | **42** | **45.7%** | Gobernanza, ERS 2.2, diseño visual, validación MongoDB Atlas, UI Sprint 1, NestJS (`ACT-F03-01`, `ACT-F03-02`), Prisma 7 y migración `init_users` (`ACT-F04-01`, `ACT-F04-02`, `ACT-F04-07`), modelos relacionales y módulos Sprint 3 INT-1 de refugios, rescatistas/afiliaciones y catálogo de adopciones (`ACT-F04-03`, `ACT-F04-04`, `ACT-F04-05`, `ACT-F07-02`, `ACT-F07-03`, `ACT-F07-04`, `ACT-F12-01`), Mongoose (`ACT-F05-02`, `ACT-F05-03`, `ACT-F05-08`), Supabase Auth JWT/JWKS, RBAC y guards locales (`ACT-F06-01`, `ACT-F06-02`, `ACT-F06-03`, `ACT-F06-04`), endpoints de reportes (`ACT-F08-01`, `ACT-F08-02`), frontend conectado a API y Supabase (`ACT-F02-08`, `ACT-F02-09`), suites de pruebas QA Sprint 2 (`ACT-F16-01`, `ACT-F16-02`, `ACT-F16-04`) y restricciones de adopción Sprint 3 INT-4 (`ACT-F16-03`). |
+| **Completadas y Verificadas `[x]`** | **42** | **45.7%** | Gobernanza, ERS 2.2, diseño visual, validación MongoDB Atlas, UI Sprint 1, NestJS (`ACT-F03-01`, `ACT-F03-02`), Prisma 7 y migración `init_users` (`ACT-F04-01`, `ACT-F04-02`, `ACT-F04-07`), modelos relacionales y módulos Sprint 3 INT-1 de refugios, rescatistas/afiliaciones y catálogo de adopciones (`ACT-F04-03`, `ACT-F04-04`, `ACT-F04-05`, `ACT-F07-02`, `ACT-F07-03`, `ACT-F07-04`, `ACT-F12-01`), Mongoose (`ACT-F05-02`, `ACT-F05-03`, `ACT-F05-08`), Supabase Auth JWT/JWKS, RBAC y guards locales (`ACT-F06-01`, `ACT-F06-02`, `ACT-F06-03`, `ACT-F06-04`), endpoints de reportes (`ACT-F08-01`, `ACT-F08-02`), frontend conectado a API y Supabase (`ACT-F02-08`, `ACT-F02-09`), suites de pruebas QA Sprint 2 (`ACT-F16-01`, `ACT-F16-02`, `ACT-F16-04`), y suites de restricciones de adopción y modalidades de rescate Sprint 3 INT-4 (`ACT-F16-03`, `ACT-F16-04`). |
 | **En Proceso `[ ]`** | **1** | **1.1%** | `ACT-F07-01`: `GET /api/v1/auth/me` y `POST /api/v1/auth/sync` implementados y probados; pendiente `PUT /users/me` para edición de perfil. |
 | **Pendientes `[ ]`** | **39** | **42.4%** | Migración física en PostgreSQL de modelos Sprint 3, donaciones (`ACT-F04-06`), módulos MongoDB de avistamientos/intervenciones/denuncias, Leaflet/OpenStreetMap, Mercado Pago, solicitudes de adopción y vistas completas. |
 | **Bloqueadas por Decisión Abierta `[ ]`** | **10** | **10.9%** | Actividades supeditadas formalmente a las 10 decisiones pendientes de la Sección 5.2 del ERS 2.2. |
@@ -611,7 +611,7 @@ Fase 17: Integración Continua (CI/CD), Despliegue y Validación Final
   - **Criterio de Verificación:** Suite `adoption-restrictions.e2e-spec.ts` ejecutada con Supertest verificando el rechazo determinista (HTTP 409 Conflict) de publicaciones de adopción en refugios en estado `PENDIENTE`, `RECHAZADO` y `SUSPENDIDO` (RF-04, RB-22); rechazo HTTP 404 ante `shelterId` inexistente; rechazo HTTP 403 Forbidden a usuarios comunes y rescatistas afiliados (`ShelterOwnerGuard`, RB-02, RB-04); rechazo HTTP 401 Unauthorized ante falta de token JWT; rechazo HTTP 400 ante payloads con fotos ajenas; y caso de control positivo HTTP 201 Created con refugio `APROBADO` persistiendo atómicamente la entidad `AdoptionPet` y su `MedicalRecord` 1:1. 9/9 pruebas de integración aprobadas (100% exitosas).
   - **Nota Técnica de Dependencias / Entorno:** Ajuste manual de dependencias en el entorno local: `@prisma/client` y `prisma` degradadas a versión 7 LTS para resolver incompatibilidad de tipos generada por Prisma 8 en compilación, y cliente regenerado exitosamente mediante `npx prisma generate`.
   - **Dependencias:** ACT-F16-01, ACT-F04-03, ACT-F04-05, ACT-F06-04.
-  - **Estado:** Completada y verificada (Bloque A verificado al 100% con 9/9 tests E2E aprobados; Bloque B de rescates en espera de TAREA-S3-07 de INT-2).
+  - **Estado:** Completada y verificada (Bloque A verificado al 100% con 9/9 tests E2E aprobados en `adoption-restrictions.e2e-spec.ts`; Bloque B completado mediante Mock/Contract Test con 11/11 pruebas en `rescue-modalities.e2e-spec.ts` validando las 3 modalidades de rescate RF-29 y límites RB-15, RB-16, RB-17, RB-18).
 
 - [x] **ACT-F16-04:** Pruebas automatizadas de endpoints de reportes, persistencia geoespacial y validadores (MongoDB / Supertest).
   - **Requisito / Marco:** RF-01, RF-13, RF-14, RF-24, RB-07, RNF-01, RNF-10, RNF-11, TAREA-S2-14 (Integrante 4).
