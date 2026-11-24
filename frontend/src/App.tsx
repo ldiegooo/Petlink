@@ -14,9 +14,10 @@ import { AuthModal } from './components/modals/AuthModal';
 import { AdoptionDetailModal } from './components/modals/AdoptionDetailModal';
 import { AdoptionsCatalog } from './components/adoptions/AdoptionsCatalog';
 import { ShelterDashboard } from './components/shelters/ShelterDashboard';
+import { RescuerPanel } from './components/rescuers/RescuerPanel';
+import { AdminPanel } from './components/admin/AdminPanel';
 import { useAuth } from './context/AuthContext';
 
-import { INITIAL_ADOPTIONS } from './data/initialAdoptions';
 import { PetReport, FilterKind, ReportKind } from './types/report';
 import { AdoptionPet } from './types/adoption';
 import { fetchReports } from './services/reportsService';
@@ -26,12 +27,16 @@ function getViewFromPathname(pathname: string): AppView {
   const normalized = pathname.toLowerCase().replace(/\/+$/, '') || '/';
   if (normalized === '/adopciones') return 'adoptions';
   if (normalized === '/refugios') return 'shelter-dashboard';
+  if (normalized === '/rescatistas') return 'rescuer-panel';
+  if (normalized === '/admin') return 'admin-panel';
   return 'home';
 }
 
 function getPathnameFromView(view: AppView): string {
   if (view === 'adoptions') return '/adopciones';
   if (view === 'shelter-dashboard') return '/refugios';
+  if (view === 'rescuer-panel') return '/rescatistas';
+  if (view === 'admin-panel') return '/admin';
   return '/';
 }
 
@@ -40,7 +45,7 @@ export default function App() {
     typeof window !== 'undefined' ? getViewFromPathname(window.location.pathname) : 'home'
   );
   const [reports, setReports] = useState<PetReport[]>([]);
-  const [adoptions, setAdoptions] = useState<AdoptionPet[]>(INITIAL_ADOPTIONS);
+  const [adoptions, setAdoptions] = useState<AdoptionPet[]>([]);
   const [sessionPublishedPets, setSessionPublishedPets] = useState<AdoptionPet[]>([]);
   const [selectedAdoptionPet, setSelectedAdoptionPet] = useState<AdoptionPet | null>(null);
 
@@ -103,13 +108,14 @@ export default function App() {
     void loadReports();
   }, [loadReports]);
 
-  // Cargar vista previa de adopciones desde el backend (con fallback inteligente a catálogo local)
+  // Vista previa de adopciones desde PostgreSQL. Si el backend falla no se muestran
+  // mascotas/refugios ficticios en la portada (el catálogo sí indica "Vista demo").
   useEffect(() => {
     let isMounted = true;
     const loadAdoptionsPreview = async () => {
       const result = await fetchAdoptionPets({ page: 1, limit: 6 }, sessionPublishedPets);
       if (isMounted) {
-        setAdoptions(result.items);
+        setAdoptions(result.source === 'api' ? result.items : []);
       }
     };
     void loadAdoptionsPreview();
@@ -229,6 +235,10 @@ export default function App() {
               )
             }
           />
+        ) : currentView === 'rescuer-panel' ? (
+          <RescuerPanel onBackToHome={() => navigateToView('home')} />
+        ) : currentView === 'admin-panel' ? (
+          <AdminPanel onBackToHome={() => navigateToView('home')} />
         ) : currentView === 'shelter-dashboard' ? (
           <ShelterDashboard
             onBackToHome={() => navigateToView('home')}
@@ -313,6 +323,7 @@ export default function App() {
       <Footer
         onOpenReportModal={() => setReportModalMode('lost')}
         onNotice={(msg) => showToast(msg)}
+        onNavigate={navigateToView}
       />
 
       {/* Modals */}

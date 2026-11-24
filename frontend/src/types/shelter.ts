@@ -22,30 +22,77 @@ export interface Shelter {
   websiteUrl?: string;
   evidencePaths: string[];
   status: ShelterStatus;
-  verifiedAt?: string;
+  verifiedAt?: string | null;
   createdAt: string;
   updatedAt: string;
+  verifications?: ShelterVerificationEvent[];
 }
 
-export interface RescuerProfileSummary {
+export interface ShelterVerificationEvent {
+  id: string;
+  previousStatus: ShelterStatus;
+  newStatus: ShelterStatus;
+  reason?: string | null;
+  createdAt: string;
+}
+
+/** Usuario tal como lo devuelve el backend (rol global desde PostgreSQL). */
+export interface BackendUserSummary {
   id: string;
   email: string;
-  firstName: string;
-  lastName: string;
-  phone?: string;
-  avatarUrl?: string;
+  role: 'USUARIO' | 'RESCATISTA' | 'ADMINISTRADOR';
+  isActive: boolean;
+  profile?: { firstName: string; lastName: string; phone?: string | null } | null;
 }
 
 export interface ShelterAffiliation {
   id: string;
   shelterId: string;
   rescuerId: string;
-  message?: string;
+  message?: string | null;
   status: AffiliationStatus;
-  resolvedAt?: string;
-  rejectedAt?: string;
+  resolvedAt?: string | null;
+  rejectedAt?: string | null;
+  withdrawnAt?: string | null;
   createdAt: string;
-  rescuer?: RescuerProfileSummary;
+  shelter?: { id: string; name: string; city: string; state: string; status: ShelterStatus };
+  rescuer?: BackendUserSummary;
+}
+
+/** Refugio con datos administrativos (GET /admin/shelters). */
+export interface AdminShelter extends Shelter {
+  owner?: BackendUserSummary;
+  verifications?: ShelterVerificationEvent[];
+}
+
+export type RescuerRequestStatus = 'PENDIENTE' | 'APROBADA' | 'RECHAZADA' | 'SUSPENDIDA' | 'REVOCADA';
+
+export interface RescuerRequestReview {
+  id: string;
+  previousStatus: RescuerRequestStatus;
+  newStatus: RescuerRequestStatus;
+  reason?: string | null;
+  createdAt: string;
+}
+
+export interface RescuerRequest {
+  id: string;
+  userId: string;
+  phone: string;
+  motivation: string;
+  experience?: string | null;
+  status: RescuerRequestStatus;
+  reviewedAt?: string | null;
+  createdAt: string;
+  reviews?: RescuerRequestReview[];
+  user?: BackendUserSummary;
+}
+
+export interface CreateRescuerRequestPayload {
+  phone: string;
+  inePath: string;
+  motivation: string;
+  experience?: string;
 }
 
 export interface RegisterShelterPayload {

@@ -25,6 +25,7 @@ import {
 } from '../../services/sheltersService';
 import { PublishAdoptionModal } from './PublishAdoptionModal';
 import { RegisterShelterModal } from './RegisterShelterModal';
+import { useAuth } from '../../context/AuthContext';
 
 interface ShelterDashboardProps {
   onBackToHome: () => void;
@@ -49,32 +50,63 @@ export const ShelterDashboard = ({
   const [isRegisterModalOpen, setIsRegisterModalOpen] = useState(false);
 
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [dataError, setDataError] = useState<string | null>(null);
+  const { hasRealSession, loading: authLoading } = useAuth();
 
-  // Cargar refugios propios
+  // Cargar refugios propios desde PostgreSQL (sin refugio predeterminado)
   useEffect(() => {
+    if (authLoading) return;
+    if (!hasRealSession) {
+      setIsLoading(false);
+      return;
+    }
     const load = async () => {
-      const myShelters = await fetchMyShelters();
-      setShelters(myShelters);
-      if (myShelters.length > 0) {
-        setActiveShelter(myShelters[0]);
+      setIsLoading(true);
+      setLoadError(null);
+      try {
+        const myShelters = await fetchMyShelters();
+        setShelters(myShelters);
+        setActiveShelter(myShelters[0] ?? null);
+      } catch (err) {
+        setLoadError(err instanceof Error ? err.message : 'No se pudieron consultar tus refugios.');
+      } finally {
+        setIsLoading(false);
       }
     };
     void load();
-  }, []);
+  }, [hasRealSession, authLoading]);
 
   // Cargar afiliaciones e inventario del refugio activo
   useEffect(() => {
     if (!activeShelter) return;
     const loadShelterData = async () => {
-      const [affils, shelterPets] = await Promise.all([
+      setDataError(null);
+      const [affils, shelterPets] = await Promise.allSettled([
         fetchShelterAffiliations(activeShelter.id),
         fetchShelterAdoptionPets(activeShelter.id),
       ]);
-      setAffiliations(affils);
-      setPets(shelterPets);
+      setAffiliations(affils.status === 'fulfilled' ? affils.value : []);
+      setPets(shelterPets.status === 'fulfilled' ? shelterPets.value : []);
+      const failed = [affils, shelterPets].find((r) => r.status === 'rejected') as
+        | PromiseRejectedResult
+        | undefined;
+      if (failed) setDataError(failed.reason instanceof Error ? failed.reason.message : String(failed.reason));
     };
     void loadShelterData();
   }, [activeShelter]);
+
+  const canPublish = activeShelter?.status === 'APROBADO';
+  const openPublish = () => {
+    if (!canPublish) {
+      setStatusMessage('Solo los refugios APROBADOS por la Administración Central pueden publicar mascotas.');
+      setTimeout(() => setStatusMessage(null), 5000);
+      return;
+    }
+    setIsPublishModalOpen(true);
+  };
+  const lastVerification = activeShelter?.verifications?.[0];
 
   const handleReviewAffiliation = async (
     affiliationId: string,
@@ -86,7 +118,9 @@ export const ShelterDashboard = ({
         activeShelter.id,
         affiliationId,
         newStatus,
-        newStatus === 'RECHAZADA' ? 'Cupo temporal de rescatistas cubierto' : undefined
+        newStatus === 'RECHAZADA' || newStatus === 'REVOCADA'
+          ? window.prompt('Motivo (se guarda en el historial de la afiliación):')?.trim() || undefined
+          : undefined
       );
 
       setAffiliations((prev) =>
@@ -102,7 +136,8 @@ export const ShelterDashboard = ({
       );
       setTimeout(() => setStatusMessage(null), 4000);
     } catch (err: unknown) {
-      console.warn('Error al dictaminar afiliación:', err);
+      setStatusMessage(err instanceof Error ? err.message : 'No se pudo actualizar la afiliación.');
+      setTimeout(() => setStatusMessage(null), 6000);
     }
   };
 
@@ -150,25 +185,29 @@ export const ShelterDashboard = ({
               </p>
             </div>
 
-            {/* Acciones principales */}
+            {/* Acciones principales (solo con sesión; publicar solo si hay refugio) */}
+            {hasRealSession && (
             <div className="flex flex-wrap items-center gap-3">
               <button
                 type="button"
                 onClick={() => setIsRegisterModalOpen(true)}
                 className="px-4 py-2.5 rounded-xl border border-gray-300 bg-white hover:bg-gray-50 text-gray-700 font-semibold text-xs transition-colors shadow-xs"
               >
-                Registrar otro refugio
+                {shelters.length > 0 ? 'Registrar otro refugio' : 'Registrar mi refugio'}
               </button>
 
+              {activeShelter && (
               <button
                 type="button"
-                onClick={() => setIsPublishModalOpen(true)}
+                onClick={openPublish}
                 className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-petlink-green-600 hover:bg-petlink-green-700 text-white font-bold text-xs transition-colors shadow-sm"
               >
                 <Plus className="w-4 h-4" />
                 <span>Publicar mascota en adopción</span>
               </button>
+              )}
             </div>
+            )}
           </div>
         </div>
 
@@ -177,6 +216,73 @@ export const ShelterDashboard = ({
           <div className="p-3.5 bg-emerald-50 border border-emerald-200 rounded-2xl text-xs text-emerald-800 flex items-center justify-between shadow-xs animate-in fade-in">
             <span className="font-medium">{statusMessage}</span>
             <button onClick={() => setStatusMessage(null)} className="text-emerald-600 font-bold ml-2">✕</button>
+          </div>
+        )}
+
+        {!authLoading && !hasRealSession && (
+          <div className="bg-white rounded-3xl border border-gray-200 p-8 text-center text-sm text-gray-700">
+            Inicia sesión para registrar tu refugio o administrar el que ya tienes.
+          </div>
+        )}
+        {isLoading && hasRealSession && (
+          <div className="bg-white rounded-3xl border border-gray-200 p-8 text-center text-sm text-gray-500">
+            Cargando tus refugios…
+          </div>
+        )}
+        {loadError && (
+          <div className="p-4 bg-rose-50 border border-rose-200 rounded-2xl text-xs text-rose-800" role="alert">
+            {loadError}
+          </div>
+        )}
+        {!isLoading && hasRealSession && !loadError && shelters.length === 0 && (
+          <div className="bg-white rounded-3xl border border-gray-200 p-8 sm:p-10 text-center space-y-3">
+            <Building className="w-10 h-10 text-petlink-green-600 mx-auto" />
+            <h2 className="text-xl font-bold text-gray-900">¿Representas a un refugio?</h2>
+            <p className="text-sm text-gray-600 max-w-xl mx-auto">
+              Envía la solicitud con los datos del refugio y sus evidencias. La Administración Central la
+              revisa; cuando quede <strong>APROBADO</strong> aparecerá en la plataforma y podrás publicar
+              mascotas en adopción y gestionar a tus rescatistas.
+            </p>
+            <button
+              type="button"
+              onClick={() => setIsRegisterModalOpen(true)}
+              className="px-5 py-2.5 bg-petlink-green-600 hover:bg-petlink-green-700 text-white text-sm font-bold rounded-xl"
+            >
+              Soy un refugio: iniciar solicitud
+            </button>
+          </div>
+        )}
+        {dataError && (
+          <div className="p-3.5 bg-amber-50 border border-amber-200 rounded-2xl text-xs text-amber-900" role="alert">
+            {dataError}
+          </div>
+        )}
+
+        {/* Estado de verificación del refugio */}
+        {activeShelter && activeShelter.status !== 'APROBADO' && (
+          <div
+            className={`p-4 rounded-2xl border text-sm ${
+              activeShelter.status === 'PENDIENTE'
+                ? 'bg-amber-50 border-amber-200 text-amber-900'
+                : 'bg-rose-50 border-rose-200 text-rose-900'
+            }`}
+          >
+            {activeShelter.status === 'PENDIENTE' && (
+              <span>
+                <strong>Solicitud en revisión.</strong> La Administración Central está verificando tus datos y
+                evidencias. El refugio no es visible públicamente ni puede publicar mascotas hasta ser aprobado.
+              </span>
+            )}
+            {activeShelter.status === 'RECHAZADO' && (
+              <span>
+                <strong>Solicitud rechazada.</strong> {lastVerification?.reason ?? ''}
+              </span>
+            )}
+            {activeShelter.status === 'SUSPENDIDO' && (
+              <span>
+                <strong>Refugio suspendido.</strong> {lastVerification?.reason ?? ''}
+              </span>
+            )}
           </div>
         )}
 
@@ -231,6 +337,8 @@ export const ShelterDashboard = ({
           </div>
         )}
 
+        {activeShelter && (
+          <>
         {/* Navigation Tabs */}
         <div className="border-b border-gray-200 flex items-center gap-6 text-sm font-semibold">
           <button
@@ -288,7 +396,7 @@ export const ShelterDashboard = ({
 
               <button
                 type="button"
-                onClick={() => setIsPublishModalOpen(true)}
+                onClick={openPublish}
                 className="inline-flex items-center gap-1.5 px-4 py-2 bg-petlink-green-600 hover:bg-petlink-green-700 text-white rounded-xl text-xs font-bold shadow-xs transition-colors"
               >
                 <Plus className="w-4 h-4" />
@@ -305,7 +413,7 @@ export const ShelterDashboard = ({
                 </p>
                 <button
                   type="button"
-                  onClick={() => setIsPublishModalOpen(true)}
+                  onClick={openPublish}
                   className="px-5 py-2.5 bg-petlink-green-600 text-white text-xs font-bold rounded-xl shadow-xs"
                 >
                   Publicar primera mascota
@@ -409,7 +517,7 @@ export const ShelterDashboard = ({
                       <div className="space-y-1.5 flex-1">
                         <div className="flex flex-wrap items-center gap-2">
                           <h4 className="text-base font-bold text-gray-900">
-                            {affil.rescuer?.firstName} {affil.rescuer?.lastName}
+                            {affil.rescuer?.profile?.firstName} {affil.rescuer?.profile?.lastName}
                           </h4>
                           <span
                             className={`text-[10px] font-extrabold px-2.5 py-0.5 rounded-full uppercase tracking-wider ${
@@ -429,10 +537,10 @@ export const ShelterDashboard = ({
                             <Mail className="w-3.5 h-3.5" />
                             <span>{affil.rescuer?.email}</span>
                           </span>
-                          {affil.rescuer?.phone && (
+                          {affil.rescuer?.profile?.phone && (
                             <span className="flex items-center gap-1">
                               <Phone className="w-3.5 h-3.5" />
-                              <span>{affil.rescuer.phone}</span>
+                              <span>{affil.rescuer.profile.phone}</span>
                             </span>
                           )}
                           <span className="flex items-center gap-1 text-gray-400">
@@ -561,6 +669,8 @@ export const ShelterDashboard = ({
               </div>
             </div>
           </div>
+        )}
+          </>
         )}
       </div>
 

@@ -13,7 +13,7 @@ import {
 } from 'lucide-react';
 import { PetSpecies, PetSex, PetSize, PetAgeCategory, EnergyLevel, AdoptionPet } from '../../types/adoption';
 import { publishAdoptionPet } from '../../services/sheltersService';
-import { validatePhoto, uploadReportPhoto } from '../../services/photoUploadService';
+import { validatePhoto, uploadAdoptionPhoto, removeOwnObjects } from '../../services/photoUploadService';
 
 interface PublishAdoptionModalProps {
   shelterId: string;
@@ -91,19 +91,16 @@ export const PublishAdoptionModal = ({
       setErrorMsg('Nombre y descripción son requeridos.');
       return;
     }
+    if (!photoFile) {
+      setErrorMsg('Agrega al menos una fotografía de la mascota.');
+      return;
+    }
 
     setIsSubmitting(true);
+    let photoPath: string | null = null;
     try {
-      let photoUrl = 'https://images.unsplash.com/photo-1543466835-00a7907e9de1?auto=format&fit=crop&w=800&q=80';
-
-      if (photoFile) {
-        try {
-          const uploaded = await uploadReportPhoto(photoFile);
-          photoUrl = uploaded.url;
-        } catch {
-          if (photoPreview) photoUrl = photoPreview;
-        }
-      }
+      // Foto al bucket público adopciones-mascotas/<uid>/ (formato que valida el backend)
+      photoPath = await uploadAdoptionPhoto(photoFile);
 
       const published = await publishAdoptionPet({
         shelterId,
@@ -115,7 +112,7 @@ export const PublishAdoptionModal = ({
         ageCategory,
         ageMonths: Number(ageMonths) || 12,
         description: description.trim(),
-        photoPaths: [photoUrl],
+        photoPaths: [photoPath],
         energyLevel,
         goodWithPeople: true,
         goodWithKids,
@@ -139,6 +136,7 @@ export const PublishAdoptionModal = ({
       }
       setIsSuccess(true);
     } catch (err: unknown) {
+      if (photoPath) await removeOwnObjects([photoPath]);
       const msg = err instanceof Error ? err.message : 'Error al publicar la mascota en adopción.';
       setErrorMsg(msg);
     } finally {

@@ -1,8 +1,8 @@
 import { useState } from 'react';
-import { PawPrint, Menu, X, Plus, LogOut, User as UserIcon, Shield, Home } from 'lucide-react';
+import { PawPrint, Menu, X, Plus, LogOut, User as UserIcon, Shield, Home, HeartHandshake } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 
-export type AppView = 'home' | 'adoptions' | 'shelter-dashboard';
+export type AppView = 'home' | 'adoptions' | 'shelter-dashboard' | 'rescuer-panel' | 'admin-panel';
 
 interface NavbarProps {
   onOpenReportModal: () => void;
@@ -27,13 +27,29 @@ export const Navbar = ({
     { label: 'Cuidados', href: '#como-funciona', view: 'home' as const },
   ];
 
+  // Accesos según el rol que devuelve el backend. Ocultarlos es solo UX:
+  // cada endpoint vuelve a validar el rol en el servidor (RolesGuard).
+  const roleViews: { view: AppView; label: string; Icon: typeof Home }[] = profile
+    ? [
+        { view: 'shelter-dashboard', label: 'Mi refugio', Icon: Home },
+        {
+          view: 'rescuer-panel',
+          label: profile.rol === 'RESCATISTA' ? 'Panel rescatista' : 'Ser rescatista',
+          Icon: HeartHandshake,
+        },
+        ...(profile.rol === 'ADMINISTRADOR'
+          ? [{ view: 'admin-panel' as const, label: 'Administración', Icon: Shield }]
+          : []),
+      ]
+    : [];
+
   const handleLogout = async () => {
     await signOut();
   };
 
   const handleLinkClick = (e: React.MouseEvent, link: { href: string; view: AppView }) => {
     if (onNavigate) {
-      if (link.view === 'adoptions' || link.view === 'shelter-dashboard') {
+      if (link.view !== 'home') {
         e.preventDefault();
         onNavigate(link.view);
         return;
@@ -86,19 +102,22 @@ export const Navbar = ({
 
         {/* Right Actions */}
         <div className="hidden md:flex items-center gap-4">
-          {/* Quick Shelter Dashboard button */}
-          <button
-            type="button"
-            onClick={() => onNavigate && onNavigate('shelter-dashboard')}
-            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold border transition-all ${
-              currentView === 'shelter-dashboard'
-                ? 'bg-petlink-green-50 border-petlink-green-300 text-petlink-green-800'
-                : 'bg-white border-gray-200 text-gray-700 hover:bg-gray-50'
-            }`}
-          >
-            <Home className="w-3.5 h-3.5 text-petlink-green-600" />
-            <span>Panel Refugio</span>
-          </button>
+          {/* Accesos por rol */}
+          {roleViews.map(({ view, label, Icon }) => (
+            <button
+              key={view}
+              type="button"
+              onClick={() => onNavigate && onNavigate(view)}
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold border transition-all ${
+                currentView === view
+                  ? 'bg-petlink-green-50 border-petlink-green-300 text-petlink-green-800'
+                  : 'bg-white border-gray-200 text-gray-700 hover:bg-gray-50'
+              }`}
+            >
+              <Icon className={`w-3.5 h-3.5 ${view === 'admin-panel' ? 'text-purple-600' : 'text-petlink-green-600'}`} />
+              <span>{label}</span>
+            </button>
+          ))}
 
           {profile ? (
             <div className="flex items-center gap-3">
@@ -171,16 +190,19 @@ export const Navbar = ({
           </nav>
 
           <div className="pt-2 flex flex-col gap-2">
-            <button
-              type="button"
-              onClick={() => {
-                setMobileMenuOpen(false);
-                onNavigate && onNavigate('shelter-dashboard');
-              }}
-              className="w-full text-center py-2 text-xs font-semibold bg-petlink-green-50 text-petlink-green-800 rounded-xl border border-petlink-green-200"
-            >
-              Ir al Panel de Refugio
-            </button>
+            {roleViews.map(({ view, label }) => (
+              <button
+                key={view}
+                type="button"
+                onClick={() => {
+                  setMobileMenuOpen(false);
+                  onNavigate && onNavigate(view);
+                }}
+                className="w-full text-center py-2 text-xs font-semibold bg-petlink-green-50 text-petlink-green-800 rounded-xl border border-petlink-green-200"
+              >
+                {label}
+              </button>
+            ))}
 
             {profile ? (
               <div className="flex items-center justify-between bg-gray-50 p-3 rounded-xl">

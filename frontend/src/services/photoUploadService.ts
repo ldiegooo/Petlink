@@ -68,3 +68,107 @@ export async function deleteReportPhoto(path: string): Promise<void> {
   const { error } = await supabase.storage.from(REPORT_PHOTOS_BUCKET).remove([path]);
   if (error) console.warn('PETLINK: no se pudo eliminar la foto huérfana:', error.message);
 }
+
+// ─── Subida genérica a buckets del Sprint 3 ────────────────────────────────
+// Ver backend/supabase/storage_refugios_rescatistas_adopciones.sql
+
+export const SHELTER_EVIDENCES_BUCKET = 'evidencias-refugios';
+export const RESCUERS_INE_BUCKET = 'rescuers-ine';
+export const ADOPTION_PHOTOS_BUCKET = 'adopciones-mascotas';
+
+const DOCUMENT_TYPES: Record<string, string> = {
+  'application/pdf': 'pdf',
+  'image/jpeg': 'jpg',
+  'image/png': 'png',
+  'image/webp': 'webp',
+};
+
+export const MAX_DOCUMENT_BYTES = 10 * 1024 * 1024;
+
+/** Valida un documento (PDF o imagen) de hasta 10 MB. */
+export function validateDocument(file: File): string | null {
+  if (!DOCUMENT_TYPES[file.type]) {
+    return `"${file.name}": formato no permitido. Usa PDF, JPG, PNG o WebP.`;
+  }
+  if (file.size > MAX_DOCUMENT_BYTES) {
+    return `"${file.name}" supera 10 MB.`;
+  }
+  return null;
+}
+
+function describeStorageError(message: string, bucket: string): Error {
+  if (/bucket not found/i.test(message)) {
+    return new Error(
+      `El almacenamiento "${bucket}" no está configurado en Supabase. Ejecuta storage_refugios_rescatistas_adopciones.sql.`
+    );
+  }
+  if (/row-level security|unauthorized|not authorized/i.test(message)) {
+    return new Error('No tienes permiso para subir este archivo. Cierra sesión y vuelve a entrar.');
+  }
+  return new Error(`No se pudo subir el archivo: ${message}`);
+}
+
+/**
+ * Sube un archivo a `<bucket>/<uid>/<uuid>.<ext>` con la sesión real del usuario
+ * y devuelve la RUTA del objeto con el prefijo del bucket, que es el formato que
+ * validan los *.policy.ts del backend.
+ */
+export async function uploadToOwnFolder(
+  bucket: string,
+  file: File,
+  allowedTypes: Record<string, string> = DOCUMENT_TYPES
+): Promise<string> {
+  const ext = allowedTypes[file.type];
+  if (!ext) throw new Error(`"${file.name}": formato no permitido.`);
+  if (!isSupabaseConfigured()) throw new AuthRequiredError();
+  const { data } = await supabase.auth.getSession();
+  const uid = data.session?.user.id;
+  if (!uid) throw new AuthRequiredError();
+
+  const objectPath = `${uid}/${crypto.randomUUID()}.${ext}`;
+  const { error } = await supabase.storage.from(bucket).upload(objectPath, file, {
+    contentType: file.type,
+    cacheControl: '3600',
+    upsert: false,
+  });
+  if (error) {
+    console.warn(`PETLINK: error al subir a ${bucket}:`, error.message);
+    throw describeStorageError(error.message, bucket);
+  }
+  return `${bucket}/${objectPath}`;
+}
+
+/** Sube una foto de mascota en adopción (bucket público). */
+export function uploadAdoptionPhoto(file: File): Promise<string> {
+  const invalid = validatePhoto(file);
+  if (invalid) return Promise.reject(new Error(invalid));
+  return uploadToOwnFolder(ADOPTION_PHOTOS_BUCKET, file, ALLOWED_TYPES);
+}
+
+/** Borra objetos propios ya subidos (limpieza si el envío del formulario falla). */
+export async function removeOwnObjects(bucketPrefixedPaths: string[]): Promise<void> {
+  const byBucket = new Map<string, string[]>();
+  for (const full of bucketPrefixedPaths) {
+    const [bucket, ...rest] = full.split('/');
+    byBucket.set(bucket, [...(byBucket.get(bucket) ?? []), rest.join('/')]);
+  }
+  for (const [bucket, paths] of byBucket) {
+    const { error } = await supabase.storage.from(bucket).remove(paths);
+    if (error) console.warn(`PETLINK: no se pudieron limpiar archivos de ${bucket}:`, error.message);
+  }
+}
+
+/**
+ * URL firmada temporal (60 s) para ver un archivo privado. Funciona para el
+ * dueño del archivo o para un ADMINISTRADOR (política petlink_s3_select_privados).
+ */
+export async function getPrivateFileUrl(bucketPrefixedPath: string): Promise<string> {
+  const [bucket, ...rest] = bucketPrefixedPath.split('/');
+  const { data, error } = await supabase.storage.from(bucket).createSignedUrl(rest.join('/'), 60);
+  if (error || !data?.signedUrl) {
+    throw new Error(
+      `No se pudo abrir el archivo${error ? `: ${error.message}` : ''}. Verifica que tu cuenta sea administradora.`
+    );
+  }
+  return data.signedUrl;
+}

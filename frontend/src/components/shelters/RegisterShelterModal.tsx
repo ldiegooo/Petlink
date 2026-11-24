@@ -3,6 +3,15 @@ import type { FormEvent } from 'react';
 import { X, Home, ShieldCheck, CheckCircle2, AlertCircle, Building, MapPin, Phone, Mail, Globe, FileText } from 'lucide-react';
 import { Shelter } from '../../types/shelter';
 import { registerShelter } from '../../services/sheltersService';
+import {
+  SHELTER_EVIDENCES_BUCKET,
+  removeOwnObjects,
+  uploadToOwnFolder,
+  validateDocument,
+} from '../../services/photoUploadService';
+import { useAuth } from '../../context/AuthContext';
+
+const MAX_EVIDENCES = 5;
 
 interface RegisterShelterModalProps {
   isOpen: boolean;
@@ -27,6 +36,27 @@ export const RegisterShelterModal = ({
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [isSuccess, setIsSuccess] = useState(false);
+  const [evidenceFiles, setEvidenceFiles] = useState<File[]>([]);
+  const { profile, hasRealSession } = useAuth();
+
+  const handleEvidenceChange = (files: FileList | null) => {
+    if (!files) return;
+    setErrorMsg(null);
+    const next = [...evidenceFiles];
+    for (const file of Array.from(files)) {
+      const invalid = validateDocument(file);
+      if (invalid) {
+        setErrorMsg(invalid);
+        continue;
+      }
+      if (next.length >= MAX_EVIDENCES) {
+        setErrorMsg(`Máximo ${MAX_EVIDENCES} documentos de evidencia.`);
+        break;
+      }
+      next.push(file);
+    }
+    setEvidenceFiles(next);
+  };
 
   if (!isOpen) return null;
 
@@ -39,8 +69,24 @@ export const RegisterShelterModal = ({
       return;
     }
 
+    if (!hasRealSession) {
+      setErrorMsg('Inicia sesión con tu cuenta para registrar un refugio.');
+      return;
+    }
+    if (evidenceFiles.length === 0) {
+      setErrorMsg('Adjunta al menos un documento de evidencia (acta, comprobante de domicilio, fotos de instalaciones…).');
+      return;
+    }
+
     setIsSubmitting(true);
+    const uploadedPaths: string[] = [];
     try {
+      // 1) Evidencias al bucket privado evidencias-refugios/<uid>/ (solo el dueño y ADMINISTRADOR pueden leerlas)
+      for (const file of evidenceFiles) {
+        uploadedPaths.push(await uploadToOwnFolder(SHELTER_EVIDENCES_BUCKET, file));
+      }
+
+      // 2) Solicitud en PostgreSQL (estado PENDIENTE hasta revisión administrativa)
       const created = await registerShelter({
         name: name.trim(),
         description: description.trim(),
@@ -50,7 +96,7 @@ export const RegisterShelterModal = ({
         contactEmail: contactEmail.trim(),
         contactPhone: contactPhone.trim(),
         websiteUrl: websiteUrl.trim() || undefined,
-        evidencePaths: ['evidencias/comprobante_registro_inicial.pdf'],
+        evidencePaths: uploadedPaths,
       });
 
       if (onShelterRegistered) {
@@ -58,6 +104,7 @@ export const RegisterShelterModal = ({
       }
       setIsSuccess(true);
     } catch (err: unknown) {
+      if (uploadedPaths.length > 0) await removeOwnObjects(uploadedPaths);
       const msg = err instanceof Error ? err.message : 'Error al registrar la solicitud de refugio.';
       setErrorMsg(msg);
     } finally {
@@ -256,6 +303,55 @@ export const RegisterShelterModal = ({
                   className="w-full text-xs px-3 py-2.5 border border-gray-200 rounded-xl focus:ring-2 focus:ring-petlink-green-500 focus:outline-none"
                 />
               </div>
+            </div>
+
+            {/* Responsable de la solicitud: la cuenta autenticada (dueño del refugio) */}
+            <div className="rounded-xl border border-gray-100 bg-gray-50 px-3 py-2.5 text-xs text-gray-700">
+              <span className="font-bold text-gray-900">Responsable: </span>
+              {profile ? `${profile.nombre} · ${profile.email}` : 'Inicia sesión para continuar'}
+              <p className="text-[11px] text-gray-500 mt-0.5">
+                La solicitud queda a tu nombre y la revisa la Administración Central de PETLINK.
+              </p>
+            </div>
+
+            {/* Evidencias (Supabase Storage privado) */}
+            <div className="space-y-1.5">
+              <label className="text-xs font-bold text-gray-900 flex items-center gap-1">
+                <FileText className="w-3.5 h-3.5 text-petlink-green-600" />
+                <span>Evidencias del refugio * (PDF o imagen, máx. {MAX_EVIDENCES}, 10 MB c/u)</span>
+              </label>
+              <label className="block border-2 border-dashed border-gray-200 hover:border-petlink-green-600 rounded-xl p-3 text-center cursor-pointer text-xs text-gray-600">
+                Seleccionar archivos
+                <input
+                  type="file"
+                  multiple
+                  accept="application/pdf,image/jpeg,image/png,image/webp"
+                  className="hidden"
+                  onChange={(e) => {
+                    handleEvidenceChange(e.target.files);
+                    e.target.value = '';
+                  }}
+                />
+              </label>
+              {evidenceFiles.length > 0 && (
+                <ul className="space-y-1">
+                  {evidenceFiles.map((file, i) => (
+                    <li key={`${file.name}-${i}`} className="flex items-center justify-between text-[11px] bg-white border border-gray-100 rounded-lg px-2.5 py-1.5">
+                      <span className="truncate">{file.name}</span>
+                      <button
+                        type="button"
+                        className="text-red-600 font-semibold ml-2"
+                        onClick={() => setEvidenceFiles((prev) => prev.filter((_, j) => j !== i))}
+                      >
+                        Quitar
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              <p className="text-[11px] text-gray-500">
+                Solo tú y la Administración Central pueden ver estos documentos.
+              </p>
             </div>
 
             {/* Botones de acción */}

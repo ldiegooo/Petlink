@@ -470,4 +470,78 @@ describe('Refugios y Verificación Administrativa (TAREA-S3-01)', () => {
     // Solo debe haberse registrado UNA fila de auditoría en ShelterVerification
     expect(prisma.shelterVerifications).toHaveLength(1);
   });
+
+  it('SH-11: GET /shelters (público) lista solo refugios APROBADO y nunca expone evidencias ni dueño', async () => {
+    const pendiente = await request(app.getHttpServer())
+      .post(REGISTER)
+      .set(bearer(tokenUsuario))
+      .send(validPayload({ name: 'Refugio Pendiente' }))
+      .expect(201);
+    const aprobado = await request(app.getHttpServer())
+      .post(REGISTER)
+      .set(bearer(tokenUsuario))
+      .send(validPayload({ name: 'Refugio Aprobado' }))
+      .expect(201);
+    await request(app.getHttpServer())
+      .patch(`/api/v1/admin/shelters/${aprobado.body.id}/verify`)
+      .set(bearer(tokenAdmin))
+      .send({ status: 'APROBADO' })
+      .expect(200);
+
+    const res = await request(app.getHttpServer())
+      .get('/api/v1/shelters')
+      .expect(200);
+    const ids = res.body.map((s: { id: string }) => s.id);
+    expect(ids).toContain(aprobado.body.id);
+    expect(ids).not.toContain(pendiente.body.id);
+    for (const shelter of res.body) {
+      expect(shelter.status).toBe('APROBADO');
+      expect(shelter).not.toHaveProperty('evidencePaths');
+      expect(shelter).not.toHaveProperty('ownerId');
+      expect(shelter).not.toHaveProperty('verifications');
+    }
+  });
+
+  it('SH-12: GET /admin/shelters?status= solo para ADMINISTRADOR; filtra por estado y valida el filtro', async () => {
+    const created = await request(app.getHttpServer())
+      .post(REGISTER)
+      .set(bearer(tokenUsuario))
+      .send(validPayload({ name: 'Refugio Filtro' }))
+      .expect(201);
+
+    for (const token of [tokenUsuario, tokenRescatista]) {
+      await request(app.getHttpServer())
+        .get('/api/v1/admin/shelters')
+        .set(bearer(token))
+        .expect(403);
+    }
+    await request(app.getHttpServer())
+      .get('/api/v1/admin/shelters')
+      .expect(401);
+
+    const pending = await request(app.getHttpServer())
+      .get('/api/v1/admin/shelters?status=PENDIENTE')
+      .set(bearer(tokenAdmin))
+      .expect(200);
+    expect(pending.body.map((s: { id: string }) => s.id)).toContain(
+      created.body.id,
+    );
+    expect(
+      pending.body.every((s: { status: string }) => s.status === 'PENDIENTE'),
+    ).toBe(true);
+    expect(pending.body[0]).toHaveProperty('evidencePaths');
+
+    const approved = await request(app.getHttpServer())
+      .get('/api/v1/admin/shelters?status=APROBADO')
+      .set(bearer(tokenAdmin))
+      .expect(200);
+    expect(approved.body.map((s: { id: string }) => s.id)).not.toContain(
+      created.body.id,
+    );
+
+    await request(app.getHttpServer())
+      .get('/api/v1/admin/shelters?status=INVENTADO')
+      .set(bearer(tokenAdmin))
+      .expect(400);
+  });
 });

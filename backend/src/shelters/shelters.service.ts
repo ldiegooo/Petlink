@@ -194,6 +194,59 @@ export class SheltersService {
   }
 
   /**
+   * Listado público de refugios verificados (GET /api/v1/shelters).
+   * Solo `APROBADO`; nunca expone evidencias, ownerId ni historial.
+   */
+  async findAllPublic() {
+    try {
+      return await this.prisma.shelter.findMany({
+        where: { status: 'APROBADO' },
+        select: PUBLIC_SHELTER_SELECT,
+        orderBy: { name: 'asc' },
+      });
+    } catch {
+      this.logger.error('Error al listar refugios verificados');
+      throw new ServiceUnavailableException(
+        'No fue posible consultar los refugios en este momento.',
+      );
+    }
+  }
+
+  /**
+   * Listado administrativo de refugios por estado
+   * (GET /api/v1/admin/shelters?status=PENDIENTE|APROBADO|RECHAZADO|SUSPENDIDO).
+   * Sin filtro devuelve todos. Exclusivo para ADMINISTRADOR (controlador).
+   */
+  async findAllForAdmin(statusFilter?: string) {
+    const validStatuses: readonly string[] = [
+      'PENDIENTE',
+      'APROBADO',
+      'RECHAZADO',
+      'SUSPENDIDO',
+    ];
+    if (statusFilter !== undefined && !validStatuses.includes(statusFilter)) {
+      throw new BadRequestException('Filtro de estado de refugio inválido');
+    }
+    try {
+      return await this.prisma.shelter.findMany({
+        where: statusFilter
+          ? {
+              status: statusFilter as
+                'PENDIENTE' | 'APROBADO' | 'RECHAZADO' | 'SUSPENDIDO',
+            }
+          : undefined,
+        select: ADMIN_SHELTER_SELECT,
+        orderBy: { createdAt: 'asc' },
+      });
+    } catch {
+      this.logger.error('Error al listar refugios para administración');
+      throw new ServiceUnavailableException(
+        'No fue posible consultar los refugios en este momento.',
+      );
+    }
+  }
+
+  /**
    * Listado administrativo de refugios pendientes (GET /api/v1/admin/shelters/pending).
    */
   async findPendingForAdmin() {

@@ -1,12 +1,14 @@
 import type { MouseEvent } from 'react';
+import type { AppView } from './Navbar';
 import { PawPrint, Instagram, Facebook, Mail } from 'lucide-react';
 
 interface FooterProps {
   onOpenReportModal?: () => void;
   onNotice?: (msg: string) => void;
+  onNavigate?: (view: AppView) => void;
 }
 
-export const Footer = ({ onOpenReportModal, onNotice }: FooterProps) => {
+export const Footer = ({ onOpenReportModal, onNotice, onNavigate }: FooterProps) => {
   const handleGenericClick = (e: MouseEvent, title: string) => {
     e.preventDefault();
     if (onNotice) {
@@ -94,7 +96,11 @@ export const Footer = ({ onOpenReportModal, onNotice }: FooterProps) => {
               <li>
                 <a
                   href="#rescatista"
-                  onClick={(e) => handleGenericClick(e, 'Quiero ser un rescatista')}
+                  onClick={(e) => {
+                    if (!onNavigate) return handleGenericClick(e, 'Quiero ser un rescatista');
+                    e.preventDefault();
+                    onNavigate('rescuer-panel');
+                  }}
                   className="hover:text-white transition-colors"
                 >
                   Quiero ser un rescatista
@@ -131,7 +137,11 @@ export const Footer = ({ onOpenReportModal, onNotice }: FooterProps) => {
               <li>
                 <a
                   href="#soy-refugio"
-                  onClick={(e) => handleGenericClick(e, 'Soy un refugio')}
+                  onClick={(e) => {
+                    if (!onNavigate) return handleGenericClick(e, 'Soy un refugio');
+                    e.preventDefault();
+                    onNavigate('shelter-dashboard');
+                  }}
                   className="hover:text-white transition-colors"
                 >
                   Soy un refugio

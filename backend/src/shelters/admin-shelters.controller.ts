@@ -1,4 +1,12 @@
-import { Body, Controller, Get, Param, Patch, UseGuards } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  Param,
+  Patch,
+  Query,
+  UseGuards,
+} from '@nestjs/common';
 import { AuthenticatedUser, JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { Roles, RolesGuard } from '../auth/roles.guard';
 import { CurrentUser } from '../auth/current-user.decorator';
@@ -15,6 +23,11 @@ export class AdminSheltersController {
    * ACT-F07-02: Listado de solicitudes de refugio en estado PENDIENTE.
    * Exclusivo para ADMINISTRADOR.
    */
+  @Get()
+  findAll(@Query('status') status?: string) {
+    return this.sheltersService.findAllForAdmin(status);
+  }
+
   @Get('pending')
   findPending() {
     return this.sheltersService.findPendingForAdmin();

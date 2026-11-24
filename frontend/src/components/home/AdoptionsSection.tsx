@@ -45,6 +45,11 @@ export const AdoptionsSection = ({
 
         {/* Cards Row: Adoption Cards + Shelter Callout */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6 items-stretch">
+          {previewPets.length === 0 && (
+            <div className="md:col-span-2 rounded-3xl border border-dashed border-gray-200 bg-gray-50 p-8 text-center text-sm text-gray-600">
+              Todavía no hay mascotas publicadas por refugios verificados.
+            </div>
+          )}
           {previewPets.map((pet) => (
             <div
               key={pet.id}

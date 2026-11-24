@@ -41,6 +41,15 @@ export class SheltersController {
   }
 
   /**
+   * Listado público de refugios verificados (`APROBADO`).
+   * Se declara antes de `:id` para que no lo capture esa ruta.
+   */
+  @Get()
+  findAllPublic() {
+    return this.sheltersService.findAllPublic();
+  }
+
+  /**
    * Consulta pública de un refugio verificado (`APROBADO`).
    * Nunca expone evidencias, historial de verificación ni datos privados del responsable.
    */
