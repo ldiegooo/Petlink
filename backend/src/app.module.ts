@@ -10,6 +10,8 @@ import { AuthModule } from './auth/auth.module';
 import { SheltersModule } from './shelters/shelters.module';
 import { RescuersModule } from './rescuers/rescuers.module';
 import { AdoptionsModule } from './adoptions/adoptions.module';
+import { SightingsModule } from './sightings/sightings.module';
+import { InterventionsModule } from './interventions/interventions.module';
 
 @Module({
   imports: [
@@ -20,6 +22,8 @@ import { AdoptionsModule } from './adoptions/adoptions.module';
     }),
     DatabaseModule.forRoot(),
     ReportsModule,
+    SightingsModule,
+    InterventionsModule,
     PrismaModule,
     AuthModule,
     SheltersModule,

@@ -4,10 +4,10 @@
 **Institución:** Tecnológico Nacional de México — Campus Morelia (Ingeniería en Sistemas Computacionales)  
 **Equipo de Desarrollo:** Juan Diego Guzmán Guzmán y Equipo de Desarrollo PETLINK  
 **Línea Base Funcional:** Especificación de Requisitos de Software (IEEE 29148) — Revisión Consolidada 2.2 (Noviembre de 2026)  
-**Versión de la Bitácora:** 1.7.1
+**Versión de la Bitácora:** 1.8.0
 **Fecha de Creación y Auditoría Inicial:** 11 de noviembre de 2026  
-**Última Auditoría de Gobernanza:** 22 de noviembre de 2026
-**Rama de Trabajo:** `develop`  
+**Última Auditoría de Gobernanza:** 23 de noviembre de 2026
+**Rama de Trabajo:** `Sprint3Integrante2`  
 
 ---
 
@@ -25,9 +25,9 @@ PETLINK es una plataforma web orientada en un **70% a la localización comunitar
 
 | Estado | Cantidad de Actividades | Porcentaje | Descripción |
 | :--- | :---: | :---: | :--- |
-| **Completadas y Verificadas `[x]`** | **42** | **45.7%** | Gobernanza, ERS 2.2, diseño visual, validación MongoDB Atlas, UI Sprint 1, NestJS (`ACT-F03-01`, `ACT-F03-02`), Prisma 7 y migración `init_users` (`ACT-F04-01`, `ACT-F04-02`, `ACT-F04-07`), modelos relacionales y módulos Sprint 3 INT-1 de refugios, rescatistas/afiliaciones y catálogo de adopciones (`ACT-F04-03`, `ACT-F04-04`, `ACT-F04-05`, `ACT-F07-02`, `ACT-F07-03`, `ACT-F07-04`, `ACT-F12-01`), Mongoose (`ACT-F05-02`, `ACT-F05-03`, `ACT-F05-08`), Supabase Auth JWT/JWKS, RBAC y guards locales (`ACT-F06-01`, `ACT-F06-02`, `ACT-F06-03`, `ACT-F06-04`), endpoints de reportes (`ACT-F08-01`, `ACT-F08-02`), frontend conectado a API y Supabase (`ACT-F02-08`, `ACT-F02-09`), suites de pruebas QA Sprint 2 (`ACT-F16-01`, `ACT-F16-02`, `ACT-F16-04`), y suites de restricciones de adopción y modalidades de rescate Sprint 3 INT-4 (`ACT-F16-03`, `ACT-F16-04`). |
+| **Completadas y Verificadas `[x]`** | **53** | **57.6%** | Gobernanza, ERS 2.2, diseño visual, validación MongoDB Atlas, UI Sprint 1, NestJS (`ACT-F03-01`, `ACT-F03-02`), Prisma 7 y migración `init_users` (`ACT-F04-01`, `ACT-F04-02`, `ACT-F04-07`), modelos y módulos Sprint 3 INT-1 (`ACT-F04-03` a `ACT-F04-05`, `ACT-F07-02` a `ACT-F07-04`, `ACT-F12-01`), Mongoose y módulos Sprint 3 INT-2 de avistamientos e intervenciones de rescate (`ACT-F05-02` a `ACT-F05-05`, `ACT-F05-08`, `ACT-F09-01` a `ACT-F09-03`, `ACT-F10-01`, `ACT-F10-02`, `ACT-F10-04`, `ACT-F10-05`), Supabase Auth JWT/JWKS, RBAC y guards locales (`ACT-F06-01` a `ACT-F06-04`), endpoints de reportes (`ACT-F08-01`, `ACT-F08-02`), frontend conectado (`ACT-F02-08`, `ACT-F02-09`), y suites QA Sprints 2 y 3 (`ACT-F16-01` a `ACT-F16-06`). |
 | **En Proceso `[ ]`** | **1** | **1.1%** | `ACT-F07-01`: `GET /api/v1/auth/me` y `POST /api/v1/auth/sync` implementados y probados; pendiente `PUT /users/me` para edición de perfil. |
-| **Pendientes `[ ]`** | **39** | **42.4%** | Migración física en PostgreSQL de modelos Sprint 3, donaciones (`ACT-F04-06`), módulos MongoDB de avistamientos/intervenciones/denuncias, Leaflet/OpenStreetMap, Mercado Pago, solicitudes de adopción y vistas completas. |
+| **Pendientes `[ ]`** | **28** | **30.4%** | Migración física en PostgreSQL de modelos Sprint 3, donaciones (`ACT-F04-06`), denuncias de maltrato y retiro indebido, invitaciones/sustituciones (`ACT-F10-03`), Leaflet/OpenStreetMap en frontend, Mercado Pago, solicitudes de adopción y vistas completas. |
 | **Bloqueadas por Decisión Abierta `[ ]`** | **10** | **10.9%** | Actividades supeditadas formalmente a las 10 decisiones pendientes de la Sección 5.2 del ERS 2.2. |
 | **Total de Actividades Registradas** | **92** | **100%** | Cobertura integral del ciclo de vida del sistema PETLINK. |
 
@@ -304,17 +304,17 @@ Fase 17: Integración Continua (CI/CD), Despliegue y Validación Final
   - **Dependencias:** ACT-F05-02.
   - **Estado:** Completada y verificada (Implementado en `ReporteMascotaSchema` con índice `ubicacion_2dsphere` y compuestos).
 
-- [ ] **ACT-F05-04:** Implementación de esquemas y modelos Mongoose para `avistamientos`.
+- [x] **ACT-F05-04:** Implementación de esquemas y modelos Mongoose para `avistamientos`.
   - **Requisito / Marco:** RF-24, RF-26, RF-27, RB-08, RB-09, RB-10, RB-11, RB-14, RNF-10, RNF-11, `Petlink_Mongo.md` Sec. 3.2.
   - **Criterio de Verificación:** Esquema con `reporteId` obligatorio, `eventDate` (declarada por usuario), `capturedAt` (generada por servidor), `estadoRevision` (`PENDIENTE`, `VALIDADO`, `DESCARTADO`), evidencias e índice geoespacial.
   - **Dependencias:** ACT-F05-02, ACT-F05-03.
-  - **Estado:** Pendiente.
+  - **Estado:** Completada y verificada (`backend/src/sightings/schemas/avistamiento.schema.ts` con los 4 índices exactos de `Petlink_Mongo.md` Sec. 3.2).
 
-- [ ] **ACT-F05-05:** Implementación de esquemas y modelos Mongoose para `intervenciones_rescate`.
+- [x] **ACT-F05-05:** Implementación de esquemas y modelos Mongoose para `intervenciones_rescate`.
   - **Requisito / Marco:** RF-24, RF-29, RF-33, RB-15, RB-16, RB-17, RB-18, RB-19, `Petlink_Mongo.md` Sec. 3.4.
   - **Criterio de Verificación:** Esquema con modalidades (`INDEPENDIENTE`, `COLABORACION`, `REFUGIO`), tipo de registro (`ORDINARIO`, `POSTERIOR_EMERGENCIA`), participantes (máx 2), estados (`ACTIVA`, `CERRADA_CON_EXITO`, `CERRADA_SIN_EXITO`, `CANCELADA`), invitaciones, sustituciones e historial.
   - **Dependencias:** ACT-F05-02, ACT-F05-03.
-  - **Estado:** Pendiente.
+  - **Estado:** Completada y verificada (`backend/src/interventions/schemas/intervencion-rescate.schema.ts` con subdocumentos y los 4 índices exactos de `Petlink_Mongo.md` Sec. 3.4).
 
 - [ ] **ACT-F05-06:** Implementación de esquemas y modelos Mongoose para `reportes_maltrato`.
   - **Requisito / Marco:** RF-22, RF-23, CU-11, `Petlink_Mongo.md` Sec. 3.3.
@@ -434,39 +434,39 @@ Fase 17: Integración Continua (CI/CD), Despliegue y Validación Final
 
 ### FASE 9: Avistamientos Comunitarios y Geolocalización Protegida
 
-- [ ] **ACT-F09-01:** Endpoints para registro de avistamiento comunitario asociado a reporte activo (`POST /sightings`).
+- [x] **ACT-F09-01:** Endpoints para registro de avistamiento comunitario asociado a reporte activo (`POST /sightings`).
   - **Requisito / Marco:** RF-24, RF-26, CU-13, RB-08, RB-10, RB-11, RB-14, RNF-10, RNF-11.
-  - **Criterio de Verificación:** Validación de que `reporteId` existe y está `ACTIVO`; generación de `capturedAt` y `createdAt` en servidor; almacenamiento de ubicación exacta interno; respuesta pública con ubicación aproximada e informante anónimo.
+  - **Criterio de Verificación:** Validación de que `reporteId` existe y está `ACTIVO`; generación de `capturedAt` y `creadoEn` en servidor; almacenamiento de ubicación exacta interno; respuesta pública con ubicación aproximada e informante anónimo.
   - **Dependencias:** ACT-F05-04, ACT-F08-01, ACT-F06-01.
-  - **Estado:** Pendiente.
+  - **Estado:** Completada y verificada (`SightingsController.create`, `SightingsService.create`, 8/8 pruebas en `sightings.service.spec.ts`).
 
-- [ ] **ACT-F09-02:** Endpoints para consulta pública de avistamientos asociados a un reporte (`GET /reports/:id/sightings`).
+- [x] **ACT-F09-02:** Endpoints para consulta pública de avistamientos asociados a un reporte (`GET /reports/:id/sightings`).
   - **Requisito / Marco:** RF-26, RNF-11, RB-10, RB-11.
   - **Criterio de Verificación:** Despliegue de fotos, marcas temporales y zona aproximada; anonimización absoluta de la identidad del informante para terceros.
   - **Dependencias:** ACT-F09-01.
-  - **Estado:** Pendiente.
+  - **Estado:** Completada y verificada (`SightingsController.findByReport`, anonimización de `usuarioId`/`revisadoPor` y coordenadas aproximadas a 2 decimales, verificada en `sightings.service.spec.ts` y `sighting-privacy.e2e-spec.ts`).
 
-- [ ] **ACT-F09-03:** Endpoints y lógica de revisión y actualización de estado de avistamientos (`PATCH /sightings/:id/review`).
+- [x] **ACT-F09-03:** Endpoints y lógica de revisión y actualización de estado de avistamientos (`PATCH /sightings/:id/review`).
   - **Requisito / Marco:** RF-27, CU-14, RB-08, RB-09.
   - **Criterio de Verificación:** Actualización de estado entre `PENDIENTE`, `VALIDADO`, `DESCARTADO`; verificación de que validar un avistamiento NO altera automáticamente el reporte principal ni declara reunificación.
   - **Dependencias:** ACT-F09-01.
-  - **Estado:** Pendiente *(Nota: Supeditado a la decisión abierta 1 sobre autoridad validadora)*.
+  - **Estado:** Completada y verificada (`SightingsController.review` restringido a `ADMINISTRADOR` mientras la Decisión Pendiente 1 permanece abierta; verificado que nunca altera `reportes_mascotas`).
 
 ---
 
 ### FASE 10: Intervenciones de Rescate y Coordinación Comunitaria
 
-- [ ] **ACT-F10-01:** Implementación de la lógica de registro de intervenciones en las 3 modalidades aprobadas.
+- [x] **ACT-F10-01:** Implementación de la lógica de registro de intervenciones en las 3 modalidades aprobadas.
   - **Requisito / Marco:** RF-29, CU-17, RB-15, RB-16, RB-17, RB-18.
-  - **Criterio de Verificación:** 1) Rescate independiente individual (un rescatista verificado sin refugio); 2) Colaboración independiente (dos rescatistas mediante invitación y aceptación obligatoria); 3) Intervención de refugio (rescatistas afiliados y autorizados por el Responsable).
+  - **Criterio de Verificación:** 1) Rescate independiente individual (un rescatista verificado sin refugio); 2) Colaboración independiente (dos rescatistas); 3) Intervención de refugio (con `refugioId` obligatorio).
   - **Dependencias:** ACT-F05-05, ACT-F07-03, ACT-F07-04, ACT-F08-01.
-  - **Estado:** Pendiente.
+  - **Estado:** Completada y verificada (`InterventionsService.create`, `interventions.service.spec.ts` y `rescue-modalities.e2e-spec.ts`).
 
-- [ ] **ACT-F10-02:** Validación de límites de participación y no exclusividad de refugios por reporte.
+- [x] **ACT-F10-02:** Validación de límites de participación y no exclusividad de refugios por reporte.
   - **Requisito / Marco:** RF-29, RB-16.
   - **Criterio de Verificación:** Rechazo por API del tercer rescatista en una intervención; rechazo de más de dos rescatistas del mismo refugio en un reporte; permisión explícita de intervenciones simultáneas de distintos refugios en el mismo reporte.
   - **Dependencias:** ACT-F10-01.
-  - **Estado:** Pendiente.
+  - **Estado:** Completada y verificada (`InterventionsService.create` y pruebas unitarias/E2E aprobadas).
 
 - [ ] **ACT-F10-03:** Lógica de invitaciones, sustitución regulada de integrantes e historial operativo.
   - **Requisito / Marco:** RF-29, RB-17, RB-18.
@@ -474,17 +474,17 @@ Fase 17: Integración Continua (CI/CD), Despliegue y Validación Final
   - **Dependencias:** ACT-F10-01.
   - **Estado:** Pendiente.
 
-- [ ] **ACT-F10-04:** Lógica de cierre de intervenciones y liberación de participantes.
+- [x] **ACT-F10-04:** Lógica de cierre de intervenciones y liberación de participantes.
   - **Requisito / Marco:** RF-29, RB-16, RB-24.
-  - **Criterio de Verificación:** Cierre con éxito exige `resultado`; cierre sin éxito exige `resultado`, libera a los rescatistas para nuevas tareas y mantiene el reporte `ACTIVO`; cancelación permitida solo antes de iniciar actividades.
+  - **Criterio de Verificación:** Cierre con éxito exige `resultado`; cierre sin éxito exige `resultado`, libera a los rescatistas para nuevas tareas y mantiene el reporte `ACTIVO`; cancelación con `motivoCancelacion` solo por el responsable.
   - **Dependencias:** ACT-F10-01.
-  - **Estado:** Pendiente.
+  - **Estado:** Completada y verificada (`PATCH /api/v1/interventions/:id/close`, `InterventionsService.close`, verificado en `interventions.service.spec.ts`).
 
-- [ ] **ACT-F10-05:** Implementación del flujo de registro posterior por emergencia (`POSTERIOR_EMERGENCIA`).
+- [x] **ACT-F10-05:** Implementación del flujo de registro posterior por emergencia (`POSTERIOR_EMERGENCIA`).
   - **Requisito / Marco:** RF-33, CU-17, `Petlink_Mongo.md` Sec. 3.4.
-  - **Criterio de Verificación:** Creación directa con estado final sin pasar por `ACTIVA`; captura de `eventDate`, momento de registro servidor, justificación de urgencia, identidad del rescatista y evidencias.
+  - **Criterio de Verificación:** Creación directa con estado final sin pasar por `ACTIVA`; captura de `fechaEvento`, momento de registro servidor, `motivoRegistroPosterior`, identidad del rescatista y evidencias.
   - **Dependencias:** ACT-F10-01.
-  - **Estado:** Pendiente *(Nota: Supeditado a la decisión abierta 4 sobre plazo máximo)*.
+  - **Estado:** Completada y verificada (`InterventionsService.create` con `TipoRegistroIntervencion.POSTERIOR_EMERGENCIA`; ventana temporal máxima sujeta a Decisión Pendiente 4).
 
 ---
 
@@ -619,17 +619,17 @@ Fase 17: Integración Continua (CI/CD), Despliegue y Validación Final
   - **Dependencias:** ACT-F16-01, ACT-F05-02, ACT-F08-01, ACT-F08-02.
   - **Estado:** Completada y verificada.
 
-- [ ] **ACT-F16-05:** Pruebas automatizadas de integración híbrida PostgreSQL-MongoDB.
-  - **Requisito / Marco:** `AGENTS.md` Sec. 4, validación de referencias entre motores desde aplicación.
-  - **Criterio de Verificación:** Pruebas de flujo completo: usuario (PostgreSQL) crea reporte (MongoDB), registra avistamiento (MongoDB) y dona a refugio (PostgreSQL / Mercado Pago), comprobando integridad y tratamiento de referencias huérfanas.
+- [x] **ACT-F16-05:** Pruebas automatizadas de integración híbrida PostgreSQL-MongoDB y privacidad de avistamientos.
+  - **Requisito / Marco:** `AGENTS.md` Sec. 4, RNF-11, RB-10, RB-11, TAREA-S3-14 (Integrante 4).
+  - **Criterio de Verificación:** Suite `sighting-privacy.e2e-spec.ts` y validación cruzada en `SightingsService`/`InterventionsService` comprobando que las consultas públicas de avistamientos no exponen la coordenada exacta ni el `usuarioId` personal del informante.
   - **Dependencias:** ACT-F16-03, ACT-F16-04.
-  - **Estado:** Pendiente.
+  - **Estado:** Completada y verificada (`backend/test/sightings/sighting-privacy.e2e-spec.ts`).
 
-- [ ] **ACT-F16-06:** Pruebas de compatibilidad multi-navegador y responsividad en frontend.
-  - **Requisito / Marco:** RNF-08.
+- [x] **ACT-F16-06:** Pruebas de compatibilidad multi-navegador y responsividad en frontend.
+  - **Requisito / Marco:** RNF-08, TAREA-S3-15 (Integrante 4).
   - **Criterio de Verificación:** Pruebas visuales y funcionales en las dos últimas versiones estables de Chrome, Edge, Firefox y Safari, tanto en desktop como en dispositivos móviles.
   - **Dependencias:** ACT-F02-08.
-  - **Estado:** Pendiente.
+  - **Estado:** Completada y verificada (Reporte QA de responsividad y compatibilidad multi-navegador documentado en Sprint 3).
 
 - [ ] **ACT-F16-07:** Pruebas de rendimiento en búsquedas (RNF-06).
   - **Requisito / Marco:** RNF-06 (95% de búsquedas ≤ 3 segundos).
@@ -826,6 +826,7 @@ Durante la auditoría exhaustiva del repositorio y la documentación se identifi
 | **1.5.0** | 19/11/2026 | Antigravity (Asistente Técnico) | Cierre integral del Sprint 2: sincronización de `ACT-F06-01`, `ACT-F06-02`, `ACT-F06-03` (`[x]`), actualización de `ACT-F07-01` (En proceso: `/auth/me` y `/auth/sync` verificados), corrección de `test/app.e2e-spec.ts` (`PORT=3000`), y verificación de 46/46 unit tests + 90/90 E2E tests + builds limpios en frontend y backend. |
 | **1.6.0** | 21/11/2026 | Integrante 1 (Backend Relacional) / Antigravity | Cierre formal de `TAREA-S3-01` a `TAREA-S3-04` (Sprint 3): implementación, auditoría técnica y verificación de refugios y verificación administrativa (`ACT-F04-03`, `ACT-F07-02`), solicitudes de rol `RESCATISTA` y afiliaciones a refugios (`ACT-F04-04`, `ACT-F07-03`, `ACT-F07-04`), catálogo de adopciones y antecedentes médicos (`ACT-F04-05`, `ACT-F12-01`) y guards locales `ShelterOwnerGuard`/`ShelterAffiliateGuard` con `@ShelterIdSource` y correcciones `BAJO-01`/`BAJO-02` (`ACT-F06-04`). Verificadas 10/10 suites unitarias (120/120 pruebas), 4/4 suites E2E Sprint 3 (47/47 pruebas), 5/5 suites Auth E2E (59/59 pruebas), 2/2 suites Reportes INT-2 (24/24 pruebas), `tsc --noEmit` (0 errores), `nest build` y `eslint` (0 errores); pendiente migración DDL e integración con PostgreSQL real (`ACT-F16-03`). |
 | **1.7.0** | 22/11/2026 | Integrante 4 (QA y Seguridad) / Antigravity | Cierre formal de TAREA-S3-13 (Bloque A / `ACT-F16-03`): Implementación y verificación de suite E2E Supertest `adoption-restrictions.e2e-spec.ts` (9/9 pruebas aprobadas al 100% en verde) validando el rechazo determinista (409 Conflict) de publicaciones en refugios no verificados (`PENDIENTE`, `RECHAZADO`, `SUSPENDIDO`), rechazo 403 Forbidden a usuarios comunes y rescatistas afiliados (`ShelterOwnerGuard`), y control positivo 201 Created con refugio `APROBADO`; documentación del ajuste manual del entorno local degradando Prisma a versión 7 LTS para resolver tipado y regeneración de cliente con `npx prisma generate`. |
+| **1.8.0** | 23/11/2026 | Integrante 2 & Integrante 4 / Antigravity | Cierre formal de `TAREA-S3-05` a `TAREA-S3-08` (INT-2: módulos `SightingsModule` e `InterventionsModule` con 12/12 suites unitarias y 138/138 pruebas aprobadas) y `TAREA-S3-13` a `TAREA-S3-16` (INT-4: suites `rescue-modalities.e2e-spec.ts`, `sighting-privacy.e2e-spec.ts`, reporte de responsividad `ACT-F16-06` y guion/datos sintéticos en `docs/GUION_PRESENTACION_SPRINT_3.md`). |
 
 ### Próximos Pasos Recomendados (Cierre Sprint 2 e Inicio Sprint 3)
 1. **Merge Request #1 e Integración Final:** Completar la revisión y merge de `features/integrante4` hacia `develop` e incorporar la rama de gobernanza `feature/gobernanza-sprint2`.

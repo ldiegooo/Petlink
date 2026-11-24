@@ -12,6 +12,14 @@ jest.mock('../database/mongoose.module', () => ({
 jest.mock('../reports/reports.module', () => ({
   ReportsModule: class MockReportsModule {},
 }));
+
+jest.mock('../sightings/sightings.module', () => ({
+  SightingsModule: class MockSightingsModule {},
+}));
+
+jest.mock('../interventions/interventions.module', () => ({
+  InterventionsModule: class MockInterventionsModule {},
+}));
 import { Injectable, Module } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { Test, TestingModule } from '@nestjs/testing';

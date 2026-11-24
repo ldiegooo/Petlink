@@ -1,0 +1,17 @@
+export enum ModalidadIntervencion {
+  INDEPENDIENTE = 'INDEPENDIENTE',
+  COLABORACION = 'COLABORACION',
+  REFUGIO = 'REFUGIO',
+}
+
+export enum TipoRegistroIntervencion {
+  ORDINARIO = 'ORDINARIO',
+  POSTERIOR_EMERGENCIA = 'POSTERIOR_EMERGENCIA',
+}
+
+export enum EstadoIntervencion {
+  ACTIVA = 'ACTIVA',
+  CERRADA_CON_EXITO = 'CERRADA_CON_EXITO',
+  CERRADA_SIN_EXITO = 'CERRADA_SIN_EXITO',
+  CANCELADA = 'CANCELADA',
+}
