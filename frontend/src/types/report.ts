@@ -1,6 +1,6 @@
 export type ReportKind = 'lost' | 'found' | 'sighting';
 
-export type ReportBadge = 'SE BUSCA' | 'ENCONTRADO';
+export type ReportBadge = 'SE BUSCA' | 'ENCONTRADO' | 'AVISTAMIENTO';
 
 export interface PetReport {
   id: string;
@@ -14,6 +14,10 @@ export interface PetReport {
   imageUrl: string;
   description: string;
   contactHint?: string;
+  coordinates?: {
+    lat: number;
+    lng: number;
+  };
 }
 
 export type FilterKind = 'Todos los reportes' | 'Perdidos' | 'Encontrados';

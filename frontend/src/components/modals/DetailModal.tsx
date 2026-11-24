@@ -1,119 +1,155 @@
-import { X, MapPin, Clock, Info, ArrowRight } from 'lucide-react';
+import { useState } from 'react';
+import { X, MapPin, Clock, Info, Eye } from 'lucide-react';
 import { PetReport } from '../../types/report';
+import { Sighting } from '../../types/sighting';
+import { SightingModal } from './SightingModal';
 
 interface DetailModalProps {
   report: PetReport | null;
   onClose: () => void;
-  onHaveInfo: (report: PetReport) => void;
+  onHaveInfo?: (report: PetReport) => void;
+  onSightingCreated?: (sighting: Sighting) => void;
 }
 
 export const DetailModal = ({
   report,
   onClose,
   onHaveInfo,
+  onSightingCreated,
 }: DetailModalProps) => {
+  const [isSightingModalOpen, setIsSightingModalOpen] = useState(false);
+
   if (!report) return null;
 
+  const handleSightingSuccess = (sighting: Sighting) => {
+    if (onSightingCreated) {
+      onSightingCreated(sighting);
+    }
+  };
+
   return (
-    <div
-      className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex p-4 sm:p-6 overflow-y-auto overscroll-contain"
-      onClick={onClose}
-    >
+    <>
       <div
-        className="bg-white rounded-3xl max-w-lg w-full overflow-hidden shadow-2xl relative m-auto"
-        role="dialog"
-        aria-modal="true"
-        onClick={(e) => e.stopPropagation()}
+        className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex p-4 sm:p-6 overflow-y-auto overscroll-contain"
+        onClick={onClose}
       >
-        {/* Close Button */}
-        <button
-          onClick={onClose}
-          className="absolute top-4 right-4 z-10 w-9 h-9 rounded-full bg-white/90 hover:bg-white shadow-md flex items-center justify-center text-gray-700 transition-colors"
-          aria-label="Cerrar ventana"
+        <div
+          className="bg-white rounded-3xl max-w-lg w-full overflow-hidden shadow-2xl relative m-auto"
+          role="dialog"
+          aria-modal="true"
+          onClick={(e) => e.stopPropagation()}
         >
-          <X className="w-4 h-4" />
-        </button>
+          {/* Close Button */}
+          <button
+            onClick={onClose}
+            className="absolute top-4 right-4 z-10 w-9 h-9 rounded-full bg-white/90 hover:bg-white shadow-md flex items-center justify-center text-gray-700 transition-colors"
+            aria-label="Cerrar ventana"
+          >
+            <X className="w-4 h-4" />
+          </button>
 
-        {/* Modal Image */}
-        <div className="relative aspect-[16/10] w-full bg-gray-100">
-          <img
-            src={report.imageUrl}
-            alt={report.name}
-            className="w-full h-full object-cover"
-          />
-          <div className="absolute bottom-3 left-4">
-            <span
-              className={`inline-block text-xs font-extrabold px-3 py-1 rounded-md tracking-wider uppercase shadow-md ${
-                report.badge === 'SE BUSCA'
-                  ? 'bg-[#FEF3C7] text-[#78350F]'
-                  : 'bg-[#DCFCE7] text-[#166534]'
-              }`}
-            >
-              {report.badge}
-            </span>
-          </div>
-        </div>
-
-        {/* Modal Content */}
-        <div className="p-6 sm:p-7 space-y-4">
-          <div>
-            <div className="flex items-center justify-between">
-              <h2 className="text-2xl font-bold text-gray-900">
-                {report.name}
-              </h2>
-              <span className="text-xs font-semibold px-2.5 py-1 bg-gray-100 text-gray-700 rounded-full">
-                {report.species}
-              </span>
-            </div>
-            <p className="text-sm text-gray-600 mt-2 leading-relaxed">
-              {report.description}
-            </p>
-          </div>
-
-          {/* Metadata badges */}
-          <div className="flex flex-wrap gap-2 pt-1">
-            {report.traits.map((trait) => (
+          {/* Modal Image */}
+          <div className="relative aspect-[16/10] w-full bg-gray-100">
+            <img
+              src={report.imageUrl}
+              alt={report.name}
+              className="w-full h-full object-cover"
+            />
+            <div className="absolute bottom-3 left-4">
               <span
-                key={trait}
-                className="text-xs font-medium bg-emerald-50 text-emerald-800 px-2.5 py-1 rounded-lg border border-emerald-100"
+                className={`inline-block text-xs font-extrabold px-3 py-1 rounded-md tracking-wider uppercase shadow-md ${
+                  report.badge === 'SE BUSCA'
+                    ? 'bg-[#FEF3C7] text-[#78350F]'
+                    : report.badge === 'AVISTAMIENTO'
+                    ? 'bg-blue-100 text-blue-900'
+                    : 'bg-[#DCFCE7] text-[#166534]'
+                }`}
               >
-                {trait}
+                {report.badge}
               </span>
-            ))}
-          </div>
-
-          {/* Location & Time */}
-          <div className="pt-2 border-t border-gray-100 flex flex-col gap-2 text-xs text-gray-600">
-            <div className="flex items-center gap-2">
-              <MapPin className="w-4 h-4 text-petlink-green-600 shrink-0" />
-              <span>{report.location}</span>
-            </div>
-            <div className="flex items-center gap-2 text-gray-400">
-              <Clock className="w-4 h-4 shrink-0" />
-              <span>{report.timeAgo}</span>
             </div>
           </div>
 
-          {/* Notice box */}
-          <div className="bg-gray-50 border border-gray-200/80 rounded-xl p-3 flex items-start gap-2.5 text-xs text-gray-600">
-            <Info className="w-4 h-4 text-gray-500 shrink-0 mt-0.5" />
-            <span>
-              Ubicación aproximada. Si tienes información sobre este caso, comunícala de forma segura sin compartir datos bancarios ni privados.
-            </span>
-          </div>
+          {/* Modal Content */}
+          <div className="p-6 sm:p-7 space-y-4">
+            <div>
+              <div className="flex items-center justify-between">
+                <h2 className="text-2xl font-bold text-gray-900">
+                  {report.name}
+                </h2>
+                <span className="text-xs font-semibold px-2.5 py-1 bg-gray-100 text-gray-700 rounded-full">
+                  {report.species}
+                </span>
+              </div>
+              <p className="text-sm text-gray-600 mt-2 leading-relaxed">
+                {report.description}
+              </p>
+            </div>
 
-          {/* Action button */}
-          <div className="pt-2">
-            <button
-              onClick={() => onHaveInfo(report)}
-              className="w-full bg-petlink-green-600 hover:bg-petlink-green-700 text-white font-medium py-3 rounded-xl transition-colors shadow-sm flex items-center justify-center gap-2 text-sm"
-            >
-              <span>Tengo información</span>
-              <ArrowRight className="w-4 h-4" />
-            </button>
+            {/* Metadata badges */}
+            <div className="flex flex-wrap gap-2 pt-1">
+              {report.traits.map((trait) => (
+                <span
+                  key={trait}
+                  className="text-xs font-medium bg-emerald-50 text-emerald-800 px-2.5 py-1 rounded-lg border border-emerald-100"
+                >
+                  {trait}
+                </span>
+              ))}
+            </div>
+
+            {/* Location & Time */}
+            <div className="pt-2 border-t border-gray-100 flex flex-col gap-2 text-xs text-gray-600">
+              <div className="flex items-center gap-2">
+                <MapPin className="w-4 h-4 text-petlink-green-600 shrink-0" />
+                <span>{report.location}</span>
+              </div>
+              <div className="flex items-center gap-2 text-gray-400">
+                <Clock className="w-4 h-4 shrink-0" />
+                <span>{report.timeAgo}</span>
+              </div>
+            </div>
+
+            {/* Notice box */}
+            <div className="bg-gray-50 border border-gray-200/80 rounded-xl p-3 flex items-start gap-2.5 text-xs text-gray-600">
+              <Info className="w-4 h-4 text-gray-500 shrink-0 mt-0.5" />
+              <span>
+                Ubicación aproximada. Si viste a este animal, registra un avistamiento para aportar coordenadas y fotografía sin exponer datos personales.
+              </span>
+            </div>
+
+            {/* Action buttons (RF-26: Reportar avistamiento vinculado a este reporte) */}
+            <div className="pt-2 space-y-2">
+              <button
+                type="button"
+                onClick={() => setIsSightingModalOpen(true)}
+                className="w-full bg-petlink-green-600 hover:bg-petlink-green-700 text-white font-semibold py-3 rounded-xl transition-colors shadow-sm flex items-center justify-center gap-2 text-sm"
+              >
+                <Eye className="w-4 h-4" />
+                <span>Reportar avistamiento de {report.name}</span>
+              </button>
+
+              {onHaveInfo && (
+                <button
+                  type="button"
+                  onClick={() => onHaveInfo(report)}
+                  className="w-full bg-gray-100 hover:bg-gray-200 text-gray-700 font-medium py-2.5 rounded-xl transition-colors text-xs text-center"
+                >
+                  Canal de contacto directo
+                </button>
+              )}
+            </div>
           </div>
         </div>
       </div>
-    </div>
+
+      {/* Modal de Registro de Avistamiento vinculado (RF-26) */}
+      <SightingModal
+        report={report}
+        isOpen={isSightingModalOpen}
+        onClose={() => setIsSightingModalOpen(false)}
+        onSightingCreated={handleSightingSuccess}
+      />
+    </>
   );
 };

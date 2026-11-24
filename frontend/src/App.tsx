@@ -1,5 +1,5 @@
 import { useState, useMemo, useEffect, useCallback } from 'react';
-import { Navbar } from './components/layout/Navbar';
+import { Navbar, AppView } from './components/layout/Navbar';
 import { Footer } from './components/layout/Footer';
 import { Hero } from './components/home/Hero';
 import { ActionCards } from './components/home/ActionCards';
@@ -11,16 +11,38 @@ import { AlertBanner } from './components/home/AlertBanner';
 import { ReportModal } from './components/modals/ReportModal';
 import { DetailModal } from './components/modals/DetailModal';
 import { AuthModal } from './components/modals/AuthModal';
+import { AdoptionDetailModal } from './components/modals/AdoptionDetailModal';
+import { AdoptionsCatalog } from './components/adoptions/AdoptionsCatalog';
+import { ShelterDashboard } from './components/shelters/ShelterDashboard';
 import { useAuth } from './context/AuthContext';
 
 import { INITIAL_ADOPTIONS } from './data/initialAdoptions';
 import { PetReport, FilterKind, ReportKind } from './types/report';
 import { AdoptionPet } from './types/adoption';
 import { fetchReports } from './services/reportsService';
+import { fetchAdoptionPets } from './services/adoptionsService';
+
+function getViewFromPathname(pathname: string): AppView {
+  const normalized = pathname.toLowerCase().replace(/\/+$/, '') || '/';
+  if (normalized === '/adopciones') return 'adoptions';
+  if (normalized === '/refugios') return 'shelter-dashboard';
+  return 'home';
+}
+
+function getPathnameFromView(view: AppView): string {
+  if (view === 'adoptions') return '/adopciones';
+  if (view === 'shelter-dashboard') return '/refugios';
+  return '/';
+}
 
 export default function App() {
+  const [currentView, setCurrentView] = useState<AppView>(() =>
+    typeof window !== 'undefined' ? getViewFromPathname(window.location.pathname) : 'home'
+  );
   const [reports, setReports] = useState<PetReport[]>([]);
-  const [adoptions] = useState<AdoptionPet[]>(INITIAL_ADOPTIONS);
+  const [adoptions, setAdoptions] = useState<AdoptionPet[]>(INITIAL_ADOPTIONS);
+  const [sessionPublishedPets, setSessionPublishedPets] = useState<AdoptionPet[]>([]);
+  const [selectedAdoptionPet, setSelectedAdoptionPet] = useState<AdoptionPet | null>(null);
 
   const [activeFilter, setActiveFilter] = useState<FilterKind>('Todos los reportes');
   const [searchLocation, setSearchLocation] = useState<string>('');
@@ -31,6 +53,26 @@ export default function App() {
   const [isAuthModalOpen, setIsAuthModalOpen] = useState<boolean>(false);
 
   const [toastMessage, setToastMessage] = useState<string | null>(null);
+
+  const navigateToView = useCallback((view: AppView) => {
+    setCurrentView(view);
+    if (typeof window !== 'undefined') {
+      const targetPath = getPathnameFromView(view);
+      if (window.location.pathname !== targetPath) {
+        window.history.pushState({ view }, '', targetPath);
+      }
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  }, []);
+
+  // Sincronización con los botones Atrás/Adelante del navegador (ruta /adopciones, /refugios, /)
+  useEffect(() => {
+    const handlePopState = () => {
+      setCurrentView(getViewFromPathname(window.location.pathname));
+    };
+    window.addEventListener('popstate', handlePopState);
+    return () => window.removeEventListener('popstate', handlePopState);
+  }, []);
 
   const loadReports = useCallback(async () => {
     try {
@@ -60,6 +102,21 @@ export default function App() {
   useEffect(() => {
     void loadReports();
   }, [loadReports]);
+
+  // Cargar vista previa de adopciones desde el backend (con fallback inteligente a catálogo local)
+  useEffect(() => {
+    let isMounted = true;
+    const loadAdoptionsPreview = async () => {
+      const result = await fetchAdoptionPets({ page: 1, limit: 6 }, sessionPublishedPets);
+      if (isMounted) {
+        setAdoptions(result.items);
+      }
+    };
+    void loadAdoptionsPreview();
+    return () => {
+      isMounted = false;
+    };
+  }, [sessionPublishedPets]);
 
   const showToast = (msg: string) => {
     setToastMessage(msg);
@@ -144,6 +201,7 @@ export default function App() {
           ? 'https://images.unsplash.com/photo-1514888286974-6c03e2ca1dba?auto=format&fit=crop&w=800&q=80'
           : 'https://images.unsplash.com/photo-1552053831-71594a27632d?auto=format&fit=crop&w=800&q=80',
       description: newReport.description,
+      coordinates: { lat: 19.70595, lng: -101.19498 },
     };
 
     setReports((prev) => [reportItem, ...prev]);
@@ -155,82 +213,100 @@ export default function App() {
       <Navbar
         onOpenReportModal={() => setReportModalMode('lost')}
         onOpenAuthModal={() => setIsAuthModalOpen(true)}
+        currentView={currentView}
+        onNavigate={navigateToView}
       />
 
       {/* Main Content */}
       <main className="flex-1">
-        {/* Hero Section with stylized map */}
-        <Hero
-          onSelectMapCategory={(cat) => {
-            if (cat === 'Todos') {
-              setSearchSpecies('Todas las mascotas');
-            } else if (cat === 'Perros') {
-              setSearchSpecies('Perro');
-            } else if (cat === 'Gatos') {
-              setSearchSpecies('Gato');
-            } else {
-              setSearchSpecies('Otro');
+        {currentView === 'adoptions' ? (
+          <AdoptionsCatalog
+            onBackToHome={() => navigateToView('home')}
+            extraPets={sessionPublishedPets}
+            onApplyForAdoption={(pet) =>
+              showToast(
+                `Prototipo Sprint 4: La solicitud socioeconómica y seguimiento privado para adoptar a "${pet.name}" se habilitará en la siguiente fase.`
+              )
             }
-          }}
-        />
+          />
+        ) : currentView === 'shelter-dashboard' ? (
+          <ShelterDashboard
+            onBackToHome={() => navigateToView('home')}
+            onOpenAdoptionDetail={(pet) => setSelectedAdoptionPet(pet)}
+            onPetPublishedExternal={(pet) =>
+              setSessionPublishedPets((prev) => [pet, ...prev])
+            }
+          />
+        ) : (
+          <>
+            {/* Hero Section with OpenStreetMap + Leaflet map */}
+            <Hero
+              reports={reports}
+              onSelectReport={(r) => setSelectedReport(r)}
+              onSelectMapCategory={(cat) => {
+                if (cat === 'Todos') {
+                  setSearchSpecies('Todas las mascotas');
+                } else if (cat === 'Perros') {
+                  setSearchSpecies('Perro');
+                } else if (cat === 'Gatos') {
+                  setSearchSpecies('Gato');
+                } else {
+                  setSearchSpecies('Otro');
+                }
+              }}
+            />
 
-        {/* Action Cards (Perdí / Encontré) */}
-        <ActionCards onTriggerReport={(kind) => setReportModalMode(kind)} />
+            {/* Action Cards (Perdí / Encontré) */}
+            <ActionCards onTriggerReport={(kind) => setReportModalMode(kind)} />
 
-        {/* Quick Search */}
-        <QuickSearch onSearch={handleQuickSearch} />
+            {/* Quick Search */}
+            <QuickSearch onSearch={handleQuickSearch} />
 
-        {/* Recent Reports */}
-        <RecentReports
-          reports={filteredReports}
-          activeFilter={activeFilter}
-          onFilterChange={(f: FilterKind) => {
-            setActiveFilter(f);
-            setSearchLocation('');
-            setSearchSpecies('Todas las mascotas');
-          }}
-          onSelectReport={(r: PetReport) => setSelectedReport(r)}
-          onViewAllReports={() => {
-            setActiveFilter('Todos los reportes');
-            setSearchLocation('');
-            setSearchSpecies('Todas las mascotas');
-          }}
-          onExploreMap={() => {
-            const el = document.getElementById('inicio');
-            if (el) el.scrollIntoView({ behavior: 'smooth' });
-          }}
-          onViewMyZone={() => {
-            showToast('Mostrando reportes ordenados por cercanía en esta demostración.');
-          }}
-        />
+            {/* Recent Reports */}
+            <RecentReports
+              reports={filteredReports}
+              activeFilter={activeFilter}
+              onFilterChange={(f: FilterKind) => {
+                setActiveFilter(f);
+                setSearchLocation('');
+                setSearchSpecies('Todas las mascotas');
+              }}
+              onSelectReport={(r: PetReport) => setSelectedReport(r)}
+              onViewAllReports={() => {
+                setActiveFilter('Todos los reportes');
+                setSearchLocation('');
+                setSearchSpecies('Todas las mascotas');
+              }}
+              onExploreMap={() => {
+                const el = document.getElementById('inicio');
+                if (el) el.scrollIntoView({ behavior: 'smooth' });
+              }}
+              onViewMyZone={() => {
+                showToast('Mostrando reportes ordenados por cercanía en esta demostración.');
+              }}
+            />
 
-        {/* How It Works */}
-        <HowItWorks />
+            {/* How It Works */}
+            <HowItWorks />
 
-        {/* Adoptions Section */}
-        <AdoptionsSection
-          adoptions={adoptions}
-          onSelectPet={(pet: AdoptionPet) =>
-            showToast(
-              `Prototipo Sprint 1: El perfil completo y proceso de solicitud para "${pet.name}" con "${pet.shelterName}" estará disponible en el módulo de adopciones.`
-            )
-          }
-          onViewAllAdoptions={() =>
-            showToast('El catálogo completo de adopciones con refugios verificados se activará en el módulo de adopciones.')
-          }
-          onViewShelters={() =>
-            showToast('El directorio de refugios validados se integrará con las tablas de PostgreSQL.')
-          }
-        />
+            {/* Adoptions Section */}
+            <AdoptionsSection
+              adoptions={adoptions}
+              onSelectPet={(pet: AdoptionPet) => setSelectedAdoptionPet(pet)}
+              onViewAllAdoptions={() => navigateToView('adoptions')}
+              onViewShelters={() => navigateToView('shelter-dashboard')}
+            />
 
-        {/* Alert Callout Banner */}
-        <AlertBanner
-          onRegisterAlerts={() =>
-            showToast(
-              'Las alertas de proximidad geolocalizadas se notificarán dentro de la plataforma PETLINK y por correo registrado.'
-            )
-          }
-        />
+            {/* Alert Callout Banner */}
+            <AlertBanner
+              onRegisterAlerts={() =>
+                showToast(
+                  'Las alertas de proximidad geolocalizadas se notificarán dentro de la plataforma PETLINK y por correo registrado.'
+                )
+              }
+            />
+          </>
+        )}
       </main>
 
       {/* Footer */}
@@ -256,6 +332,38 @@ export default function App() {
         onHaveInfo={(r) => {
           showToast(`Prototipo: El canal de contacto seguro para el reporte de "${r.name}" se habilitará en la fase de backend.`);
           setSelectedReport(null);
+        }}
+        onSightingCreated={(sighting) => {
+          showToast(`¡Avistamiento registrado para ${selectedReport?.name || 'la mascota'}!`);
+          const sightingReport: PetReport = {
+            id: sighting.id,
+            name: `Avistamiento de ${selectedReport?.name || 'Mascota'}`,
+            kind: 'sighting',
+            badge: 'AVISTAMIENTO',
+            species: selectedReport?.species || 'Otro',
+            traits: ['Avistamiento comunitario', sighting.ubicacion.referencia || 'Zona aproximada'],
+            location: sighting.ubicacion.referencia || selectedReport?.location || 'Morelia, Michoacán',
+            timeAgo: 'Hace unos momentos',
+            imageUrl: sighting.evidencia[0] || selectedReport?.imageUrl || '',
+            description: sighting.observacion,
+            coordinates: {
+              lat: sighting.ubicacion.coordinates[1],
+              lng: sighting.ubicacion.coordinates[0],
+            },
+          };
+          setReports((prev) => [sightingReport, ...prev]);
+        }}
+      />
+
+      <AdoptionDetailModal
+        pet={selectedAdoptionPet}
+        isOpen={Boolean(selectedAdoptionPet)}
+        onClose={() => setSelectedAdoptionPet(null)}
+        onApplyForAdoption={(pet) => {
+          showToast(
+            `Prototipo Sprint 4: La solicitud socioeconómica y seguimiento privado para adoptar a "${pet.name}" se habilitará en la siguiente fase.`
+          );
+          setSelectedAdoptionPet(null);
         }}
       />
 

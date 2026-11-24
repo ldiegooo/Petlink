@@ -83,6 +83,19 @@ export function mapBackendReportToFrontend(item: BackendReport): PetReport {
       ? 'https://images.unsplash.com/photo-1514888286974-6c03e2ca1dba?auto=format&fit=crop&w=800&q=80'
       : 'https://images.unsplash.com/photo-1552053831-71594a27632d?auto=format&fit=crop&w=800&q=80';
 
+  let coordinates: { lat: number; lng: number } | undefined;
+  if (
+    item.ubicacion &&
+    Array.isArray(item.ubicacion.coordinates) &&
+    item.ubicacion.coordinates.length >= 2
+  ) {
+    const lng = item.ubicacion.coordinates[0];
+    const lat = item.ubicacion.coordinates[1];
+    if (typeof lat === 'number' && typeof lng === 'number' && !isNaN(lat) && !isNaN(lng)) {
+      coordinates = { lat, lng };
+    }
+  }
+
   return {
     id: item._id,
     name: item.mascota.nombre || 'Mascota sin nombre',
@@ -94,6 +107,7 @@ export function mapBackendReportToFrontend(item: BackendReport): PetReport {
     timeAgo: formatTimeAgo(item.creadoEn || item.fechaEvento),
     imageUrl: item.mascota.fotos?.[0] || defaultImg,
     description: item.descripcion || item.mascota.caracteristicasDistintivas || '',
+    coordinates,
   };
 }
 

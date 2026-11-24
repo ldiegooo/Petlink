@@ -97,6 +97,8 @@ export const RecentReports = ({
                     className={`inline-block text-[11px] font-extrabold px-2.5 py-1 rounded tracking-wider uppercase shadow-xs ${
                       report.badge === 'SE BUSCA'
                         ? 'bg-[#FEF3C7] text-[#78350F]'
+                        : report.badge === 'AVISTAMIENTO'
+                        ? 'bg-blue-100 text-blue-900'
                         : 'bg-[#DCFCE7] text-[#166534]'
                     }`}
                   >
