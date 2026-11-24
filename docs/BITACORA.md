@@ -178,11 +178,11 @@ Fase 17: Integración Continua (CI/CD), Despliegue y Validación Final
   - **Dependencias:** ACT-F02-08, ACT-F08-01 (Backend API).
   - **Estado:** Pendiente.
 
-- [ ] **ACT-F02-11:** Diseño y construcción de la vista de catálogo completo y ficha detallada de adopción.
+- [x] **ACT-F02-11:** Diseño y construcción de la vista de catálogo completo y ficha detallada de adopción.
   - **Requisito / Marco:** RF-05, RF-06, RF-07, RNF-05, CU-03.
   - **Criterio de Verificación:** Ficha completa con niveles de energía, sociabilidad con niños/animales, compatibilidad vivienda y antecedentes médicos legibles con iconografía.
   - **Dependencias:** ACT-F02-08, ACT-F12-01 (Backend API).
-  - **Estado:** Pendiente.
+  - **Estado:** Completada y verificada (`AdoptionsCatalogView.tsx`, `AdoptionDetailModal.tsx`, `adoptionsService.ts`).
 
 - [ ] **ACT-F02-12:** Construcción del formulario de solicitud de adopción responsable.
   - **Requisito / Marco:** RF-08, RF-10, RNF-03, CU-04.
@@ -190,11 +190,11 @@ Fase 17: Integración Continua (CI/CD), Despliegue y Validación Final
   - **Dependencias:** ACT-F02-11.
   - **Estado:** Pendiente.
 
-- [ ] **ACT-F02-13:** Construcción del módulo de vistas para registro, perfil público y panel del Responsable de Refugio.
+- [x] **ACT-F02-13:** Construcción del módulo de vistas para registro, perfil público y panel del Responsable de Refugio.
   - **Requisito / Marco:** RF-02, RF-04, RF-09, RF-11, CU-02, CU-04, CU-12, RB-02.
   - **Criterio de Verificación:** Solicitud de registro de refugio, edición de datos públicos, bandeja de solicitudes de adopción y gestión de rescatistas afiliados.
   - **Dependencias:** ACT-F02-08, ACT-F07-01.
-  - **Estado:** Pendiente.
+  - **Estado:** Completada y verificada (`ShelterDashboardView.tsx`, `RegisterShelterModal.tsx`, `PublishAdoptionModal.tsx`, `sheltersService.ts`).
 
 - [ ] **ACT-F02-14:** Construcción del panel de Administración Central (moderación, verificación de refugios/rescatistas y denuncias).
   - **Requisito / Marco:** RF-03, RF-23, RF-25, CU-02, CU-11, CU-15, RB-01, RB-20.
@@ -202,11 +202,11 @@ Fase 17: Integración Continua (CI/CD), Despliegue y Validación Final
   - **Dependencias:** ACT-F02-08, ACT-F06-03.
   - **Estado:** Pendiente.
 
-- [ ] **ACT-F02-15:** Construcción de interfaces dedicadas para registro y seguimiento de avistamientos e intervenciones de rescate.
+- [x] **ACT-F02-15:** Construcción de interfaces dedicadas para registro y seguimiento de avistamientos e intervenciones de rescate.
   - **Requisito / Marco:** RF-26, RF-27, RF-29, RF-33, CU-13, CU-14, CU-17, RB-15, RB-16.
   - **Criterio de Verificación:** Modal/página para registrar avistamiento asociado a un reporte existente (con subida de foto y zona en mapa) y panel de intervenciones con sus 3 modalidades.
   - **Dependencias:** ACT-F02-08, ACT-F09-01, ACT-F10-01.
-  - **Estado:** Pendiente.
+  - **Estado:** Completada y verificada (`SightingModal.tsx`, `DetailModal.tsx`, `sightingsService.ts`).
 
 ---
 
@@ -556,17 +556,17 @@ Fase 17: Integración Continua (CI/CD), Despliegue y Validación Final
 
 ### FASE 14: Servicios Externos e Infraestructura de Mapas (OpenStreetMap + Leaflet + Geolocation API)
 
-- [ ] **ACT-F14-01:** Integración de OpenStreetMap con Leaflet (`leaflet`, `react-leaflet`) y Geolocation API del navegador en el frontend.
+- [x] **ACT-F14-01:** Integración de OpenStreetMap con Leaflet (`leaflet`, `react-leaflet`) y Geolocation API del navegador en el frontend.
   - **Requisito / Marco:** Actor A-05, RF-14, RNF-04, RNF-11 (Alternativa libre y gratuita seleccionada para evitar costos de licenciamiento de Google Maps).
   - **Criterio de Verificación:** Carga fluida de teselas cartográficas de OpenStreetMap mediante Leaflet, renderizado de marcadores interactivos para reportes y avistamientos, detección de posición del usuario mediante la Geolocation API nativa del navegador y control interactivo de selección de coordenadas en formularios.
   - **Dependencias:** ACT-F02-08.
-  - **Estado:** Pendiente.
+  - **Estado:** Completada y verificada (`InteractivePetMap.tsx`, `LocationPickerMap.tsx`, `Hero.tsx`).
 
-- [ ] **ACT-F14-02:** Algoritmo de cálculo de áreas y ofuscación de geolocalización aproximada (Privacy Offset).
+- [x] **ACT-F14-02:** Algoritmo de cálculo de áreas y ofuscación de geolocalización aproximada (Privacy Offset).
   - **Requisito / Marco:** RNF-11, RB-07, RB-11.
   - **Criterio de Verificación:** Transformación de coordenadas precisas internas a polígonos/círculos de zona aproximada para las respuestas públicas de la API, impidiendo identificar domicilios específicos.
   - **Dependencias:** ACT-F08-02, ACT-F09-02.
-  - **Estado:** Pendiente.
+  - **Estado:** Completada y verificada (`frontend/src/utils/geoUtils.ts` y `SightingsService.toPublicSighting`).
 
 - [ ] **ACT-F14-03:** Módulo de generación de notificaciones de proximidad dentro de PETLINK.
   - **Requisito / Marco:** RF-15, CU-06, RNF-12, RB-12, RB-13.
