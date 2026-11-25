@@ -18,10 +18,14 @@ export const DetailModal = ({
   onSightingCreated,
 }: DetailModalProps) => {
   const [isSightingModalOpen, setIsSightingModalOpen] = useState(false);
+  const [lastSightingMessage, setLastSightingMessage] = useState<string | null>(null);
 
   if (!report) return null;
 
   const handleSightingSuccess = (sighting: Sighting) => {
+    setLastSightingMessage(
+      `¡Avistamiento de ${report.name} publicado con éxito! Quedó registrado en estado PENDIENTE de validación.`
+    );
     if (onSightingCreated) {
       onSightingCreated(sighting);
     }
@@ -30,11 +34,11 @@ export const DetailModal = ({
   return (
     <>
       <div
-        className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex p-4 sm:p-6 overflow-y-auto overscroll-contain"
+        className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4 sm:p-6 overflow-y-auto"
         onClick={onClose}
       >
         <div
-          className="bg-white rounded-3xl max-w-lg w-full overflow-hidden shadow-2xl relative m-auto"
+          className="bg-white rounded-3xl max-w-lg w-full max-h-[88vh] overflow-y-auto shadow-2xl relative my-auto"
           role="dialog"
           aria-modal="true"
           onClick={(e) => e.stopPropagation()}
@@ -117,6 +121,12 @@ export const DetailModal = ({
                 Ubicación aproximada. Si viste a este animal, registra un avistamiento para aportar coordenadas y fotografía sin exponer datos personales.
               </span>
             </div>
+
+            {lastSightingMessage && (
+              <div className="bg-emerald-50 border border-emerald-200 rounded-xl p-3 text-xs text-emerald-800 font-semibold">
+                {lastSightingMessage}
+              </div>
+            )}
 
             {/* Action buttons (RF-26: Reportar avistamiento vinculado a este reporte) */}
             <div className="pt-2 space-y-2">

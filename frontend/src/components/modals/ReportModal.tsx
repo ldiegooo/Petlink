@@ -176,11 +176,11 @@ export const ReportModal = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex p-4 sm:p-6 overflow-y-auto overscroll-contain"
+      className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4 sm:p-6 overflow-y-auto"
       onClick={handleResetAndClose}
     >
       <div
-        className="bg-white rounded-3xl max-w-lg w-full p-6 sm:p-8 shadow-2xl relative m-auto"
+        className="bg-white rounded-3xl max-w-lg w-full max-h-[88vh] overflow-y-auto p-6 sm:p-8 shadow-2xl relative my-auto"
         role="dialog"
         aria-modal="true"
         onClick={(e) => e.stopPropagation()}

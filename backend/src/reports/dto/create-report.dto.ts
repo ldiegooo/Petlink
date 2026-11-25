@@ -24,6 +24,10 @@ export class UbicacionDto {
   @ArrayMaxSize(2)
   @IsNumber({}, { each: true })
   coordinates!: number[]; // [longitud, latitud]
+
+  @IsString()
+  @IsOptional()
+  referencia?: string;
 }
 
 export class MascotaDetalleDto {

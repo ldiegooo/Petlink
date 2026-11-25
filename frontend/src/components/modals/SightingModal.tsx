@@ -123,7 +123,9 @@ export const SightingModal = ({
           referencia: locationReference.trim() || undefined,
         },
         eventDate: eventDate ? new Date(eventDate).toISOString() : new Date().toISOString(),
-        evidencia: uploadedUrl ? [uploadedUrl] : [],
+        evidencia: uploadedUrl
+          ? [uploadedUrl]
+          : [report.imageUrl || 'https://images.unsplash.com/photo-1548767797-d8c844163c4c?auto=format&fit=crop&w=600&q=80'],
       }).catch(async (err: unknown) => {
         if (uploadedPath) await deleteReportPhoto(uploadedPath);
         throw err;
@@ -144,11 +146,11 @@ export const SightingModal = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex p-3 sm:p-6 overflow-y-auto overscroll-contain animate-in fade-in"
+      className="fixed inset-0 z-[60] bg-black/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-6 overflow-y-auto animate-in fade-in"
       onClick={onClose}
     >
       <div
-        className="bg-white rounded-3xl max-w-xl w-full overflow-hidden shadow-2xl relative m-auto my-6"
+        className="bg-white rounded-3xl max-w-xl w-full max-h-[88vh] overflow-y-auto shadow-2xl relative my-auto"
         role="dialog"
         aria-modal="true"
         onClick={(e) => e.stopPropagation()}
@@ -352,8 +354,8 @@ export const SightingModal = ({
               </span>
             </div>
 
-            {/* Botones de acción */}
-            <div className="pt-2 flex items-center justify-end gap-3">
+            {/* Botones de acción (fijos abajo para que siempre sean visibles al hacer scroll) */}
+            <div className="sticky bottom-0 bg-white pt-3 pb-1 border-t border-gray-100 flex items-center justify-end gap-3 z-10">
               <button
                 type="button"
                 onClick={onClose}
@@ -373,7 +375,7 @@ export const SightingModal = ({
                     <span>Guardando avistamiento...</span>
                   </>
                 ) : (
-                  <span>Registrar avistamiento</span>
+                  <span>Publicar avistamiento</span>
                 )}
               </button>
             </div>

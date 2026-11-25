@@ -39,8 +39,8 @@ export async function createSighting(payload: CreateSightingPayload): Promise<Si
  */
 export async function fetchSightingsByReport(reporteId: string): Promise<Sighting[]> {
   try {
-    const response = await api.get<Sighting[]>(`/reports/${reporteId}/sightings`);
-    return response.data;
+    const response = await api.get<Sighting[] | { data: Sighting[] }>(`/reports/${reporteId}/sightings`);
+    return Array.isArray(response.data) ? response.data : response.data.data ?? [];
   } catch (err: unknown) {
     console.warn('PETLINK: No se pudieron obtener avistamientos desde backend:', err);
     return [];
