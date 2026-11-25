@@ -1,8 +1,27 @@
-import { useState } from 'react';
-import { X, MapPin, Clock, Info, Eye } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { X, MapPin, Clock, Info, Eye, CheckCircle2, XCircle } from 'lucide-react';
 import { PetReport } from '../../types/report';
-import { Sighting } from '../../types/sighting';
+import { Sighting, SightingStatus } from '../../types/sighting';
+import { fetchSightingsByReport } from '../../services/sightingsService';
 import { SightingModal } from './SightingModal';
+
+const SIGHTING_STATUS_BADGE: Record<
+  SightingStatus,
+  { label: string; className: string }
+> = {
+  PENDIENTE: {
+    label: 'Pendiente de validación',
+    className: 'bg-amber-100 text-amber-800 border-amber-200',
+  },
+  VALIDADO: {
+    label: 'Validado',
+    className: 'bg-emerald-100 text-emerald-800 border-emerald-200',
+  },
+  DESCARTADO: {
+    label: 'Descartado',
+    className: 'bg-rose-100 text-rose-800 border-rose-200',
+  },
+};
 
 interface DetailModalProps {
   report: PetReport | null;
@@ -19,6 +38,32 @@ export const DetailModal = ({
 }: DetailModalProps) => {
   const [isSightingModalOpen, setIsSightingModalOpen] = useState(false);
   const [lastSightingMessage, setLastSightingMessage] = useState<string | null>(null);
+  const [reportSightings, setReportSightings] = useState<Sighting[]>([]);
+  const [loadingSightings, setLoadingSightings] = useState(false);
+
+  useEffect(() => {
+    if (!report) {
+      setReportSightings([]);
+      return;
+    }
+    const isMongoId = /^[a-f\d]{24}$/i.test(report.id);
+    if (!isMongoId) {
+      setReportSightings([]);
+      return;
+    }
+    let active = true;
+    setLoadingSightings(true);
+    fetchSightingsByReport(report.id)
+      .then((items) => {
+        if (active) setReportSightings(items);
+      })
+      .finally(() => {
+        if (active) setLoadingSightings(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [report]);
 
   if (!report) return null;
 
@@ -26,6 +71,7 @@ export const DetailModal = ({
     setLastSightingMessage(
       `¡Avistamiento de ${report.name} publicado con éxito! Quedó registrado en estado PENDIENTE de validación.`
     );
+    setReportSightings((prev) => [sighting, ...prev]);
     if (onSightingCreated) {
       onSightingCreated(sighting);
     }
@@ -121,6 +167,61 @@ export const DetailModal = ({
                 Ubicación aproximada. Si viste a este animal, registra un avistamiento para aportar coordenadas y fotografía sin exponer datos personales.
               </span>
             </div>
+
+            {/* Avistamientos comunitarios públicos anonimizados (RF-26, RF-27, RB-10) */}
+            {(loadingSightings || reportSightings.length > 0) && (
+              <div className="pt-2 border-t border-gray-100 space-y-2.5">
+                <h3 className="text-xs font-bold text-gray-900 uppercase tracking-wider flex items-center gap-1.5">
+                  <Eye className="w-3.5 h-3.5 text-petlink-green-600" />
+                  <span>Avistamientos reportados ({reportSightings.length})</span>
+                </h3>
+                {loadingSightings ? (
+                  <p className="text-xs text-gray-500">Consultando avistamientos...</p>
+                ) : (
+                  <ul className="space-y-2 max-h-44 overflow-y-auto pr-1">
+                    {reportSightings.map((s) => {
+                      const badge = SIGHTING_STATUS_BADGE[s.estadoRevision] ?? SIGHTING_STATUS_BADGE.PENDIENTE;
+                      const approxCoords = s.ubicacionAproximada?.coordinates ?? s.ubicacion?.coordinates;
+                      return (
+                        <li
+                          key={s.id}
+                          className="p-2.5 rounded-xl bg-gray-50 border border-gray-200/80 text-xs space-y-1"
+                        >
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="text-[11px] text-gray-500">
+                              {new Date(s.eventDate).toLocaleDateString('es-MX')}
+                            </span>
+                            <span
+                              className={`inline-flex items-center gap-1 text-[10px] font-extrabold px-2 py-0.5 rounded-full border uppercase ${badge.className}`}
+                            >
+                              {s.estadoRevision === 'VALIDADO' && <CheckCircle2 className="w-3 h-3" />}
+                              {s.estadoRevision === 'DESCARTADO' && <XCircle className="w-3 h-3" />}
+                              <span>{badge.label}</span>
+                            </span>
+                          </div>
+                          <p className="text-gray-800 font-medium">{s.observacion}</p>
+                          {s.caracteristicasObservadas && (
+                            <p className="text-[11px] text-gray-600">
+                              Rasgos: {s.caracteristicasObservadas}
+                            </p>
+                          )}
+                          {Array.isArray(approxCoords) && approxCoords.length === 2 && (
+                            <p className="text-[11px] text-gray-500">
+                              Zona aprox.: {approxCoords[1].toFixed(2)}, {approxCoords[0].toFixed(2)}
+                            </p>
+                          )}
+                          {s.observacionesRevision && (
+                            <p className="text-[11px] text-emerald-800 bg-emerald-50/70 border border-emerald-100 rounded-lg px-2 py-1">
+                              Revisión administrativa: {s.observacionesRevision}
+                            </p>
+                          )}
+                        </li>
+                      );
+                    })}
+                  </ul>
+                )}
+              </div>
+            )}
 
             {lastSightingMessage && (
               <div className="bg-emerald-50 border border-emerald-200 rounded-xl p-3 text-xs text-emerald-800 font-semibold">

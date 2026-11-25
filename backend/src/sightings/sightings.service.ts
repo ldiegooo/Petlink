@@ -119,6 +119,83 @@ export class SightingsService {
   }
 
   /**
+   * Consulta administrativa global de avistamientos (GET /api/v1/admin/sightings).
+   * - Permite filtrar por `estadoRevision` (PENDIENTE, VALIDADO, DESCARTADO).
+   * - Expone ubicación exacta, evidencia e historial de revisión exclusivamente para ADMINISTRADOR.
+   * - Adjunta resumen de solo lectura del reporte asociado sin modificar `reportes_mascotas`.
+   */
+  async findAllForAdmin(status?: string) {
+    const validStatuses = Object.values(EstadoRevisionAvistamiento) as string[];
+    if (status && !validStatuses.includes(status)) {
+      throw new BadRequestException(
+        'status debe ser PENDIENTE, VALIDADO o DESCARTADO.',
+      );
+    }
+
+    const filter = status
+      ? { estadoRevision: status as EstadoRevisionAvistamiento }
+      : {};
+
+    const sightings = await this.sightingModel
+      .find(filter)
+      .sort({ capturedAt: -1 })
+      .lean()
+      .exec();
+
+    const uniqueReportIds = Array.from(
+      new Set(
+        sightings
+          .map((s) => String(s.reporteId))
+          .filter((id) => Types.ObjectId.isValid(id)),
+      ),
+    ).map((id) => new Types.ObjectId(id));
+
+    const reportsMap = new Map<string, Record<string, any>>();
+    if (uniqueReportIds.length > 0 && typeof this.reporteModel.find === 'function') {
+      const reports = await this.reporteModel
+        .find({ _id: { $in: uniqueReportIds } })
+        .lean()
+        .exec();
+      for (const rep of reports) {
+        reportsMap.set(String(rep._id), rep);
+      }
+    }
+
+    return sightings.map((item) => {
+      const reporteIdStr = String(item.reporteId);
+      const rep = reportsMap.get(reporteIdStr);
+      return {
+        _id: item._id,
+        id: String(item._id),
+        reporteId: reporteIdStr,
+        usuarioId: item.usuarioId,
+        observacion: item.observacion,
+        caracteristicasObservadas: item.caracteristicasObservadas ?? null,
+        ubicacion: item.ubicacion,
+        eventDate: item.eventDate,
+        capturedAt: item.capturedAt,
+        evidencia: item.evidencia,
+        estadoRevision: item.estadoRevision,
+        revisadoPor: item.revisadoPor ?? null,
+        fechaRevision: item.fechaRevision ?? null,
+        observacionesRevision: item.observacionesRevision ?? null,
+        creadoEn: item.creadoEn,
+        reporte: rep
+          ? {
+              id: String(rep._id),
+              tipoReporte: rep.tipoReporte,
+              estadoCaso: rep.estadoCaso,
+              estadoPublicacion: rep.estadoPublicacion,
+              nombreMascota: rep.mascota?.nombre ?? null,
+              especie: rep.mascota?.especie ?? null,
+              descripcion: rep.descripcion ?? null,
+            }
+          : null,
+      };
+    });
+  }
+
+  /**
    * TAREA-S3-06 (ACT-F09-03):
    * Moderación de un avistamiento (PENDIENTE, VALIDADO, DESCARTADO).
    * REGLA CRÍTICA (RF-27, RB-08, RB-24): Validar un avistamiento NUNCA modifica

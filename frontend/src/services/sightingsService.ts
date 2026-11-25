@@ -8,7 +8,12 @@ import { CreateSightingPayload, Sighting } from '../types/sighting';
 export async function createSighting(payload: CreateSightingPayload): Promise<Sighting> {
   try {
     const response = await api.post<Sighting>('/sightings', payload);
-    return response.data;
+    const raw = response.data;
+    return {
+      ...raw,
+      id: String(raw.id ?? raw._id ?? `AVIS-${Date.now().toString().slice(-4)}`),
+      ubicacion: raw.ubicacion ?? raw.ubicacionAproximada ?? payload.ubicacion,
+    };
   } catch (error: unknown) {
     console.warn(
       'PETLINK: El endpoint /sightings aún no está disponible en backend o hubo error de red. Generando registro local para demostración:',
@@ -40,7 +45,17 @@ export async function createSighting(payload: CreateSightingPayload): Promise<Si
 export async function fetchSightingsByReport(reporteId: string): Promise<Sighting[]> {
   try {
     const response = await api.get<Sighting[] | { data: Sighting[] }>(`/reports/${reporteId}/sightings`);
-    return Array.isArray(response.data) ? response.data : response.data.data ?? [];
+    const list = Array.isArray(response.data) ? response.data : response.data.data ?? [];
+    return list.map((item) => ({
+      ...item,
+      id: String(item.id ?? item._id ?? ''),
+      reporteId: String(item.reporteId ?? reporteId),
+      ubicacion: item.ubicacion ??
+        item.ubicacionAproximada ?? {
+          type: 'Point',
+          coordinates: [-101.19, 19.71],
+        },
+    }));
   } catch (err: unknown) {
     console.warn('PETLINK: No se pudieron obtener avistamientos desde backend:', err);
     return [];

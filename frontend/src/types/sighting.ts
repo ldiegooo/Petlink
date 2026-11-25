@@ -7,19 +7,42 @@ export type SightingStatus = 'PENDIENTE' | 'VALIDADO' | 'DESCARTADO';
 
 export interface Sighting {
   id: string;
+  _id?: string;
   reporteId: string;
   usuarioId?: string;
   observacion: string;
-  caracteristicasObservadas?: string;
+  caracteristicasObservadas?: string | null;
   ubicacion: {
     type: 'Point';
     coordinates: [number, number]; // [longitud, latitud] GeoJSON
     referencia?: string;
   };
+  ubicacionAproximada?: {
+    type: 'Point';
+    coordinates: [number, number];
+  };
   eventDate: string; // Fecha declarada del avistamiento
+  capturedAt?: string; // Fecha de recepción en el servidor
   evidencia: string[]; // URLs de fotos de evidencia
   estadoRevision: SightingStatus;
+  fechaRevision?: string | null;
+  observacionesRevision?: string | null;
   creadoEn: string;
+}
+
+export interface AdminSightingReportSummary {
+  id: string;
+  tipoReporte: string;
+  estadoCaso: string;
+  estadoPublicacion: string;
+  nombreMascota?: string | null;
+  especie?: string | null;
+  descripcion?: string | null;
+}
+
+export interface AdminSighting extends Sighting {
+  revisadoPor?: string | null;
+  reporte?: AdminSightingReportSummary | null;
 }
 
 export interface CreateSightingPayload {

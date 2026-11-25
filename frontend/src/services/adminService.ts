@@ -10,9 +10,11 @@ import type {
   RescuerRequestStatus,
   ShelterStatus,
 } from '../types/shelter';
+import type { AdminSighting, SightingStatus } from '../types/sighting';
 
 export type AdminShelterDecision = 'APROBADO' | 'RECHAZADO' | 'SUSPENDIDO';
 export type AdminRescuerDecision = 'APROBADA' | 'RECHAZADA' | 'SUSPENDIDA' | 'REVOCADA';
+export type AdminSightingDecision = 'VALIDADO' | 'DESCARTADO';
 
 export async function fetchAdminShelters(status?: ShelterStatus): Promise<AdminShelter[]> {
   try {
@@ -77,5 +79,48 @@ export async function fetchRescuerIneUrl(requestId: string): Promise<string> {
     return url;
   } catch (err) {
     throw new Error(describeApiError(err, 'No se pudo abrir el INE.'));
+  }
+}
+
+/**
+ * Listado administrativo global de avistamientos (GET /api/v1/admin/sightings).
+ * Exclusivo para ADMINISTRADOR. Incluye ubicación exacta, evidencia y reporte asociado.
+ */
+export async function fetchAdminSightings(status?: SightingStatus): Promise<AdminSighting[]> {
+  try {
+    const response = await api.get<AdminSighting[]>('/admin/sightings', {
+      params: status ? { status } : undefined,
+    });
+    if (!Array.isArray(response.data)) return [];
+    return response.data.map((item) => ({
+      ...item,
+      id: String(item.id ?? item._id ?? ''),
+      reporteId: String(item.reporteId ?? ''),
+    }));
+  } catch (err) {
+    throw new Error(describeApiError(err, 'No se pudieron consultar los avistamientos.'));
+  }
+}
+
+/**
+ * Dictaminación administrativa de un avistamiento (PATCH /api/v1/sightings/:id/review).
+ * Exclusivo para ADMINISTRADOR. Persiste estadoRevision, revisadoPor, fechaRevision y observacionesRevision.
+ */
+export async function reviewSighting(
+  sightingId: string,
+  estadoRevision: AdminSightingDecision,
+  observacionesRevision?: string
+): Promise<AdminSighting> {
+  try {
+    const response = await api.patch<AdminSighting>(`/sightings/${sightingId}/review`, {
+      estadoRevision,
+      observacionesRevision: observacionesRevision?.trim() || undefined,
+    });
+    return {
+      ...response.data,
+      id: String(response.data.id ?? response.data._id ?? sightingId),
+    };
+  } catch (err) {
+    throw new Error(describeApiError(err, 'No se pudo dictaminar el avistamiento.'));
   }
 }

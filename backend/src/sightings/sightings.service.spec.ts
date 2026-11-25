@@ -38,6 +38,7 @@ describe('SightingsService (Unit Tests) [TAREA-S3-05, TAREA-S3-06]', () => {
   }
 
   const mockReporteModel = {
+    find: jest.fn(),
     findById: jest.fn(),
     findByIdAndUpdate: jest.fn(),
     updateOne: jest.fn(),
@@ -223,6 +224,69 @@ describe('SightingsService (Unit Tests) [TAREA-S3-05, TAREA-S3-06]', () => {
           'admin-uid-001',
         ),
       ).rejects.toThrow(NotFoundException);
+    });
+  });
+
+  describe('findAllForAdmin()', () => {
+    it('debe listar avistamientos con ubicación exacta, evidencia y resumen del reporte para ADMINISTRADOR', async () => {
+      (MockSightingModel.exec as jest.Mock).mockResolvedValue([
+        {
+          _id: new Types.ObjectId(validSightingId),
+          reporteId: new Types.ObjectId(validReportId),
+          usuarioId: 'informante-uid-01',
+          observacion: 'Avistado frente a la biblioteca universitaria',
+          caracteristicasObservadas: 'Collar azul',
+          ubicacion: {
+            type: 'Point',
+            coordinates: [-101.1949825, 19.7059504],
+          },
+          eventDate: new Date('2026-11-24T12:00:00.000Z'),
+          capturedAt: new Date('2026-11-24T12:05:00.000Z'),
+          evidencia: ['https://example.com/evidencia-admin.jpg'],
+          estadoRevision: EstadoRevisionAvistamiento.PENDIENTE,
+          revisadoPor: null,
+          fechaRevision: null,
+          observacionesRevision: null,
+          creadoEn: new Date('2026-11-24T12:05:00.000Z'),
+        },
+      ]);
+
+      mockReporteModel.find.mockReturnValue({
+        lean: () => ({
+          exec: jest.fn().mockResolvedValue([
+            {
+              _id: new Types.ObjectId(validReportId),
+              tipoReporte: 'PERDIDA',
+              estadoCaso: 'PERDIDA',
+              estadoPublicacion: EstadoPublicacion.ACTIVO,
+              mascota: { nombre: 'Max', especie: 'Perro' },
+              descripcion: 'Extraviado en zona centro',
+            },
+          ]),
+        }),
+      });
+
+      const items = await service.findAllForAdmin('PENDIENTE');
+
+      expect(MockSightingModel.find).toHaveBeenCalledWith({
+        estadoRevision: EstadoRevisionAvistamiento.PENDIENTE,
+      });
+      expect(items).toHaveLength(1);
+      expect(items[0].id).toBe(validSightingId);
+      expect(items[0].ubicacion.coordinates).toEqual([
+        -101.1949825,
+        19.7059504,
+      ]);
+      expect(items[0].evidencia).toEqual([
+        'https://example.com/evidencia-admin.jpg',
+      ]);
+      expect(items[0].reporte?.nombreMascota).toBe('Max');
+    });
+
+    it('debe rechazar un filtro status inválido con BadRequestException', async () => {
+      await expect(service.findAllForAdmin('INVALIDO')).rejects.toThrow(
+        BadRequestException,
+      );
     });
   });
 });

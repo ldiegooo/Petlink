@@ -5,6 +5,7 @@ import {
   Patch,
   Body,
   Param,
+  Query,
   UseGuards,
   HttpCode,
   HttpStatus,
@@ -42,6 +43,18 @@ export class SightingsController {
   @Get('reports/:id/sightings')
   async findByReport(@Param('id') reportId: string) {
     return this.sightingsService.findByReportId(reportId);
+  }
+
+  /**
+   * Listado administrativo global de avistamientos para moderación (GET /api/v1/admin/sightings).
+   * Incluye ubicación exacta, evidencia y resumen del reporte asociado.
+   * Restringido exclusivamente a ADMINISTRADOR.
+   */
+  @Get('admin/sightings')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(GlobalRole.ADMINISTRADOR)
+  async findAllForAdmin(@Query('status') status?: string) {
+    return this.sightingsService.findAllForAdmin(status);
   }
 
   /**
