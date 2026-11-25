@@ -1,8 +1,14 @@
 import { useState } from 'react';
-import { PawPrint, Menu, X, Plus, LogOut, User as UserIcon, Shield, Home, HeartHandshake } from 'lucide-react';
+import { PawPrint, Menu, X, Plus, LogOut, User as UserIcon, Shield, Home, HeartHandshake, FileText } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 
-export type AppView = 'home' | 'adoptions' | 'shelter-dashboard' | 'rescuer-panel' | 'admin-panel';
+export type AppView =
+  | 'home'
+  | 'adoptions'
+  | 'shelter-dashboard'
+  | 'rescuer-panel'
+  | 'admin-panel'
+  | 'my-reports';
 
 interface NavbarProps {
   onOpenReportModal: () => void;
@@ -31,6 +37,7 @@ export const Navbar = ({
   // cada endpoint vuelve a validar el rol en el servidor (RolesGuard).
   const roleViews: { view: AppView; label: string; Icon: typeof Home }[] = profile
     ? [
+        { view: 'my-reports', label: 'Mis reportes', Icon: FileText },
         { view: 'shelter-dashboard', label: 'Mi refugio', Icon: Home },
         {
           view: 'rescuer-panel',

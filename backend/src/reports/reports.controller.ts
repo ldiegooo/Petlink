@@ -2,6 +2,8 @@ import {
   Controller,
   Post,
   Get,
+  Patch,
+  Param,
   Body,
   Query,
   UseGuards,
@@ -11,6 +13,7 @@ import {
 import { ReportsService } from './reports.service';
 import { CreateReportDto } from './dto/create-report.dto';
 import { QueryReportsDto } from './dto/query-reports.dto';
+import { UpdateOwnReportStatusDto } from './dto/update-report-status.dto';
 import { JwtAuthGuard, AuthenticatedUser } from './guards/jwt-auth.guard';
 import { CurrentUser } from './guards/current-user.decorator';
 import { ConfigService } from '@nestjs/config';
@@ -46,6 +49,17 @@ export class ReportsController {
   }
 
   /**
+   * Consulta exclusivamente los reportes creados por el usuario autenticado
+   * (GET /api/v1/reports/mine).
+   * La identidad se toma estrictamente de `user.sub` en el token JWT.
+   */
+  @Get('mine')
+  @UseGuards(JwtAuthGuard)
+  async findMine(@CurrentUser() user: AuthenticatedUser) {
+    return this.reportsService.findByOwner(user.sub);
+  }
+
+  /**
    * TAREA-S2-07 (ACT-F08-02):
    * Consultar reportes con filtros y paginación.
    * Endpoint público (RF-14, CU-06).
@@ -53,5 +67,21 @@ export class ReportsController {
   @Get()
   async findAll(@Query() queryDto: QueryReportsDto) {
     return this.reportsService.findAll(queryDto);
+  }
+
+  /**
+   * Actualiza el estado de un reporte propio (PATCH /api/v1/reports/:id/status).
+   * - Reporte PERDIDA: permite al propietario marcarlo como REUNIDA_CON_SU_FAMILIA.
+   * - Reporte ENCONTRADA: permite al propietario cerrar el caso (CERRADO_POR_USUARIO / REUNIDA_CON_SU_FAMILIA).
+   * - Rechaza con 403 Forbidden cualquier intento sobre reportes de otro usuario.
+   */
+  @Patch(':id/status')
+  @UseGuards(JwtAuthGuard)
+  async updateOwnStatus(
+    @Param('id') reportId: string,
+    @Body() dto: UpdateOwnReportStatusDto,
+    @CurrentUser() user: AuthenticatedUser,
+  ) {
+    return this.reportsService.updateOwnReportStatus(reportId, dto, user.sub);
   }
 }

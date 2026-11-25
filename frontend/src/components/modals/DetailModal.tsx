@@ -229,25 +229,39 @@ export const DetailModal = ({
               </div>
             )}
 
-            {/* Action buttons (RF-26: Reportar avistamiento vinculado a este reporte) */}
+            {/* Action buttons (RF-26: Reportar avistamiento vinculado a este reporte si sigue ACTIVO) */}
             <div className="pt-2 space-y-2">
-              <button
-                type="button"
-                onClick={() => setIsSightingModalOpen(true)}
-                className="w-full bg-petlink-green-600 hover:bg-petlink-green-700 text-white font-semibold py-3 rounded-xl transition-colors shadow-sm flex items-center justify-center gap-2 text-sm"
-              >
-                <Eye className="w-4 h-4" />
-                <span>Reportar avistamiento de {report.name}</span>
-              </button>
+              {report.estadoCaso === 'REUNIDA_CON_SU_FAMILIA' ||
+              (report.estadoPublicacion && report.estadoPublicacion !== 'ACTIVO') ? (
+                <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-900 font-semibold flex items-center gap-2">
+                  <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                  <span>
+                    {report.estadoCaso === 'REUNIDA_CON_SU_FAMILIA'
+                      ? 'Esta mascota ya se reunió con su familia. El reporte está cerrado.'
+                      : 'Este reporte se encuentra cerrado y no recibe nuevos avistamientos.'}
+                  </span>
+                </div>
+              ) : (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => setIsSightingModalOpen(true)}
+                    className="w-full bg-petlink-green-600 hover:bg-petlink-green-700 text-white font-semibold py-3 rounded-xl transition-colors shadow-sm flex items-center justify-center gap-2 text-sm"
+                  >
+                    <Eye className="w-4 h-4" />
+                    <span>Reportar avistamiento de {report.name}</span>
+                  </button>
 
-              {onHaveInfo && (
-                <button
-                  type="button"
-                  onClick={() => onHaveInfo(report)}
-                  className="w-full bg-gray-100 hover:bg-gray-200 text-gray-700 font-medium py-2.5 rounded-xl transition-colors text-xs text-center"
-                >
-                  Canal de contacto directo
-                </button>
+                  {onHaveInfo && (
+                    <button
+                      type="button"
+                      onClick={() => onHaveInfo(report)}
+                      className="w-full bg-gray-100 hover:bg-gray-200 text-gray-700 font-medium py-2.5 rounded-xl transition-colors text-xs text-center"
+                    >
+                      Canal de contacto directo
+                    </button>
+                  )}
+                </>
               )}
             </div>
           </div>

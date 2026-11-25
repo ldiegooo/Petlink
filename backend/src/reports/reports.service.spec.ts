@@ -1,6 +1,12 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { getModelToken } from '@nestjs/mongoose';
-import { NotFoundException, UnauthorizedException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ForbiddenException,
+  NotFoundException,
+  UnauthorizedException,
+} from '@nestjs/common';
+import { Types } from 'mongoose';
 import { ReportsService } from './reports.service';
 import { ReporteMascota } from './schemas/reporte-mascota.schema';
 import { UserCrossValidationService } from './services/user-cross-validation.service';
@@ -34,6 +40,7 @@ describe('ReportsService (Unit Tests)', () => {
       exec: jest.fn().mockResolvedValue(1),
     });
     static findById = jest.fn();
+    static findByIdAndUpdate = jest.fn();
   }
 
   const mockUserValidationService = {
@@ -174,6 +181,152 @@ describe('ReportsService (Unit Tests)', () => {
           $or: expect.any(Array),
         }),
       );
+    });
+  });
+
+  describe('Mis reportes: findByOwner() & updateOwnReportStatus()', () => {
+    const ownerId = 'usr-owner-001';
+    const otherUserId = 'usr-other-002';
+    const validReportId = new Types.ObjectId().toHexString();
+
+    it('findByOwner() debe devolver exclusivamente los reportes del usuario autenticado ordenados por creadoEn descendente', async () => {
+      const ownerReports = [
+        {
+          _id: validReportId,
+          usuarioId: ownerId,
+          tipoReporte: TipoReporte.PERDIDA,
+          estadoCaso: EstadoCaso.PERDIDA,
+          estadoPublicacion: EstadoPublicacion.ACTIVO,
+          mascota: { nombre: 'Luna', especie: 'Perro' },
+        },
+      ];
+      (MockReporteModel.exec as jest.Mock).mockResolvedValue(ownerReports);
+
+      const res = await service.findByOwner(ownerId);
+
+      expect(MockReporteModel.find).toHaveBeenCalledWith({ usuarioId: ownerId });
+      expect(res.data).toEqual(ownerReports);
+      expect(res.meta.total).toBe(1);
+    });
+
+    it('updateOwnReportStatus() debe permitir al propietario de un reporte PERDIDA marcarlo como REUNIDA_CON_SU_FAMILIA y cerrarlo (CERRADO_POR_USUARIO)', async () => {
+      MockReporteModel.findById.mockReturnValue({
+        lean: () => ({
+          exec: jest.fn().mockResolvedValue({
+            _id: validReportId,
+            usuarioId: ownerId,
+            tipoReporte: TipoReporte.PERDIDA,
+            estadoCaso: EstadoCaso.PERDIDA,
+            estadoPublicacion: EstadoPublicacion.ACTIVO,
+          }),
+        }),
+      });
+
+      MockReporteModel.findByIdAndUpdate.mockReturnValue({
+        lean: () => ({
+          exec: jest.fn().mockResolvedValue({
+            _id: validReportId,
+            usuarioId: ownerId,
+            tipoReporte: TipoReporte.PERDIDA,
+            estadoCaso: EstadoCaso.REUNIDA_CON_SU_FAMILIA,
+            estadoPublicacion: EstadoPublicacion.CERRADO_POR_USUARIO,
+            actualizadoEn: new Date(),
+          }),
+        }),
+      });
+
+      const updated = await service.updateOwnReportStatus(
+        validReportId,
+        { estadoCaso: EstadoCaso.REUNIDA_CON_SU_FAMILIA },
+        ownerId,
+      );
+
+      expect(updated.estadoCaso).toBe(EstadoCaso.REUNIDA_CON_SU_FAMILIA);
+      expect(updated.estadoPublicacion).toBe(
+        EstadoPublicacion.CERRADO_POR_USUARIO,
+      );
+    });
+
+    it('updateOwnReportStatus() debe permitir al propietario de un reporte ENCONTRADA cerrar el caso como CERRADO_POR_USUARIO', async () => {
+      MockReporteModel.findById.mockReturnValue({
+        lean: () => ({
+          exec: jest.fn().mockResolvedValue({
+            _id: validReportId,
+            usuarioId: ownerId,
+            tipoReporte: TipoReporte.ENCONTRADA,
+            estadoCaso: EstadoCaso.ENCONTRADA,
+            estadoPublicacion: EstadoPublicacion.ACTIVO,
+          }),
+        }),
+      });
+
+      MockReporteModel.findByIdAndUpdate.mockReturnValue({
+        lean: () => ({
+          exec: jest.fn().mockResolvedValue({
+            _id: validReportId,
+            usuarioId: ownerId,
+            tipoReporte: TipoReporte.ENCONTRADA,
+            estadoCaso: EstadoCaso.ENCONTRADA,
+            estadoPublicacion: EstadoPublicacion.CERRADO_POR_USUARIO,
+            actualizadoEn: new Date(),
+          }),
+        }),
+      });
+
+      const updated = await service.updateOwnReportStatus(
+        validReportId,
+        { estadoPublicacion: EstadoPublicacion.CERRADO_POR_USUARIO },
+        ownerId,
+      );
+
+      expect(updated.estadoPublicacion).toBe(
+        EstadoPublicacion.CERRADO_POR_USUARIO,
+      );
+    });
+
+    it('updateOwnReportStatus() debe rechazar con 403 Forbidden si un usuario intenta modificar un reporte ajeno', async () => {
+      MockReporteModel.findById.mockReturnValue({
+        lean: () => ({
+          exec: jest.fn().mockResolvedValue({
+            _id: validReportId,
+            usuarioId: ownerId,
+            tipoReporte: TipoReporte.PERDIDA,
+            estadoCaso: EstadoCaso.PERDIDA,
+            estadoPublicacion: EstadoPublicacion.ACTIVO,
+          }),
+        }),
+      });
+
+      await expect(
+        service.updateOwnReportStatus(
+          validReportId,
+          { estadoCaso: EstadoCaso.REUNIDA_CON_SU_FAMILIA },
+          otherUserId,
+        ),
+      ).rejects.toThrow(ForbiddenException);
+      expect(MockReporteModel.findByIdAndUpdate).not.toHaveBeenCalled();
+    });
+
+    it('updateOwnReportStatus() debe rechazar cambios sobre reportes cerrados por administración o ya resueltos', async () => {
+      MockReporteModel.findById.mockReturnValue({
+        lean: () => ({
+          exec: jest.fn().mockResolvedValue({
+            _id: validReportId,
+            usuarioId: ownerId,
+            tipoReporte: TipoReporte.PERDIDA,
+            estadoCaso: EstadoCaso.PERDIDA,
+            estadoPublicacion: EstadoPublicacion.CERRADO_POR_ADMINISTRACION,
+          }),
+        }),
+      });
+
+      await expect(
+        service.updateOwnReportStatus(
+          validReportId,
+          { estadoCaso: EstadoCaso.REUNIDA_CON_SU_FAMILIA },
+          ownerId,
+        ),
+      ).rejects.toThrow(BadRequestException);
     });
   });
 });

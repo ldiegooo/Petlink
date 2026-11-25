@@ -16,6 +16,7 @@ import { AdoptionsCatalog } from './components/adoptions/AdoptionsCatalog';
 import { ShelterDashboard } from './components/shelters/ShelterDashboard';
 import { RescuerPanel } from './components/rescuers/RescuerPanel';
 import { AdminPanel } from './components/admin/AdminPanel';
+import { MyReportsPanel } from './components/reports/MyReportsPanel';
 import { useAuth } from './context/AuthContext';
 
 import { PetReport, FilterKind, ReportKind } from './types/report';
@@ -31,6 +32,7 @@ function getViewFromPathname(pathname: string): AppView {
   if (normalized === '/refugios') return 'shelter-dashboard';
   if (normalized === '/rescatistas') return 'rescuer-panel';
   if (normalized === '/admin') return 'admin-panel';
+  if (normalized === '/mis-reportes') return 'my-reports';
   return 'home';
 }
 
@@ -39,6 +41,7 @@ function getPathnameFromView(view: AppView): string {
   if (view === 'shelter-dashboard') return '/refugios';
   if (view === 'rescuer-panel') return '/rescatistas';
   if (view === 'admin-panel') return '/admin';
+  if (view === 'my-reports') return '/mis-reportes';
   return '/';
 }
 
@@ -258,6 +261,16 @@ export default function App() {
           <RescuerPanel onBackToHome={() => navigateToView('home')} />
         ) : currentView === 'admin-panel' ? (
           <AdminPanel onBackToHome={() => navigateToView('home')} />
+        ) : currentView === 'my-reports' ? (
+          <MyReportsPanel
+            onBackToHome={() => navigateToView('home')}
+            onOpenReportModal={() => setReportModalMode('lost')}
+            onSelectReport={(r) => setSelectedReport(r)}
+            onReportStatusChanged={() => {
+              void loadReports();
+              void fetchValidatedSightingsForMap().then(setValidatedSightings);
+            }}
+          />
         ) : currentView === 'shelter-dashboard' ? (
           <ShelterDashboard
             onBackToHome={() => navigateToView('home')}

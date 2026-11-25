@@ -1,5 +1,10 @@
-import api, { AuthRequiredError, getAccessToken } from './api';
-import { PetReport, ReportKind } from '../types/report';
+import api, { AuthRequiredError, describeApiError, getAccessToken } from './api';
+import {
+  PetReport,
+  ReportCaseStatus,
+  ReportKind,
+  ReportPublicationStatus,
+} from '../types/report';
 
 export interface BackendReport {
   _id: string;
@@ -96,11 +101,17 @@ export function mapBackendReportToFrontend(item: BackendReport): PetReport {
     }
   }
 
+  const isReunited = item.estadoCaso === 'REUNIDA_CON_SU_FAMILIA';
+
   return {
     id: item._id,
     name: item.mascota.nombre || 'Mascota sin nombre',
     kind,
-    badge: kind === 'lost' ? 'SE BUSCA' : 'ENCONTRADO',
+    badge: isReunited
+      ? 'REUNIDA CON SU FAMILIA'
+      : kind === 'lost'
+      ? 'SE BUSCA'
+      : 'ENCONTRADO',
     species,
     traits,
     location: item.contactoReferencia || 'Morelia, Michoacán (zona aproximada)',
@@ -108,6 +119,12 @@ export function mapBackendReportToFrontend(item: BackendReport): PetReport {
     imageUrl: item.mascota.fotos?.[0] || defaultImg,
     description: item.descripcion || item.mascota.caracteristicasDistintivas || '',
     coordinates,
+    tipoReporte: item.tipoReporte,
+    estadoCaso: item.estadoCaso as ReportCaseStatus,
+    estadoPublicacion: item.estadoPublicacion as ReportPublicationStatus,
+    fechaEvento: item.fechaEvento,
+    creadoEn: item.creadoEn,
+    actualizadoEn: item.actualizadoEn,
   };
 }
 
@@ -136,4 +153,43 @@ export async function createReport(payload: CreateReportPayload): Promise<PetRep
   }
   const response = await api.post<BackendReport>('/reports', payload);
   return mapBackendReportToFrontend(response.data);
+}
+
+/**
+ * Consulta exclusivamente los reportes creados por el usuario autenticado (GET /api/v1/reports/mine).
+ */
+export async function fetchMyReports(): Promise<PetReport[]> {
+  if (!(await getAccessToken())) {
+    throw new AuthRequiredError();
+  }
+  try {
+    const response = await api.get<BackendReport[] | { data: BackendReport[] }>('/reports/mine');
+    const items = Array.isArray(response.data) ? response.data : response.data?.data ?? [];
+    return items.map(mapBackendReportToFrontend);
+  } catch (err) {
+    throw new Error(describeApiError(err, 'No se pudieron consultar tus reportes.'));
+  }
+}
+
+/**
+ * Actualiza el estado de un reporte propio (PATCH /api/v1/reports/:id/status).
+ * - Para PERDIDA: marca estadoCaso = 'REUNIDA_CON_SU_FAMILIA' y cierra la publicación.
+ * - Para ENCONTRADA: cierra el caso resuelto (estadoPublicacion = 'CERRADO_POR_USUARIO').
+ */
+export async function updateMyReportStatus(
+  reportId: string,
+  payload: {
+    estadoCaso?: ReportCaseStatus;
+    estadoPublicacion?: 'CERRADO_POR_USUARIO';
+  }
+): Promise<PetReport> {
+  if (!(await getAccessToken())) {
+    throw new AuthRequiredError();
+  }
+  try {
+    const response = await api.patch<BackendReport>(`/reports/${reportId}/status`, payload);
+    return mapBackendReportToFrontend(response.data);
+  } catch (err) {
+    throw new Error(describeApiError(err, 'No se pudo actualizar el estado del reporte.'));
+  }
 }

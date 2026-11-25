@@ -1,6 +1,18 @@
 export type ReportKind = 'lost' | 'found' | 'sighting';
 
-export type ReportBadge = 'SE BUSCA' | 'ENCONTRADO' | 'AVISTAMIENTO';
+export type ReportBadge = 'SE BUSCA' | 'ENCONTRADO' | 'AVISTAMIENTO' | 'REUNIDA CON SU FAMILIA';
+
+export type ReportCaseStatus =
+  | 'PERDIDA'
+  | 'ENCONTRADA'
+  | 'BAJO_RESGUARDO'
+  | 'REUNIDA_CON_SU_FAMILIA';
+
+export type ReportPublicationStatus =
+  | 'ACTIVO'
+  | 'INACTIVO'
+  | 'CERRADO_POR_USUARIO'
+  | 'CERRADO_POR_ADMINISTRACION';
 
 export interface PetReport {
   id: string;
@@ -18,6 +30,12 @@ export interface PetReport {
     lat: number;
     lng: number;
   };
+  tipoReporte?: 'PERDIDA' | 'ENCONTRADA';
+  estadoCaso?: ReportCaseStatus;
+  estadoPublicacion?: ReportPublicationStatus;
+  fechaEvento?: string;
+  creadoEn?: string;
+  actualizadoEn?: string;
 }
 
 export type FilterKind = 'Todos los reportes' | 'Perdidos' | 'Encontrados';

@@ -1,17 +1,20 @@
 import {
   Injectable,
+  BadRequestException,
+  ForbiddenException,
   UnauthorizedException,
   NotFoundException,
   Logger,
 } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
-import { Model, FilterQuery } from 'mongoose';
+import { Model, FilterQuery, Types } from 'mongoose';
 import {
   ReporteMascota,
   ReporteMascotaDocument,
 } from './schemas/reporte-mascota.schema';
 import { CreateReportDto } from './dto/create-report.dto';
 import { QueryReportsDto, TipoReporteFiltro } from './dto/query-reports.dto';
+import { UpdateOwnReportStatusDto } from './dto/update-report-status.dto';
 import { UserCrossValidationService } from './services/user-cross-validation.service';
 import { TipoReporte } from './enums/report-type.enum';
 import { EstadoCaso } from './enums/case-status.enum';
@@ -151,5 +154,138 @@ export class ReportsService {
       throw new NotFoundException(`Reporte con id ${id} no encontrado.`);
     }
     return reporte;
+  }
+
+  /**
+   * Consulta todos los reportes creados por el usuario autenticado
+   * (GET /api/v1/reports/mine).
+   * Utiliza el índice compuesto `usuarioId_1_creadoEn_-1`.
+   */
+  async findByOwner(usuarioId: string) {
+    if (!usuarioId) {
+      throw new UnauthorizedException('Identidad de usuario requerida');
+    }
+
+    const items = await this.reporteModel
+      .find({ usuarioId })
+      .sort({ creadoEn: -1 })
+      .lean()
+      .exec();
+
+    return {
+      data: items,
+      meta: {
+        total: items.length,
+      },
+    };
+  }
+
+  /**
+   * Permite al propietario de un reporte actualizar su estado cuando el caso se resuelve
+   * (PATCH /api/v1/reports/:id/status).
+   * - Verifica estrictamente `reporte.usuarioId === usuarioId` (extraído del JWT).
+   * - No permite modificar reportes cerrados por administración ni reportes ya resueltos.
+   * - Para `tipoReporte === 'PERDIDA'`: permite marcar `estadoCaso = 'REUNIDA_CON_SU_FAMILIA'`
+   *   y cierra la publicación activa (`estadoPublicacion = 'CERRADO_POR_USUARIO'`).
+   * - Para `tipoReporte === 'ENCONTRADA'`: permite cerrar el caso (`estadoPublicacion = 'CERRADO_POR_USUARIO'`,
+   *   con opción de actualizar `estadoCaso` a `'REUNIDA_CON_SU_FAMILIA'` o conservar `'ENCONTRADA'`).
+   * - Conserva intactos los avistamientos asociados en la colección `avistamientos`.
+   */
+  async updateOwnReportStatus(
+    reportId: string,
+    dto: UpdateOwnReportStatusDto,
+    usuarioId: string,
+  ) {
+    if (!usuarioId) {
+      throw new UnauthorizedException('Identidad de usuario requerida');
+    }
+
+    if (!Types.ObjectId.isValid(reportId)) {
+      throw new BadRequestException('El id del reporte no es un ObjectId válido.');
+    }
+
+    const reporte = await this.reporteModel.findById(reportId).lean().exec();
+    if (!reporte) {
+      throw new NotFoundException(`Reporte con id ${reportId} no encontrado.`);
+    }
+
+    if (reporte.usuarioId !== usuarioId) {
+      throw new ForbiddenException(
+        'No tienes permiso para modificar un reporte que pertenece a otro usuario.',
+      );
+    }
+
+    if (
+      reporte.estadoPublicacion === EstadoPublicacion.CERRADO_POR_ADMINISTRACION
+    ) {
+      throw new BadRequestException(
+        'No es posible modificar un reporte cerrado por moderación administrativa.',
+      );
+    }
+
+    if (
+      reporte.estadoPublicacion === EstadoPublicacion.CERRADO_POR_USUARIO ||
+      reporte.estadoCaso === EstadoCaso.REUNIDA_CON_SU_FAMILIA
+    ) {
+      throw new BadRequestException(
+        'El reporte ya fue marcado como resuelto o cerrado previamente.',
+      );
+    }
+
+    if (!dto.estadoCaso && !dto.estadoPublicacion) {
+      throw new BadRequestException(
+        'Debes indicar el nuevo estado del reporte para actualizarlo.',
+      );
+    }
+
+    let nextEstadoCaso: EstadoCaso = reporte.estadoCaso;
+    let nextEstadoPublicacion: EstadoPublicacion =
+      EstadoPublicacion.CERRADO_POR_USUARIO;
+
+    if (reporte.tipoReporte === TipoReporte.PERDIDA) {
+      if (
+        dto.estadoCaso !== undefined &&
+        dto.estadoCaso !== EstadoCaso.REUNIDA_CON_SU_FAMILIA
+      ) {
+        throw new BadRequestException(
+          'Un reporte de mascota perdida solo puede marcarse como REUNIDA_CON_SU_FAMILIA por su propietario.',
+        );
+      }
+      nextEstadoCaso = EstadoCaso.REUNIDA_CON_SU_FAMILIA;
+      nextEstadoPublicacion = EstadoPublicacion.CERRADO_POR_USUARIO;
+    } else if (reporte.tipoReporte === TipoReporte.ENCONTRADA) {
+      if (
+        dto.estadoCaso !== undefined &&
+        dto.estadoCaso !== EstadoCaso.REUNIDA_CON_SU_FAMILIA &&
+        dto.estadoCaso !== EstadoCaso.ENCONTRADA
+      ) {
+        throw new BadRequestException(
+          'Transición de estadoCaso no permitida para un reporte de mascota encontrada.',
+        );
+      }
+      nextEstadoCaso = dto.estadoCaso ?? reporte.estadoCaso;
+      nextEstadoPublicacion = EstadoPublicacion.CERRADO_POR_USUARIO;
+    }
+
+    const updated = await this.reporteModel
+      .findByIdAndUpdate(
+        reportId,
+        {
+          $set: {
+            estadoCaso: nextEstadoCaso,
+            estadoPublicacion: nextEstadoPublicacion,
+            actualizadoEn: new Date(),
+          },
+        },
+        { new: true },
+      )
+      .lean()
+      .exec();
+
+    if (!updated) {
+      throw new NotFoundException(`Reporte con id ${reportId} no encontrado.`);
+    }
+
+    return updated;
   }
 }
