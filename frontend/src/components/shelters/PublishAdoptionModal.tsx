@@ -11,9 +11,30 @@ import {
   ShieldCheck,
   CheckCircle2,
 } from 'lucide-react';
-import { PetSpecies, PetSex, PetSize, PetAgeCategory, EnergyLevel, AdoptionPet } from '../../types/adoption';
+import {
+  PetSpecies,
+  PetSex,
+  PetSize,
+  PetAgeCategory,
+  EnergyLevel,
+  HandlingLevel,
+  TrainingLevel,
+  AdoptionPet,
+} from '../../types/adoption';
 import { publishAdoptionPet } from '../../services/sheltersService';
 import { validatePhoto, uploadAdoptionPhoto, removeOwnObjects } from '../../services/photoUploadService';
+
+const HANDLING_LEVEL_OPTIONS: ReadonlyArray<{ value: HandlingLevel; label: string }> = [
+  { value: 'FACIL', label: 'Manejo fácil' },
+  { value: 'MODERADO', label: 'Manejo moderado' },
+  { value: 'REQUIERE_EXPERIENCIA', label: 'Requiere experiencia' },
+];
+
+const TRAINING_LEVEL_OPTIONS: ReadonlyArray<{ value: TrainingLevel; label: string }> = [
+  { value: 'NINGUNO', label: 'Sin entrenamiento previo' },
+  { value: 'BASICO', label: 'Entrenamiento básico' },
+  { value: 'AVANZADO', label: 'Entrenamiento avanzado' },
+];
 
 interface PublishAdoptionModalProps {
   shelterId: string;
@@ -39,6 +60,8 @@ export const PublishAdoptionModal = ({
   const [ageMonths, setAgeMonths] = useState<number>(24);
   const [description, setDescription] = useState('');
   const [energyLevel, setEnergyLevel] = useState<EnergyLevel>('MEDIO');
+  const [handlingLevel, setHandlingLevel] = useState<HandlingLevel>('FACIL');
+  const [trainingLevel, setTrainingLevel] = useState<TrainingLevel>('BASICO');
 
   // Convivencia
   const [goodWithKids, setGoodWithKids] = useState(true);
@@ -64,6 +87,45 @@ export const PublishAdoptionModal = ({
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [isSuccess, setIsSuccess] = useState(false);
+
+  const resetForm = () => {
+    if (photoPreview) URL.revokeObjectURL(photoPreview);
+    setName('');
+    setSpecies('PERRO');
+    setBreed('Mestizo');
+    setSex('MACHO');
+    setSize('MEDIANO');
+    setAgeCategory('ADULTO');
+    setAgeMonths(24);
+    setDescription('');
+    setEnergyLevel('MEDIO');
+    setHandlingLevel('FACIL');
+    setTrainingLevel('BASICO');
+    setGoodWithKids(true);
+    setGoodWithDogs(true);
+    setGoodWithCats(false);
+    setApartmentFriendly(true);
+    setYardRequired(false);
+    setVaccinated(true);
+    setVaccinationDetails('Esquema al corriente');
+    setDewormed(true);
+    setDewormingDetails('Desparasitación reciente');
+    setSterilized(true);
+    setHealthConditions('Buen estado general');
+    setSpecialCare('');
+    setPhotoFile(null);
+    setPhotoPreview(null);
+    setPhotoError(null);
+    setErrorMsg(null);
+    setIsSubmitting(false);
+    setIsSuccess(false);
+  };
+
+  const handleClose = () => {
+    if (isSubmitting) return;
+    resetForm();
+    onClose();
+  };
 
   if (!isOpen) return null;
 
@@ -114,6 +176,8 @@ export const PublishAdoptionModal = ({
         description: description.trim(),
         photoPaths: [photoPath],
         energyLevel,
+        handlingLevel,
+        trainingLevel,
         goodWithPeople: true,
         goodWithKids,
         goodWithDogs,
@@ -147,7 +211,7 @@ export const PublishAdoptionModal = ({
   return (
     <div
       className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex p-3 sm:p-6 overflow-y-auto overscroll-contain animate-in fade-in"
-      onClick={onClose}
+      onClick={handleClose}
     >
       <div
         className="bg-white rounded-3xl max-w-2xl w-full overflow-hidden shadow-2xl relative m-auto my-6"
@@ -156,7 +220,7 @@ export const PublishAdoptionModal = ({
         onClick={(e) => e.stopPropagation()}
       >
         <button
-          onClick={onClose}
+          onClick={handleClose}
           className="absolute top-4 right-4 z-10 w-9 h-9 rounded-full bg-gray-100 hover:bg-gray-200 text-gray-700 flex items-center justify-center transition-colors"
           aria-label="Cerrar modal"
         >
@@ -182,7 +246,7 @@ export const PublishAdoptionModal = ({
             <div className="pt-2">
               <button
                 type="button"
-                onClick={onClose}
+                onClick={handleClose}
                 className="w-full sm:w-auto px-8 py-3 bg-petlink-green-600 hover:bg-petlink-green-700 text-white font-semibold rounded-xl transition-colors shadow-sm"
               >
                 Volver al panel
@@ -368,6 +432,37 @@ export const PublishAdoptionModal = ({
               <label className="text-xs font-bold text-gray-900">
                 Compatibilidad de Convivencia (RF-07)
               </label>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="text-xs font-bold text-gray-900">Nivel de manejo *</label>
+                  <select
+                    value={handlingLevel}
+                    onChange={(e) => setHandlingLevel(e.target.value as HandlingLevel)}
+                    className="w-full text-xs px-3 py-2 border border-gray-200 rounded-xl focus:ring-2 focus:ring-petlink-green-500 focus:outline-none mt-1"
+                  >
+                    {HANDLING_LEVEL_OPTIONS.map((option) => (
+                      <option key={option.value} value={option.value}>
+                        {option.label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div>
+                  <label className="text-xs font-bold text-gray-900">Nivel de entrenamiento *</label>
+                  <select
+                    value={trainingLevel}
+                    onChange={(e) => setTrainingLevel(e.target.value as TrainingLevel)}
+                    className="w-full text-xs px-3 py-2 border border-gray-200 rounded-xl focus:ring-2 focus:ring-petlink-green-500 focus:outline-none mt-1"
+                  >
+                    {TRAINING_LEVEL_OPTIONS.map((option) => (
+                      <option key={option.value} value={option.value}>
+                        {option.label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </div>
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
                 <label className="flex items-center gap-2 p-2 bg-gray-50 rounded-xl border border-gray-200 text-xs font-medium cursor-pointer">
                   <input
@@ -508,7 +603,7 @@ export const PublishAdoptionModal = ({
             <div className="pt-2 flex items-center justify-end gap-3">
               <button
                 type="button"
-                onClick={onClose}
+                onClick={handleClose}
                 disabled={isSubmitting}
                 className="px-4 py-2.5 rounded-xl border border-gray-200 text-xs font-semibold text-gray-700 hover:bg-gray-50 transition-colors"
               >

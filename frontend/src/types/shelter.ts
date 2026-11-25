@@ -119,8 +119,8 @@ export interface PublishAdoptionPetPayload {
   description: string;
   photoPaths: string[];
   energyLevel: EnergyLevel;
-  handlingLevel?: HandlingLevel;
-  trainingLevel?: TrainingLevel;
+  handlingLevel: HandlingLevel;
+  trainingLevel: TrainingLevel;
   goodWithPeople: boolean;
   goodWithKids: boolean;
   goodWithDogs: boolean;
