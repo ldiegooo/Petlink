@@ -332,7 +332,7 @@ export default function App() {
         onClose={() => setReportModalMode(null)}
         onReportCreated={(created) => {
           setReports((prev) => [created, ...prev]);
-          showToast('Reporte publicado y guardado en MongoDB Atlas.');
+          showToast('Reporte publicado exitosamente en la comunidad PETLINK.');
         }}
         onAddReportLocally={handleAddLocalReport}
       />

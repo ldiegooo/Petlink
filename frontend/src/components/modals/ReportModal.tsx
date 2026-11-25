@@ -45,21 +45,30 @@ export const ReportModal = ({
       title: 'Reportar mascota perdida',
       subtitle: 'Comparte los datos esenciales para que tu comunidad pueda identificarla.',
       badgeLabel: 'Mascota perdida',
-      button: 'Validar y registrar en demo',
+      button: 'Publicar reporte de mascota perdida',
+      successTitle: '¡Reporte de mascota perdida publicado!',
+      successMessage:
+        'Tu reporte ya se encuentra activo y visible en el mapa comunitario y en la plataforma PETLINK para que vecinos, rescatistas y refugios puedan apoyar en su localización.',
       icon: <Heart className="w-4 h-4 text-emerald-600" />,
     },
     found: {
       title: 'Reportar mascota encontrada',
       subtitle: 'Cuéntanos dónde fue vista y su condición actual para facilitar el reencuentro.',
       badgeLabel: 'Mascota encontrada',
-      button: 'Validar y publicar hallazgo en demo',
+      button: 'Publicar reporte de mascota encontrada',
+      successTitle: '¡Reporte de mascota encontrada publicado!',
+      successMessage:
+        'El hallazgo ya es visible en el mapa comunitario y en el buscador de PETLINK para ayudar a que su familia la identifique y se reúna con ella.',
       icon: <PawPrint className="w-4 h-4 text-emerald-600" />,
     },
     sighting: {
       title: 'Reportar avistamiento',
       subtitle: '¿Viste a un animalito desorientado? Una sola pista puede cambiar la búsqueda.',
       badgeLabel: 'Avistamiento',
-      button: 'Validar avistamiento en demo',
+      button: 'Registrar avistamiento',
+      successTitle: '¡Avistamiento registrado!',
+      successMessage:
+        'Tu observación fue registrada en PETLINK para aportar información clave a su familia y a la red comunitaria de búsqueda.',
       icon: <Eye className="w-4 h-4 text-emerald-600" />,
     },
   }[mode];
@@ -187,23 +196,26 @@ export const ReportModal = ({
 
         {submitted ? (
           <div className="text-center py-6 space-y-4">
-            <div className="w-14 h-14 rounded-full bg-emerald-100 text-petlink-green-700 mx-auto flex items-center justify-center shadow-xs">
+            <div className="w-16 h-16 rounded-full bg-emerald-50 text-emerald-600 border-2 border-emerald-200 mx-auto flex items-center justify-center shadow-xs">
               <CheckCircle2 className="w-8 h-8" />
             </div>
             <h3 className="text-2xl font-bold text-gray-900">
-              Formulario validado con éxito
+              {config.successTitle}
             </h3>
             <p className="text-sm text-gray-600 leading-relaxed max-w-md mx-auto">
-              <strong>Aviso de Sprint 1:</strong> La validación en frontend se ha completado correctamente.
-              El reporte se refleja temporalmente en tu vista de demostración.
-              La persistencia definitiva en bases de datos (PostgreSQL/MongoDB) y la notificación comunitaria se integrarán en la fase de backend.
+              {name.trim() ? (
+                <>
+                  El registro de <strong className="text-gray-900">{name.trim()}</strong> se completó exitosamente.{' '}
+                </>
+              ) : null}
+              {config.successMessage}
             </p>
             <div className="pt-4">
               <button
                 onClick={handleResetAndClose}
-                className="w-full bg-petlink-green-600 hover:bg-petlink-green-700 text-white font-medium py-3 rounded-xl transition-colors text-sm"
+                className="w-full bg-petlink-green-600 hover:bg-petlink-green-700 text-white font-semibold py-3 rounded-xl transition-colors text-sm shadow-sm"
               >
-                Entendido
+                Volver a la plataforma
               </button>
             </div>
           </div>
