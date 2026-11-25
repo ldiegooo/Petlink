@@ -114,11 +114,11 @@ export const RegisterShelterModal = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex p-3 sm:p-6 overflow-y-auto overscroll-contain animate-in fade-in"
+      className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-6 overflow-y-auto overscroll-contain animate-in fade-in"
       onClick={onClose}
     >
       <div
-        className="bg-white rounded-3xl max-w-xl w-full overflow-hidden shadow-2xl relative m-auto my-6"
+        className="bg-white rounded-3xl max-w-xl w-full max-h-[calc(100vh-1.5rem)] sm:max-h-[calc(100vh-3rem)] flex flex-col overflow-hidden shadow-2xl relative my-auto"
         role="dialog"
         aria-modal="true"
         onClick={(e) => e.stopPropagation()}
@@ -132,7 +132,7 @@ export const RegisterShelterModal = ({
         </button>
 
         {isSuccess ? (
-          <div className="p-8 text-center space-y-5">
+          <div className="p-8 text-center space-y-5 overflow-y-auto">
             <div className="w-16 h-16 rounded-full bg-petlink-green-50 text-petlink-green-600 flex items-center justify-center mx-auto border-2 border-petlink-green-200">
               <CheckCircle2 className="w-8 h-8" />
             </div>
@@ -168,8 +168,11 @@ export const RegisterShelterModal = ({
             </div>
           </div>
         ) : (
-          <form onSubmit={handleSubmit} className="p-6 sm:p-7 space-y-5">
-            <div>
+          <form
+            onSubmit={handleSubmit}
+            className="flex flex-col max-h-[calc(100vh-1.5rem)] sm:max-h-[calc(100vh-3rem)] overflow-hidden"
+          >
+            <div className="px-6 pt-6 pb-4 sm:px-7 sm:pt-7 pr-14 border-b border-gray-100 shrink-0">
               <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-petlink-green-50 text-petlink-green-700 border border-petlink-green-200 mb-2">
                 <Home className="w-3.5 h-3.5" />
                 <span>Registro Oficial de Refugio (RF-02)</span>
@@ -182,12 +185,13 @@ export const RegisterShelterModal = ({
               </p>
             </div>
 
-            {errorMsg && (
-              <div className="p-3 bg-red-50 border border-red-200 rounded-xl text-xs text-red-700 flex items-start gap-2">
-                <AlertCircle className="w-4 h-4 text-red-600 shrink-0 mt-0.5" />
-                <span>{errorMsg}</span>
-              </div>
-            )}
+            <div className="px-6 py-5 sm:px-7 space-y-5 flex-1 min-h-0 overflow-y-auto overflow-x-hidden">
+              {errorMsg && (
+                <div className="p-3 bg-red-50 border border-red-200 rounded-xl text-xs text-red-700 flex items-start gap-2">
+                  <AlertCircle className="w-4 h-4 text-red-600 shrink-0 mt-0.5" />
+                  <span>{errorMsg}</span>
+                </div>
+              )}
 
             {/* Nombre y Sitio Web */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
@@ -353,9 +357,10 @@ export const RegisterShelterModal = ({
                 Solo tú y la Administración Central pueden ver estos documentos.
               </p>
             </div>
+            </div>
 
             {/* Botones de acción */}
-            <div className="pt-2 flex items-center justify-end gap-3">
+            <div className="px-6 py-4 sm:px-7 border-t border-gray-100 bg-white shrink-0 flex items-center justify-end gap-3">
               <button
                 type="button"
                 onClick={onClose}
