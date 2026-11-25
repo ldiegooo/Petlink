@@ -155,12 +155,12 @@ export const AdminPanel = ({ onBackToHome }: AdminPanelProps) => {
     <button
       type="button"
       onClick={() => setTab(key)}
-      className={`pb-3 flex items-center gap-2 ${
+      className={`pb-3 flex items-center gap-2 whitespace-nowrap ${
         tab === key ? 'text-petlink-green-700 border-b-2 border-petlink-green-600' : 'text-gray-500 hover:text-gray-800'
       }`}
     >
-      <Icon className="w-4 h-4" />
-      {label}
+      <Icon className="w-4 h-4 shrink-0" />
+      <span>{label}</span>
     </button>
   );
 
@@ -176,22 +176,27 @@ export const AdminPanel = ({ onBackToHome }: AdminPanelProps) => {
   };
 
   return (
-    <div className="min-h-screen bg-gray-50/50 py-8 sm:py-12">
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
-        <button
-          type="button"
-          onClick={onBackToHome}
-          className="inline-flex items-center gap-2 text-sm font-semibold text-gray-600 hover:text-petlink-green-700"
-        >
-          <ArrowLeft className="w-4 h-4" />
-          <span>Volver a la página principal</span>
-        </button>
+    <div className="min-h-screen bg-gray-50/50 py-8 sm:py-12 overflow-x-hidden">
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6 min-w-0">
+        <div className="space-y-3">
+          <button
+            type="button"
+            onClick={onBackToHome}
+            className="inline-flex items-center gap-2 text-xs sm:text-sm font-semibold text-gray-600 hover:text-petlink-green-700"
+          >
+            <ArrowLeft className="w-4 h-4 shrink-0" />
+            <span>Volver a la página principal</span>
+          </button>
 
-        <h1 className="text-3xl font-extrabold text-gray-900 flex items-center gap-2">
-          <Shield className="w-8 h-8 text-purple-600" /> Administración Central
-        </h1>
+          <div className="flex flex-wrap items-center justify-between gap-3 min-w-0">
+            <h1 className="text-2xl sm:text-3xl font-extrabold text-gray-900 flex flex-wrap items-center gap-2.5 min-w-0 break-words">
+              <Shield className="w-7 h-7 sm:w-8 sm:h-8 text-purple-600 shrink-0" />
+              <span>Administración Central</span>
+            </h1>
+          </div>
+        </div>
 
-        <div className="border-b border-gray-200 flex flex-wrap items-center gap-6 text-sm font-semibold">
+        <div className="border-b border-gray-200 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs sm:text-sm font-semibold">
           {tabBtn('shelters', 'Refugios', Building)}
           {tabBtn('rescuers', 'Solicitudes de rescatista', UserCheck)}
           {tabBtn('sightings', 'Avistamientos', Eye)}

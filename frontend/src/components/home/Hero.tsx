@@ -1,16 +1,23 @@
 import { useState } from 'react';
-import { Heart, Check, AlertTriangle, MapPin } from 'lucide-react';
+import { Heart, Check, AlertTriangle, MapPin, Eye } from 'lucide-react';
 import { PetReport } from '../../types/report';
+import { ValidatedMapSighting } from '../../types/sighting';
 import { INITIAL_REPORTS } from '../../data/initialReports';
 import { InteractivePetMap } from '../map/InteractivePetMap';
 
 interface HeroProps {
   onSelectMapCategory?: (category: string) => void;
   reports?: PetReport[];
+  validatedSightings?: ValidatedMapSighting[];
   onSelectReport?: (report: PetReport) => void;
 }
 
-export const Hero = ({ onSelectMapCategory, reports, onSelectReport }: HeroProps) => {
+export const Hero = ({
+  onSelectMapCategory,
+  reports,
+  validatedSightings = [],
+  onSelectReport,
+}: HeroProps) => {
   const [activeMapFilter, setActiveMapFilter] = useState<'Todos' | 'Perros' | 'Gatos' | 'Otros'>('Todos');
 
   const mapFilters: ('Todos' | 'Perros' | 'Gatos' | 'Otros')[] = ['Todos', 'Perros', 'Gatos', 'Otros'];
@@ -97,7 +104,9 @@ export const Hero = ({ onSelectMapCategory, reports, onSelectReport }: HeroProps
               <div className="relative w-full overflow-hidden">
                 <InteractivePetMap
                   reports={displayedReports}
+                  validatedSightings={validatedSightings}
                   selectedCategory={activeMapFilter}
+                  onSelectCategory={handleFilterClick}
                   onSelectReport={onSelectReport}
                   className="h-72 sm:h-80 w-full"
                 />
@@ -119,6 +128,12 @@ export const Hero = ({ onSelectMapCategory, reports, onSelectReport }: HeroProps
                 </div>
                 <div className="flex items-center gap-1.5">
                   <div className="w-3.5 h-3.5 rounded-full bg-blue-500 flex items-center justify-center">
+                    <Eye className="w-2 h-2 text-white" />
+                  </div>
+                  <span>Avistamiento validado</span>
+                </div>
+                <div className="flex items-center gap-1.5">
+                  <div className="w-3.5 h-3.5 rounded-full bg-blue-600 border border-white flex items-center justify-center">
                     <MapPin className="w-2 h-2 text-white" />
                   </div>
                   <span>Mi ubicación</span>

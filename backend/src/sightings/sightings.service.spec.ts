@@ -1,4 +1,5 @@
 import { Test, TestingModule } from '@nestjs/testing';
+import { ConfigService } from '@nestjs/config';
 import { getModelToken } from '@nestjs/mongoose';
 import {
   BadRequestException,
@@ -48,6 +49,16 @@ describe('SightingsService (Unit Tests) [TAREA-S3-05, TAREA-S3-06]', () => {
     validateUserExists: jest.fn(),
   };
 
+  const TEST_SUPABASE_URL = 'https://testproject.supabase.co';
+  const VALID_SUPABASE_PHOTO_URL = `${TEST_SUPABASE_URL}/storage/v1/object/public/reportes-mascotas/11111111-1111-4111-8111-111111111111/22222222-2222-4222-8222-222222222222.jpg`;
+
+  const mockConfigService = {
+    get: jest.fn((key: string) => {
+      if (key === 'SUPABASE_URL') return TEST_SUPABASE_URL;
+      return undefined;
+    }),
+  };
+
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
       providers: [
@@ -63,6 +74,10 @@ describe('SightingsService (Unit Tests) [TAREA-S3-05, TAREA-S3-06]', () => {
         {
           provide: UserCrossValidationService,
           useValue: mockUserValidationService,
+        },
+        {
+          provide: ConfigService,
+          useValue: mockConfigService,
         },
       ],
     }).compile();
@@ -101,8 +116,9 @@ describe('SightingsService (Unit Tests) [TAREA-S3-05, TAREA-S3-06]', () => {
       expect(result.estadoRevision).toBe(EstadoRevisionAvistamiento.PENDIENTE);
       expect(result.capturedAt).toBeInstanceOf(Date);
       expect(result.creadoEn).toBeInstanceOf(Date);
-      // Anonimización estricta (RB-10, RNF-11)
+      // Anonimización estricta y protección de evidencia mientras está PENDIENTE (RB-10, RNF-11)
       expect((result as Record<string, unknown>).usuarioId).toBeUndefined();
+      expect(result.evidencia).toEqual([]);
       // Ubicación aproximada (2 decimales)
       expect(result.ubicacionAproximada.coordinates).toEqual([-101.19, 19.71]);
     });
@@ -150,30 +166,61 @@ describe('SightingsService (Unit Tests) [TAREA-S3-05, TAREA-S3-06]', () => {
       );
     });
 
-    it('findByReportId() debe devolver avistamientos públicos anonimizados sin usuarioId ni revisadoPor', async () => {
+    it('findByReportId() debe devolver evidencia para VALIDADO y ocultar evidencia (evidencia: []) para PENDIENTE y DESCARTADO, sin usuarioId ni revisadoPor', async () => {
       (MockSightingModel.exec as jest.Mock).mockResolvedValue([
         {
           _id: validSightingId,
           reporteId: new Types.ObjectId(validReportId),
           usuarioId: 'secreto-informante-id',
           revisadoPor: 'secreto-admin-id',
-          observacion: 'Visto en plaza',
+          observacion: 'Visto en plaza (validado)',
           ubicacion: { type: 'Point', coordinates: [-101.1949, 19.7059] },
           eventDate: new Date(),
           capturedAt: new Date(),
-          evidencia: ['https://example.com/foto.jpg'],
+          evidencia: [VALID_SUPABASE_PHOTO_URL],
           estadoRevision: EstadoRevisionAvistamiento.VALIDADO,
+          creadoEn: new Date(),
+        },
+        {
+          _id: new Types.ObjectId().toHexString(),
+          reporteId: new Types.ObjectId(validReportId),
+          usuarioId: 'secreto-informante-2',
+          revisadoPor: null,
+          observacion: 'Visto en parque (pendiente)',
+          ubicacion: { type: 'Point', coordinates: [-101.1949, 19.7059] },
+          eventDate: new Date(),
+          capturedAt: new Date(),
+          evidencia: [VALID_SUPABASE_PHOTO_URL],
+          estadoRevision: EstadoRevisionAvistamiento.PENDIENTE,
+          creadoEn: new Date(),
+        },
+        {
+          _id: new Types.ObjectId().toHexString(),
+          reporteId: new Types.ObjectId(validReportId),
+          usuarioId: 'secreto-informante-3',
+          revisadoPor: 'secreto-admin-id',
+          observacion: 'Avistamiento descartado',
+          ubicacion: { type: 'Point', coordinates: [-101.1949, 19.7059] },
+          eventDate: new Date(),
+          capturedAt: new Date(),
+          evidencia: [VALID_SUPABASE_PHOTO_URL],
+          estadoRevision: EstadoRevisionAvistamiento.DESCARTADO,
           creadoEn: new Date(),
         },
       ]);
 
       const response = await service.findByReportId(validReportId);
 
-      expect(response.meta.total).toBe(1);
-      expect(response.data).toHaveLength(1);
+      expect(response.meta.total).toBe(3);
+      expect(response.data).toHaveLength(3);
+      // 1) VALIDADO conserva su evidencia pública
+      expect(response.data[0].evidencia).toEqual([VALID_SUPABASE_PHOTO_URL]);
       expect((response.data[0] as Record<string, unknown>).usuarioId).toBeUndefined();
       expect((response.data[0] as Record<string, unknown>).revisadoPor).toBeUndefined();
       expect(response.data[0].ubicacionAproximada.coordinates).toEqual([-101.19, 19.71]);
+      // 2) PENDIENTE y DESCARTADO jamás exponen evidencia públicamente
+      expect(response.data[1].evidencia).toEqual([]);
+      expect(response.data[2].evidencia).toEqual([]);
     });
   });
 
@@ -287,6 +334,122 @@ describe('SightingsService (Unit Tests) [TAREA-S3-05, TAREA-S3-06]', () => {
       await expect(service.findAllForAdmin('INVALIDO')).rejects.toThrow(
         BadRequestException,
       );
+    });
+  });
+
+  describe('findValidatedForMap()', () => {
+    it('debe devolver únicamente avistamientos VALIDADO con fotoUrl válida del bucket reportes-mascotas, ubicacionAproximada y sin usuarioId, revisadoPor, ubicacion exacta ni observacionesRevision', async () => {
+      (MockSightingModel.exec as jest.Mock).mockResolvedValue([
+        {
+          _id: new Types.ObjectId(validSightingId),
+          reporteId: new Types.ObjectId(validReportId),
+          usuarioId: 'privado-usuario-uid',
+          revisadoPor: 'privado-admin-uid',
+          observacion: 'Visto cruzando hacia la calzada',
+          caracteristicasObservadas: 'Collar azul y placa',
+          ubicacion: {
+            type: 'Point',
+            coordinates: [-101.1949825, 19.7059504],
+          },
+          eventDate: new Date('2026-11-24T15:00:00.000Z'),
+          capturedAt: new Date('2026-11-24T15:02:00.000Z'),
+          evidencia: [VALID_SUPABASE_PHOTO_URL],
+          estadoRevision: EstadoRevisionAvistamiento.VALIDADO,
+          observacionesRevision: 'Nota interna del revisor',
+          creadoEn: new Date('2026-11-24T15:02:00.000Z'),
+        },
+      ]);
+
+      mockReporteModel.find.mockReturnValue({
+        lean: () => ({
+          exec: jest.fn().mockResolvedValue([
+            {
+              _id: new Types.ObjectId(validReportId),
+              tipoReporte: 'PERDIDA',
+              estadoCaso: 'PERDIDA',
+              estadoPublicacion: EstadoPublicacion.ACTIVO,
+              mascota: { nombre: 'Luna', especie: 'Perro' },
+            },
+          ]),
+        }),
+      });
+
+      const response = await service.findValidatedForMap();
+
+      expect(MockSightingModel.find).toHaveBeenCalledWith({
+        estadoRevision: EstadoRevisionAvistamiento.VALIDADO,
+      });
+      expect(response.meta.total).toBe(1);
+      expect(response.data).toHaveLength(1);
+
+      const item = response.data[0] as Record<string, any>;
+      expect(item.id).toBe(validSightingId);
+      expect(item.reporteId).toBe(validReportId);
+      expect(item.estadoRevision).toBe(EstadoRevisionAvistamiento.VALIDADO);
+      expect(item.fotoUrl).toBe(VALID_SUPABASE_PHOTO_URL);
+      expect(item.ubicacionAproximada.coordinates).toEqual([-101.19, 19.71]);
+      expect(item.reporte).toEqual({
+        id: validReportId,
+        nombreMascota: 'Luna',
+        especie: 'Perro',
+        tipoReporte: 'PERDIDA',
+      });
+
+      // Verificación estricta de privacidad: ningún campo sensible debe filtrarse
+      expect(item.ubicacion).toBeUndefined();
+      expect(item.usuarioId).toBeUndefined();
+      expect(item.revisadoPor).toBeUndefined();
+      expect(item.evidencia).toBeUndefined();
+      expect(item.observacionesRevision).toBeUndefined();
+    });
+
+    it('debe devolver fotoUrl: null cuando la evidencia es una URL externa arbitraria, de otro bucket o inválida', async () => {
+      (MockSightingModel.exec as jest.Mock).mockResolvedValue([
+        {
+          _id: new Types.ObjectId(validSightingId),
+          reporteId: new Types.ObjectId(validReportId),
+          usuarioId: 'privado-usuario-uid',
+          observacion: 'Avistamiento con URL externa',
+          ubicacion: {
+            type: 'Point',
+            coordinates: [-101.1949825, 19.7059504],
+          },
+          eventDate: new Date('2026-11-24T15:00:00.000Z'),
+          capturedAt: new Date('2026-11-24T15:02:00.000Z'),
+          evidencia: ['https://external-site.example.com/malicious.jpg'],
+          estadoRevision: EstadoRevisionAvistamiento.VALIDADO,
+          creadoEn: new Date('2026-11-24T15:02:00.000Z'),
+        },
+        {
+          _id: new Types.ObjectId(),
+          reporteId: new Types.ObjectId(validReportId),
+          usuarioId: 'privado-usuario-uid',
+          observacion: 'Avistamiento con bucket privado distinto',
+          ubicacion: {
+            type: 'Point',
+            coordinates: [-101.1949825, 19.7059504],
+          },
+          eventDate: new Date('2026-11-24T15:00:00.000Z'),
+          capturedAt: new Date('2026-11-24T15:02:00.000Z'),
+          evidencia: [
+            `${TEST_SUPABASE_URL}/storage/v1/object/public/rescuers-ine/11111111-1111-4111-8111-111111111111/22222222-2222-4222-8222-222222222222.jpg`,
+          ],
+          estadoRevision: EstadoRevisionAvistamiento.VALIDADO,
+          creadoEn: new Date('2026-11-24T15:02:00.000Z'),
+        },
+      ]);
+
+      mockReporteModel.find.mockReturnValue({
+        lean: () => ({
+          exec: jest.fn().mockResolvedValue([]),
+        }),
+      });
+
+      const response = await service.findValidatedForMap();
+
+      expect(response.data).toHaveLength(2);
+      expect(response.data[0].fotoUrl).toBeNull();
+      expect(response.data[1].fotoUrl).toBeNull();
     });
   });
 });

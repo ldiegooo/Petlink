@@ -1,10 +1,12 @@
 import { useState } from 'react';
 import type { FormEvent } from 'react';
-import { X, Upload, ShieldCheck, CheckCircle2, Heart, PawPrint, Eye } from 'lucide-react';
+import { X, Upload, ShieldCheck, CheckCircle2, Heart, PawPrint, Eye, MapPin, AlertCircle } from 'lucide-react';
 import { PetReport, ReportKind } from '../../types/report';
 import { createReport } from '../../services/reportsService';
 import { AuthRequiredError, describeApiError } from '../../services/api';
 import { deleteReportPhoto, uploadReportPhoto, validatePhoto } from '../../services/photoUploadService';
+import { LocationPickerMap } from '../map/LocationPickerMap';
+import { DEFAULT_MAP_CENTER } from '../../utils/geoUtils';
 
 interface ReportModalProps {
   mode: ReportKind | null;
@@ -17,6 +19,7 @@ interface ReportModalProps {
     traits: string[];
     location: string;
     description: string;
+    coordinates: { lat: number; lng: number };
   }) => void;
 }
 
@@ -37,6 +40,8 @@ export const ReportModal = ({
   const [dateTime, setDateTime] = useState('');
   const [location, setLocation] = useState('');
   const [traits, setTraits] = useState('');
+  const [selectedCoords, setSelectedCoords] = useState<[number, number] | null>(null);
+  const [isLocationConfirmed, setIsLocationConfirmed] = useState<boolean>(false);
 
   if (!mode) return null;
 
@@ -92,9 +97,35 @@ export const ReportModal = ({
     setPhotoPreview(URL.createObjectURL(file));
   };
 
+  const handleCoordsChange = (coords: [number, number]) => {
+    setSelectedCoords(coords);
+    setIsLocationConfirmed(false);
+    setSubmitError(null);
+  };
+
+  const handleConfirmLocation = () => {
+    if (!selectedCoords) {
+      setSubmitError('Selecciona primero un punto en el mapa o usa tu ubicación GPS como punto inicial.');
+      return;
+    }
+    setIsLocationConfirmed(true);
+    setSubmitError(null);
+  };
+
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     setSubmitError(null);
+
+    if (!selectedCoords) {
+      setSubmitError('Selecciona en el mapa el lugar donde viste por última vez a la mascota o dónde la encontraste.');
+      return;
+    }
+
+    if (!isLocationConfirmed) {
+      setSubmitError('Por favor pulsa «Confirmar ubicación» para validar el punto seleccionado en el mapa antes de publicar.');
+      return;
+    }
+
     setIsSubmitting(true);
 
     try {
@@ -102,7 +133,7 @@ export const ReportModal = ({
         // 1) Subir la foto (si hay) a Supabase Storage con la sesión real del usuario
         const uploaded = photoFile ? await uploadReportPhoto(photoFile) : null;
 
-        // 2) Publicar el reporte con la URL pública de la foto
+        // 2) Publicar el reporte con las coordenadas confirmadas [longitud, latitud] (GeoJSON MongoDB)
         const created = await createReport({
           tipoReporte: mode === 'lost' ? 'PERDIDA' : 'ENCONTRADA',
           mascota: {
@@ -114,7 +145,7 @@ export const ReportModal = ({
           fechaEvento: dateTime ? new Date(dateTime).toISOString() : new Date().toISOString(),
           ubicacion: {
             type: 'Point',
-            coordinates: [-101.1949825, 19.7059504],
+            coordinates: [selectedCoords[1], selectedCoords[0]],
           },
           descripcion: `${traits.trim()}${location.trim() ? ` · Zona: ${location.trim()}` : ''}`,
         }).catch(async (err: unknown) => {
@@ -134,6 +165,10 @@ export const ReportModal = ({
           traits: traits.split(',').map((t) => t.trim()).filter(Boolean),
           location,
           description: traits,
+          coordinates: {
+            lat: selectedCoords[0],
+            lng: selectedCoords[1],
+          },
         });
       }
       setSubmitted(true);
@@ -170,17 +205,19 @@ export const ReportModal = ({
     setName('');
     setLocation('');
     setTraits('');
+    setSelectedCoords(null);
+    setIsLocationConfirmed(false);
     clearPhoto();
     onClose();
   };
 
   return (
     <div
-      className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4 sm:p-6 overflow-y-auto"
+      className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-6 overflow-y-auto overscroll-contain"
       onClick={handleResetAndClose}
     >
       <div
-        className="bg-white rounded-3xl max-w-lg w-full max-h-[88vh] overflow-y-auto p-6 sm:p-8 shadow-2xl relative my-auto"
+        className="bg-white rounded-3xl max-w-xl w-full max-h-[calc(100dvh-1.5rem)] sm:max-h-[90dvh] flex flex-col overflow-hidden shadow-2xl relative my-auto"
         role="dialog"
         aria-modal="true"
         onClick={(e) => e.stopPropagation()}
@@ -188,14 +225,14 @@ export const ReportModal = ({
         {/* Close Button */}
         <button
           onClick={handleResetAndClose}
-          className="absolute top-5 right-5 w-8 h-8 rounded-full bg-gray-100 hover:bg-gray-200 flex items-center justify-center text-gray-600 transition-colors"
+          className="absolute top-4 right-4 z-10 w-8 h-8 rounded-full bg-gray-100 hover:bg-gray-200 flex items-center justify-center text-gray-600 transition-colors"
           aria-label="Cerrar ventana"
         >
           <X className="w-4 h-4" />
         </button>
 
         {submitted ? (
-          <div className="text-center py-6 space-y-4">
+          <div className="text-center p-6 sm:p-8 space-y-4 overflow-y-auto">
             <div className="w-16 h-16 rounded-full bg-emerald-50 text-emerald-600 border-2 border-emerald-200 mx-auto flex items-center justify-center shadow-xs">
               <CheckCircle2 className="w-8 h-8" />
             </div>
@@ -220,23 +257,26 @@ export const ReportModal = ({
             </div>
           </div>
         ) : (
-          <div className="space-y-5">
-            {/* Modal Header */}
-            <div>
+          <form
+            onSubmit={handleSubmit}
+            className="flex flex-col max-h-[calc(100dvh-1.5rem)] sm:max-h-[90dvh] overflow-hidden"
+          >
+            {/* Modal Header fijo */}
+            <div className="px-6 pt-5 pb-3.5 sm:px-7 sm:pt-6 pr-14 border-b border-gray-100 shrink-0">
               <div className="flex items-center gap-2 text-xs font-bold text-petlink-green-700 tracking-wider uppercase mb-1">
                 {config.icon}
                 <span>PETLINK · {config.badgeLabel}</span>
               </div>
-              <h2 className="text-2xl font-extrabold text-gray-900 tracking-tight">
+              <h2 className="text-xl sm:text-2xl font-extrabold text-gray-900 tracking-tight">
                 {config.title}
               </h2>
-              <p className="text-xs sm:text-sm text-gray-500 mt-1">
+              <p className="text-xs sm:text-sm text-gray-500 mt-0.5">
                 {config.subtitle}
               </p>
             </div>
 
-            {/* Form */}
-            <form onSubmit={handleSubmit} className="space-y-4">
+            {/* Contenido central desplazable */}
+            <div className="px-6 py-4 sm:px-7 space-y-4 flex-1 min-h-0 overflow-y-auto overflow-x-hidden">
               <div>
                 <label className="block text-xs font-semibold text-gray-700 mb-1">
                   Nombre o identificación preliminar *
@@ -302,6 +342,81 @@ export const ReportModal = ({
                 </span>
               </div>
 
+              {/* Selector interactivo de ubicación en mapa (RF-13, RNF-11, RB-11) */}
+              <div className="space-y-2 pt-1">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <label className="text-xs font-semibold text-gray-700 flex items-center gap-1.5">
+                    <MapPin className="w-3.5 h-3.5 text-petlink-green-600" />
+                    <span>Ubicación en el mapa *</span>
+                  </label>
+                  {isLocationConfirmed && selectedCoords ? (
+                    <span className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-800 bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 rounded-full">
+                      <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
+                      <span>Ubicación confirmada</span>
+                    </span>
+                  ) : selectedCoords ? (
+                    <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-amber-800 bg-amber-50 border border-amber-200 px-2.5 py-0.5 rounded-full">
+                      <AlertCircle className="w-3.5 h-3.5 text-amber-600" />
+                      <span>Falta confirmar ubicación</span>
+                    </span>
+                  ) : (
+                    <span className="text-[11px] text-gray-400 font-medium">
+                      Sin punto seleccionado
+                    </span>
+                  )}
+                </div>
+
+                <p className="text-[11px] text-gray-500">
+                  Selecciona dónde viste por última vez a tu mascota o dónde la encontraste. Puedes tocar el mapa, arrastrar el marcador o usar tu GPS como punto inicial.
+                </p>
+
+                <LocationPickerMap
+                  position={selectedCoords ?? DEFAULT_MAP_CENTER}
+                  hasMarker={selectedCoords !== null}
+                  variant={mode === 'lost' ? 'lost' : mode === 'found' ? 'found' : 'sighting'}
+                  allowFullscreen={true}
+                  isConfirmed={isLocationConfirmed}
+                  onConfirm={handleConfirmLocation}
+                  onChange={handleCoordsChange}
+                  className="h-44 sm:h-48 w-full"
+                />
+
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pt-0.5">
+                  <div className="text-[11px]">
+                    {isLocationConfirmed && selectedCoords ? (
+                      <p className="text-emerald-700 font-semibold flex items-center gap-1">
+                        <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
+                        <span>Ubicación seleccionada y confirmada para el reporte.</span>
+                      </p>
+                    ) : selectedCoords ? (
+                      <p className="text-amber-700 font-medium">
+                        Punto seleccionado en el mapa. Confírmalo con el botón para continuar.
+                      </p>
+                    ) : (
+                      <p className="text-gray-400">
+                        Toca cualquier punto del mapa para colocar el marcador del evento.
+                      </p>
+                    )}
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={handleConfirmLocation}
+                    disabled={!selectedCoords || isLocationConfirmed}
+                    className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-colors shrink-0 flex items-center justify-center gap-1.5 ${
+                      isLocationConfirmed && selectedCoords
+                        ? 'bg-emerald-100 text-emerald-800 border border-emerald-200 cursor-default'
+                        : selectedCoords
+                        ? 'bg-petlink-green-600 hover:bg-petlink-green-700 text-white shadow-xs cursor-pointer'
+                        : 'bg-gray-100 text-gray-400 border border-gray-200 cursor-not-allowed'
+                    }`}
+                  >
+                    <CheckCircle2 className="w-3.5 h-3.5" />
+                    <span>{isLocationConfirmed ? 'Ubicación confirmada' : 'Confirmar ubicación'}</span>
+                  </button>
+                </div>
+              </div>
+
               <div>
                 <label className="block text-xs font-semibold text-gray-700 mb-1">
                   Rasgos visibles y descripción *
@@ -364,16 +479,19 @@ export const ReportModal = ({
                   {submitError}
                 </div>
               )}
+            </div>
 
+            {/* Acciones inferiores fijas */}
+            <div className="px-6 py-3.5 sm:px-7 border-t border-gray-100 bg-white shrink-0">
               <button
                 type="submit"
                 disabled={isSubmitting}
-                className="w-full bg-petlink-green-600 hover:bg-petlink-green-700 disabled:opacity-60 text-white font-medium py-3 rounded-xl transition-colors shadow-sm text-sm"
+                className="w-full bg-petlink-green-600 hover:bg-petlink-green-700 disabled:opacity-60 text-white font-semibold py-3 rounded-xl transition-colors shadow-sm text-sm cursor-pointer"
               >
                 {isSubmitting ? 'Publicando reporte...' : config.button}
               </button>
-            </form>
-          </div>
+            </div>
+          </form>
         )}
       </div>
     </div>

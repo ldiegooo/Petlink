@@ -2,8 +2,10 @@ import {
   Injectable,
   BadRequestException,
   NotFoundException,
+  Optional,
   UnauthorizedException,
 } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
 import {
@@ -15,10 +17,15 @@ import {
   ReporteMascotaDocument,
 } from '../reports/schemas/reporte-mascota.schema';
 import { EstadoPublicacion } from '../reports/enums/publication-status.enum';
+import { REPORT_PHOTOS_BUCKET } from '../reports/report-photos.policy';
+import { SupabaseJwtVerifier } from '../auth/supabase-jwt.verifier';
 import { UserCrossValidationService } from '../reports/services/user-cross-validation.service';
 import { CreateSightingDto } from './dto/create-sighting.dto';
 import { ReviewSightingDto } from './dto/review-sighting.dto';
 import { EstadoRevisionAvistamiento } from './enums/review-status.enum';
+
+const SIGHTING_PHOTO_OBJECT_PATH_REGEX =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.(jpg|png|webp)$/i;
 
 @Injectable()
 export class SightingsService {
@@ -28,6 +35,8 @@ export class SightingsService {
     @InjectModel(ReporteMascota.name)
     private readonly reporteModel: Model<ReporteMascotaDocument>,
     private readonly userValidationService: UserCrossValidationService,
+    @Optional()
+    private readonly configService?: ConfigService,
   ) {}
 
   /**
@@ -114,6 +123,97 @@ export class SightingsService {
       meta: {
         total: sightings.length,
         reporteId,
+      },
+    };
+  }
+
+  /**
+   * Consulta pública de avistamientos validados para el mapa principal
+   * (GET /api/v1/sightings/map).
+   * - Filtra exclusivamente `estadoRevision === 'VALIDADO'`.
+   * - Excluye avistamientos cuyo reporte asociado ya no esté `ACTIVO`.
+   * - JAMÁS expone coordenadas exactas (`ubicacion`), `usuarioId`, `revisadoPor` ni `evidencia`.
+   */
+  async findValidatedForMap() {
+    const sightings = await this.sightingModel
+      .find({ estadoRevision: EstadoRevisionAvistamiento.VALIDADO })
+      .sort({ capturedAt: -1 })
+      .lean()
+      .exec();
+
+    const uniqueReportIds = Array.from(
+      new Set(
+        sightings
+          .map((s) => String(s.reporteId))
+          .filter((id) => Types.ObjectId.isValid(id)),
+      ),
+    ).map((id) => new Types.ObjectId(id));
+
+    const reportsMap = new Map<string, Record<string, any>>();
+    if (uniqueReportIds.length > 0 && typeof this.reporteModel.find === 'function') {
+      const reports = await this.reporteModel
+        .find({ _id: { $in: uniqueReportIds } })
+        .lean()
+        .exec();
+      for (const rep of reports) {
+        reportsMap.set(String(rep._id), rep);
+      }
+    }
+
+    const publicItems = sightings
+      .filter((item) => {
+        const rep = reportsMap.get(String(item.reporteId));
+        // Si el reporte asociado existe en la consulta y no está ACTIVO, no se exhibe en el mapa activo
+        if (rep && rep.estadoPublicacion && rep.estadoPublicacion !== EstadoPublicacion.ACTIVO) {
+          return false;
+        }
+        return item.estadoRevision === EstadoRevisionAvistamiento.VALIDADO;
+      })
+      .map((item) => {
+        const reporteIdStr = String(item.reporteId);
+        const rep = reportsMap.get(reporteIdStr);
+        const coords = item.ubicacion?.coordinates;
+        const ubicacionAproximada =
+          Array.isArray(coords) && coords.length === 2
+            ? {
+                type: 'Point' as const,
+                coordinates: [
+                  Math.round(coords[0] * 100) / 100,
+                  Math.round(coords[1] * 100) / 100,
+                ] as [number, number],
+              }
+            : {
+                type: 'Point' as const,
+                coordinates: [-101.19, 19.71] as [number, number],
+              };
+
+        return {
+          _id: item._id,
+          id: String(item._id),
+          reporteId: reporteIdStr,
+          reporte: rep
+            ? {
+                id: String(rep._id),
+                nombreMascota: rep.mascota?.nombre ?? null,
+                especie: rep.mascota?.especie ?? null,
+                tipoReporte: rep.tipoReporte ?? null,
+              }
+            : null,
+          observacion: item.observacion,
+          caracteristicasObservadas: item.caracteristicasObservadas ?? null,
+          fotoUrl: this.resolveValidSightingPhotoUrl(item.evidencia),
+          eventDate: item.eventDate,
+          capturedAt: item.capturedAt,
+          creadoEn: item.creadoEn,
+          estadoRevision: EstadoRevisionAvistamiento.VALIDADO,
+          ubicacionAproximada,
+        };
+      });
+
+    return {
+      data: publicItems,
+      meta: {
+        total: publicItems.length,
       },
     };
   }
@@ -238,8 +338,49 @@ export class SightingsService {
   }
 
   /**
-   * Anonimiza la identidad del informante (elimina usuarioId y revisadoPor)
-   * y aproxima las coordenadas a ~1 km (2 decimales) para vistas públicas.
+   * Valida que la primera fotografía de `evidencia[]` pertenezca al bucket público
+   * `reportes-mascotas` del proyecto Supabase configurado (`<SUPABASE_URL>/storage/v1/object/public/reportes-mascotas/<uid>/<uuid>.(jpg|png|webp)`).
+   * Rechaza cualquier URL externa arbitraria o de otro bucket devolviendo `null`.
+   */
+  private resolveValidSightingPhotoUrl(evidencia: unknown): string | null {
+    if (!Array.isArray(evidencia) || evidencia.length === 0) {
+      return null;
+    }
+    const candidate = evidencia[0];
+    if (typeof candidate !== 'string') {
+      return null;
+    }
+    const trimmed = candidate.trim();
+    if (!trimmed) {
+      return null;
+    }
+
+    const supabaseUrl =
+      this.configService?.get<string>('SUPABASE_URL') ??
+      process.env.SUPABASE_URL;
+    const issuer = SupabaseJwtVerifier.resolveIssuer(supabaseUrl);
+    if (!issuer) {
+      return null;
+    }
+
+    const origin = issuer.replace(/\/auth\/v1$/, '');
+    const prefix = `${origin}/storage/v1/object/public/${REPORT_PHOTOS_BUCKET}/`;
+    if (!trimmed.startsWith(prefix)) {
+      return null;
+    }
+
+    const objectPath = trimmed.slice(prefix.length);
+    if (!SIGHTING_PHOTO_OBJECT_PATH_REGEX.test(objectPath)) {
+      return null;
+    }
+
+    return trimmed;
+  }
+
+  /**
+   * Anonimiza la identidad del informante (elimina usuarioId y revisadoPor),
+   * aproxima las coordenadas a ~1 km (2 decimales) y expone `evidencia`
+   * únicamente cuando `estadoRevision === VALIDADO`.
    */
   private toPublicSighting(sighting: Record<string, any>) {
     const coords = sighting.ubicacion?.coordinates;
@@ -253,6 +394,9 @@ export class SightingsService {
         }
       : sighting.ubicacion;
 
+    const isValidated =
+      sighting.estadoRevision === EstadoRevisionAvistamiento.VALIDADO;
+
     return {
       _id: sighting._id,
       reporteId: sighting.reporteId,
@@ -261,7 +405,10 @@ export class SightingsService {
       ubicacionAproximada,
       eventDate: sighting.eventDate,
       capturedAt: sighting.capturedAt,
-      evidencia: sighting.evidencia,
+      evidencia:
+        isValidated && Array.isArray(sighting.evidencia)
+          ? sighting.evidencia
+          : [],
       estadoRevision: sighting.estadoRevision,
       fechaRevision: sighting.fechaRevision ?? null,
       observacionesRevision: sighting.observacionesRevision ?? null,

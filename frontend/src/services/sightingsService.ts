@@ -1,5 +1,5 @@
 import api from './api';
-import { CreateSightingPayload, Sighting } from '../types/sighting';
+import { CreateSightingPayload, Sighting, ValidatedMapSighting } from '../types/sighting';
 
 /**
  * Servicio frontend para registrar y consultar avistamientos comunitarios (RF-26).
@@ -58,6 +58,64 @@ export async function fetchSightingsByReport(reporteId: string): Promise<Sightin
     }));
   } catch (err: unknown) {
     console.warn('PETLINK: No se pudieron obtener avistamientos desde backend:', err);
+    return [];
+  }
+}
+
+/**
+ * Consulta en una sola petición los avistamientos públicos con estadoRevision === 'VALIDADO'
+ * para el mapa principal (GET /api/v1/sightings/map).
+ * Si ocurre un error de red, devuelve un arreglo vacío sin afectar la carga de los reportes principales.
+ */
+export async function fetchValidatedSightingsForMap(): Promise<ValidatedMapSighting[]> {
+  try {
+    const response = await api.get<
+      ValidatedMapSighting[] | { data: ValidatedMapSighting[] }
+    >('/sightings/map');
+    const rawList = Array.isArray(response.data)
+      ? response.data
+      : response.data?.data ?? [];
+
+    const dedupMap = new Map<string, ValidatedMapSighting>();
+    for (const item of rawList) {
+      if (item.estadoRevision !== 'VALIDADO') continue;
+      const id = String(item.id ?? item._id ?? '');
+      const coords = item.ubicacionAproximada?.coordinates;
+      if (
+        !id ||
+        !Array.isArray(coords) ||
+        coords.length < 2 ||
+        typeof coords[0] !== 'number' ||
+        typeof coords[1] !== 'number'
+      ) {
+        continue;
+      }
+      if (!dedupMap.has(id)) {
+        dedupMap.set(id, {
+          id,
+          _id: item._id,
+          reporteId: String(item.reporteId ?? ''),
+          reporte: item.reporte ?? null,
+          observacion: item.observacion,
+          caracteristicasObservadas: item.caracteristicasObservadas ?? null,
+          fotoUrl: item.fotoUrl ?? null,
+          eventDate: item.eventDate,
+          capturedAt: item.capturedAt,
+          creadoEn: item.creadoEn,
+          estadoRevision: 'VALIDADO',
+          ubicacionAproximada: {
+            type: 'Point',
+            coordinates: [coords[0], coords[1]],
+          },
+        });
+      }
+    }
+    return Array.from(dedupMap.values());
+  } catch (err: unknown) {
+    console.warn(
+      'PETLINK: No se pudieron cargar los avistamientos validados para el mapa:',
+      err
+    );
     return [];
   }
 }

@@ -45,6 +45,33 @@ export interface AdminSighting extends Sighting {
   reporte?: AdminSightingReportSummary | null;
 }
 
+/**
+ * Avistamiento público validado para renderizar en el mapa principal (GET /api/v1/sightings/map).
+ * Solo incluye ubicación aproximada y datos públicos anonimizados (RF-26, RF-27, RB-10, RNF-11).
+ */
+export interface ValidatedMapSighting {
+  id: string;
+  _id?: string;
+  reporteId: string;
+  reporte?: {
+    id: string;
+    nombreMascota?: string | null;
+    especie?: string | null;
+    tipoReporte?: string | null;
+  } | null;
+  observacion: string;
+  caracteristicasObservadas?: string | null;
+  fotoUrl?: string | null;
+  eventDate: string;
+  capturedAt?: string;
+  creadoEn: string;
+  estadoRevision: 'VALIDADO';
+  ubicacionAproximada: {
+    type: 'Point';
+    coordinates: [number, number]; // [longitud, latitud] aproximadas
+  };
+}
+
 export interface CreateSightingPayload {
   reporteId: string;
   observacion: string;

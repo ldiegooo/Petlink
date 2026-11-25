@@ -37,6 +37,16 @@ export class SightingsController {
   }
 
   /**
+   * Mapa público de avistamientos validados (GET /api/v1/sightings/map).
+   * Devuelve exclusivamente avistamientos con estadoRevision === 'VALIDADO',
+   * anonimizados, sin evidencia privada y con ubicacionAproximada (RF-26, RF-27, RB-10, RNF-11).
+   */
+  @Get('sightings/map')
+  async findValidatedForMap() {
+    return this.sightingsService.findValidatedForMap();
+  }
+
+  /**
    * TAREA-S3-05 (ACT-F09-02):
    * Consulta pública de avistamientos por reporte (identidad anonimizada).
    */

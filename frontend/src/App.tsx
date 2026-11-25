@@ -20,8 +20,10 @@ import { useAuth } from './context/AuthContext';
 
 import { PetReport, FilterKind, ReportKind } from './types/report';
 import { AdoptionPet } from './types/adoption';
+import { ValidatedMapSighting } from './types/sighting';
 import { fetchReports } from './services/reportsService';
 import { fetchAdoptionPets } from './services/adoptionsService';
+import { fetchValidatedSightingsForMap } from './services/sightingsService';
 
 function getViewFromPathname(pathname: string): AppView {
   const normalized = pathname.toLowerCase().replace(/\/+$/, '') || '/';
@@ -45,6 +47,7 @@ export default function App() {
     typeof window !== 'undefined' ? getViewFromPathname(window.location.pathname) : 'home'
   );
   const [reports, setReports] = useState<PetReport[]>([]);
+  const [validatedSightings, setValidatedSightings] = useState<ValidatedMapSighting[]>([]);
   const [adoptions, setAdoptions] = useState<AdoptionPet[]>([]);
   const [sessionPublishedPets, setSessionPublishedPets] = useState<AdoptionPet[]>([]);
   const [selectedAdoptionPet, setSelectedAdoptionPet] = useState<AdoptionPet | null>(null);
@@ -107,6 +110,21 @@ export default function App() {
   useEffect(() => {
     void loadReports();
   }, [loadReports]);
+
+  // Carga en una sola petición los avistamientos públicos con estadoRevision === 'VALIDADO'
+  // al iniciar o al regresar a la vista principal (p. ej. tras dictaminar en el panel admin).
+  useEffect(() => {
+    if (currentView !== 'home') return;
+    let isMounted = true;
+    fetchValidatedSightingsForMap().then((items) => {
+      if (isMounted) {
+        setValidatedSightings(items);
+      }
+    });
+    return () => {
+      isMounted = false;
+    };
+  }, [currentView]);
 
   // Vista previa de adopciones desde PostgreSQL. Si el backend falla no se muestran
   // mascotas/refugios ficticios en la portada (el catálogo sí indica "Vista demo").
@@ -192,6 +210,7 @@ export default function App() {
     traits: string[];
     location: string;
     description: string;
+    coordinates: { lat: number; lng: number };
   }) => {
     const reportItem: PetReport = {
       id: `DEMO-${Date.now().toString().slice(-4)}`,
@@ -207,7 +226,7 @@ export default function App() {
           ? 'https://images.unsplash.com/photo-1514888286974-6c03e2ca1dba?auto=format&fit=crop&w=800&q=80'
           : 'https://images.unsplash.com/photo-1552053831-71594a27632d?auto=format&fit=crop&w=800&q=80',
       description: newReport.description,
-      coordinates: { lat: 19.70595, lng: -101.19498 },
+      coordinates: newReport.coordinates,
     };
 
     setReports((prev) => [reportItem, ...prev]);
@@ -252,6 +271,7 @@ export default function App() {
             {/* Hero Section with OpenStreetMap + Leaflet map */}
             <Hero
               reports={reports}
+              validatedSightings={validatedSightings}
               onSelectReport={(r) => setSelectedReport(r)}
               onSelectMapCategory={(cat) => {
                 if (cat === 'Todos') {
@@ -344,25 +364,10 @@ export default function App() {
           showToast(`Prototipo: El canal de contacto seguro para el reporte de "${r.name}" se habilitará en la fase de backend.`);
           setSelectedReport(null);
         }}
-        onSightingCreated={(sighting) => {
-          showToast(`¡Avistamiento registrado para ${selectedReport?.name || 'la mascota'}!`);
-          const sightingReport: PetReport = {
-            id: sighting.id,
-            name: `Avistamiento de ${selectedReport?.name || 'Mascota'}`,
-            kind: 'sighting',
-            badge: 'AVISTAMIENTO',
-            species: selectedReport?.species || 'Otro',
-            traits: ['Avistamiento comunitario', sighting.ubicacion.referencia || 'Zona aproximada'],
-            location: sighting.ubicacion.referencia || selectedReport?.location || 'Morelia, Michoacán',
-            timeAgo: 'Hace unos momentos',
-            imageUrl: sighting.evidencia[0] || selectedReport?.imageUrl || '',
-            description: sighting.observacion,
-            coordinates: {
-              lat: sighting.ubicacion.coordinates[1],
-              lng: sighting.ubicacion.coordinates[0],
-            },
-          };
-          setReports((prev) => [sightingReport, ...prev]);
+        onSightingCreated={() => {
+          showToast(
+            `¡Avistamiento registrado para ${selectedReport?.name || 'la mascota'}! Quedó en estado PENDIENTE de validación.`
+          );
         }}
       />
 

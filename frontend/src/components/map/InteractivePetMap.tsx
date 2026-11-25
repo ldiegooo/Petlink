@@ -1,8 +1,21 @@
-import { useState, useEffect } from 'react';
-import { MapContainer, TileLayer, Marker, Popup, Circle, useMap } from 'react-leaflet';
+import { useState, useEffect, useMemo } from 'react';
+import { createPortal } from 'react-dom';
+import { MapContainer, TileLayer, Marker, Popup, Circle, useMap, useMapEvents } from 'react-leaflet';
 import L from 'leaflet';
-import { Navigation, Loader2 } from 'lucide-react';
+import {
+  Navigation,
+  Loader2,
+  X,
+  ZoomIn,
+  Maximize2,
+  Minimize2,
+  AlertTriangle,
+  Check,
+  Eye,
+  MapPin,
+} from 'lucide-react';
 import { PetReport } from '../../types/report';
+import { ValidatedMapSighting } from '../../types/sighting';
 import {
   DEFAULT_MAP_CENTER,
   DEFAULT_MAP_ZOOM,
@@ -12,19 +25,62 @@ import {
   Coordinates,
 } from '../../utils/geoUtils';
 
+export type MapSpeciesCategory = 'Todos' | 'Perros' | 'Gatos' | 'Otros';
+
+const MAP_CATEGORIES: MapSpeciesCategory[] = ['Todos', 'Perros', 'Gatos', 'Otros'];
+
 interface InteractivePetMapProps {
   reports: PetReport[];
-  selectedCategory?: 'Todos' | 'Perros' | 'Gatos' | 'Otros';
+  validatedSightings?: ValidatedMapSighting[];
+  selectedCategory?: MapSpeciesCategory;
+  onSelectCategory?: (category: MapSpeciesCategory) => void;
   onSelectReport?: (report: PetReport) => void;
   className?: string;
 }
 
-// Componente para controlar dinámicamente el centro del mapa
-const MapFlyController = ({ center, zoom }: { center: [number, number]; zoom?: number }) => {
+function normalizeSightingSpecies(rawSpecies?: string | null): 'Perro' | 'Gato' | 'Otro' {
+  const lower = (rawSpecies ?? '').toLowerCase();
+  if (lower.includes('perro') || lower.includes('canino')) return 'Perro';
+  if (lower.includes('gato') || lower.includes('felino')) return 'Gato';
+  return 'Otro';
+}
+
+// Sincroniza el centro y zoom actuales cuando el usuario mueve el mapa y recalcula tamaño al ampliar
+const MapViewportController = ({
+  flyTarget,
+  invalidateTrigger,
+  onViewportChange,
+}: {
+  flyTarget: { center: [number, number]; zoom: number; seq: number } | null;
+  invalidateTrigger?: boolean;
+  onViewportChange: (center: [number, number], zoom: number) => void;
+}) => {
   const map = useMap();
+
+  useMapEvents({
+    moveend() {
+      const c = map.getCenter();
+      onViewportChange([c.lat, c.lng], map.getZoom());
+    },
+    zoomend() {
+      const c = map.getCenter();
+      onViewportChange([c.lat, c.lng], map.getZoom());
+    },
+  });
+
   useEffect(() => {
-    map.flyTo(center, zoom ?? map.getZoom(), { duration: 1.2 });
-  }, [center, zoom, map]);
+    if (!flyTarget) return;
+    map.flyTo(flyTarget.center, flyTarget.zoom, { duration: 1.1 });
+  }, [flyTarget, map]);
+
+  useEffect(() => {
+    map.invalidateSize();
+    const timer = window.setTimeout(() => {
+      map.invalidateSize();
+    }, 120);
+    return () => window.clearTimeout(timer);
+  }, [invalidateTrigger, map]);
+
   return null;
 };
 
@@ -71,23 +127,93 @@ const createUserMarkerIcon = () => {
 
 export const InteractivePetMap = ({
   reports,
+  validatedSightings = [],
   selectedCategory = 'Todos',
+  onSelectCategory,
   onSelectReport,
   className = 'h-64 sm:h-80 w-full',
 }: InteractivePetMapProps) => {
   const [mapCenter, setMapCenter] = useState<[number, number]>(DEFAULT_MAP_CENTER);
   const [mapZoom, setMapZoom] = useState<number>(DEFAULT_MAP_ZOOM);
+  const [flyTarget, setFlyTarget] = useState<{
+    center: [number, number];
+    zoom: number;
+    seq: number;
+  } | null>(null);
   const [userCoords, setUserCoords] = useState<Coordinates | null>(null);
   const [isLocating, setIsLocating] = useState<boolean>(false);
   const [geoNotice, setGeoNotice] = useState<string | null>(null);
+  const [isFullscreen, setIsFullscreen] = useState<boolean>(false);
+  const [internalCategory, setInternalCategory] = useState<MapSpeciesCategory>(selectedCategory);
+  const [failedSightingPhotos, setFailedSightingPhotos] = useState<Record<string, boolean>>({});
+  const [lightboxImage, setLightboxImage] = useState<{
+    url: string;
+    alt: string;
+    title: string;
+  } | null>(null);
+
+  useEffect(() => {
+    setInternalCategory(selectedCategory);
+  }, [selectedCategory]);
+
+  const activeCategory = onSelectCategory ? selectedCategory : internalCategory;
+
+  const handleCategorySelect = (cat: MapSpeciesCategory) => {
+    setInternalCategory(cat);
+    if (onSelectCategory) {
+      onSelectCategory(cat);
+    }
+  };
+
+  useEffect(() => {
+    if (!lightboxImage && !isFullscreen) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        if (lightboxImage) {
+          setLightboxImage(null);
+        } else if (isFullscreen) {
+          setIsFullscreen(false);
+        }
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [lightboxImage, isFullscreen]);
+
+  const reportsById = useMemo(() => {
+    const map = new Map<string, PetReport>();
+    for (const r of reports) {
+      map.set(r.id, r);
+    }
+    return map;
+  }, [reports]);
 
   // Filtrado de reportes según especie seleccionada
   const filteredReports = reports.filter((report) => {
-    if (selectedCategory === 'Todos') return true;
-    if (selectedCategory === 'Perros') return report.species === 'Perro';
-    if (selectedCategory === 'Gatos') return report.species === 'Gato';
+    if (activeCategory === 'Todos') return true;
+    if (activeCategory === 'Perros') return report.species === 'Perro';
+    if (activeCategory === 'Gatos') return report.species === 'Gato';
     return report.species === 'Otro';
   });
+
+  // Filtrado y deduplicación de avistamientos exclusivamente VALIDADOS según especie del reporte asociado
+  const filteredValidatedSightings = useMemo(() => {
+    const seen = new Set<string>();
+    return validatedSightings.filter((sighting) => {
+      if (sighting.estadoRevision !== 'VALIDADO') return false;
+      if (!sighting.id || seen.has(sighting.id)) return false;
+      seen.add(sighting.id);
+
+      if (activeCategory === 'Todos') return true;
+      const parentReport = reportsById.get(sighting.reporteId);
+      const species =
+        parentReport?.species ?? normalizeSightingSpecies(sighting.reporte?.especie);
+
+      if (activeCategory === 'Perros') return species === 'Perro';
+      if (activeCategory === 'Gatos') return species === 'Gato';
+      return species === 'Otro';
+    });
+  }, [validatedSightings, activeCategory, reportsById]);
 
   // Handler para la Geolocation API del navegador (alternativa libre de Google Maps)
   const handleLocateUser = async () => {
@@ -96,8 +222,14 @@ export const InteractivePetMap = ({
     try {
       const coords = await getUserLocation();
       setUserCoords(coords);
-      setMapCenter([coords.lat, coords.lng]);
+      const targetCenter: [number, number] = [coords.lat, coords.lng];
+      setMapCenter(targetCenter);
       setMapZoom(14);
+      setFlyTarget((prev) => ({
+        center: targetCenter,
+        zoom: 14,
+        seq: (prev?.seq ?? 0) + 1,
+      }));
       setGeoNotice('Ubicación detectada correctamente.');
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : 'No se pudo obtener tu ubicación actual.';
@@ -108,152 +240,467 @@ export const InteractivePetMap = ({
     }
   };
 
+  const handleOpenReportFromMap = (report: PetReport) => {
+    if (!onSelectReport) return;
+    if (isFullscreen) {
+      setIsFullscreen(false);
+    }
+    onSelectReport(report);
+  };
+
+  const handleViewportChange = (center: [number, number], zoom: number) => {
+    setMapCenter(center);
+    setMapZoom(zoom);
+  };
+
+  const renderMapCanvas = (scrollWheel: boolean) => (
+    <MapContainer
+      center={mapCenter}
+      zoom={mapZoom}
+      scrollWheelZoom={scrollWheel}
+      className="w-full h-full z-0"
+      style={{ minHeight: '100%', width: '100%' }}
+    >
+      <MapViewportController
+        flyTarget={flyTarget}
+        invalidateTrigger={isFullscreen}
+        onViewportChange={handleViewportChange}
+      />
+
+      {/* Capa de teselas de OpenStreetMap (Libre y gratuita) */}
+      <TileLayer
+        attribution='&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a>'
+        url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+        maxZoom={19}
+      />
+
+      {/* Marcador de la posición del usuario */}
+      {userCoords && (
+        <>
+          <Marker position={[userCoords.lat, userCoords.lng]} icon={createUserMarkerIcon()}>
+            <Popup>
+              <div className="text-xs p-1 text-center font-medium">
+                <p className="font-bold text-gray-900">Tu ubicación actual</p>
+                <p className="text-gray-500 text-[10px]">Detectada vía Geolocation API</p>
+              </div>
+            </Popup>
+          </Marker>
+          <Circle
+            center={[userCoords.lat, userCoords.lng]}
+            radius={400}
+            pathOptions={{
+              color: '#3B82F6',
+              fillColor: '#3B82F6',
+              fillOpacity: 0.1,
+              weight: 1,
+            }}
+          />
+        </>
+      )}
+
+      {/* Marcadores de reportes comunitarios y círculos de privacidad */}
+      {filteredReports.map((report, idx) => {
+        const baseLat = report.coordinates?.lat ?? (DEFAULT_MAP_CENTER[0] + ((idx % 3) - 1) * 0.012);
+        const baseLng = report.coordinates?.lng ?? (DEFAULT_MAP_CENTER[1] + (((idx + 1) % 3) - 1) * 0.012);
+        const displayCoords = applyPrivacyOffset(baseLat, baseLng, report.id);
+        const isLost = report.kind === 'lost';
+        const circleColor = isLost ? '#F59E0B' : '#10B981';
+
+        return (
+          <div key={report.id}>
+            <Circle
+              center={[displayCoords.lat, displayCoords.lng]}
+              radius={PRIVACY_RADIUS_METERS}
+              pathOptions={{
+                color: circleColor,
+                fillColor: circleColor,
+                fillOpacity: 0.12,
+                weight: 1.5,
+                dashArray: '3, 4',
+              }}
+            />
+
+            <Marker
+              position={[displayCoords.lat, displayCoords.lng]}
+              icon={createCustomPinIcon(report.kind)}
+            >
+              <Popup className="petlink-map-popup">
+                <div className="text-xs max-w-[200px] p-0.5">
+                  <div className="relative h-24 w-full rounded-lg overflow-hidden mb-2 bg-gray-100">
+                    <img
+                      src={report.imageUrl}
+                      alt={report.name}
+                      className="w-full h-full object-cover"
+                      loading="lazy"
+                    />
+                    <span
+                      className={`absolute top-1.5 left-1.5 px-2 py-0.5 rounded-full text-[10px] font-bold text-white shadow-sm ${
+                        report.kind === 'sighting'
+                          ? 'bg-blue-600'
+                          : isLost
+                          ? 'bg-amber-600'
+                          : 'bg-petlink-green-600'
+                      }`}
+                    >
+                      {report.badge}
+                    </span>
+                  </div>
+
+                  <h4 className="font-bold text-gray-900 text-sm">{report.name}</h4>
+                  <p className="text-gray-500 text-[11px] line-clamp-1">{report.location}</p>
+                  <p className="text-gray-400 text-[10px] mt-0.5">{report.timeAgo}</p>
+
+                  <div className="mt-1.5 pt-1.5 border-t border-gray-100 flex items-center justify-between gap-1">
+                    <span className="text-[10px] text-gray-500 font-medium">
+                      Zona aproximada (RNF-11)
+                    </span>
+                    {onSelectReport && (
+                      <button
+                        type="button"
+                        onClick={() => handleOpenReportFromMap(report)}
+                        className="text-[11px] font-semibold text-petlink-green-700 hover:text-petlink-green-800 underline"
+                      >
+                        Ver ficha
+                      </button>
+                    )}
+                  </div>
+                </div>
+              </Popup>
+            </Marker>
+          </div>
+        );
+      })}
+
+      {/* Marcadores diferenciados de avistamientos VALIDADOS (RF-26, RF-27, RB-10, RNF-11) */}
+      {filteredValidatedSightings.map((sighting) => {
+        const coords = sighting.ubicacionAproximada?.coordinates;
+        if (!Array.isArray(coords) || coords.length < 2) return null;
+        const baseLng = coords[0];
+        const baseLat = coords[1];
+        if (typeof baseLat !== 'number' || typeof baseLng !== 'number') return null;
+
+        const displayCoords = applyPrivacyOffset(baseLat, baseLng, sighting.id);
+        const parentReport = reportsById.get(sighting.reporteId);
+        const petName =
+          parentReport?.name ||
+          sighting.reporte?.nombreMascota ||
+          'Mascota reportada';
+
+        return (
+          <div key={`sighting-${sighting.id}`}>
+            <Circle
+              center={[displayCoords.lat, displayCoords.lng]}
+              radius={PRIVACY_RADIUS_METERS}
+              pathOptions={{
+                color: '#3B82F6',
+                fillColor: '#3B82F6',
+                fillOpacity: 0.1,
+                weight: 1.5,
+                dashArray: '3, 4',
+              }}
+            />
+
+            <Marker
+              position={[displayCoords.lat, displayCoords.lng]}
+              icon={createCustomPinIcon('sighting')}
+            >
+              <Popup className="petlink-map-popup">
+                <div className="text-xs max-w-[220px] p-0.5 space-y-1.5">
+                  {sighting.fotoUrl && !failedSightingPhotos[sighting.id] ? (
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setLightboxImage({
+                          url: sighting.fotoUrl!,
+                          alt: `Avistamiento de ${petName}`,
+                          title: `Avistamiento validado · ${petName}`,
+                        });
+                      }}
+                      aria-label={`Ampliar fotografía del avistamiento de ${petName}`}
+                      className="group relative block h-24 w-full rounded-lg overflow-hidden mb-2 bg-gray-100 cursor-pointer text-left focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    >
+                      <img
+                        src={sighting.fotoUrl}
+                        alt={`Avistamiento de ${petName}`}
+                        className="w-full h-full object-cover transition-transform duration-200 group-hover:scale-105"
+                        loading="lazy"
+                        onError={() =>
+                          setFailedSightingPhotos((prev) => ({
+                            ...prev,
+                            [sighting.id]: true,
+                          }))
+                        }
+                      />
+                      <span className="absolute top-1.5 left-1.5 px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-blue-600 text-white tracking-wider uppercase shadow-sm">
+                        AVISTAMIENTO VALIDADO
+                      </span>
+                      <span className="absolute bottom-1.5 right-1.5 px-2 py-0.5 rounded-full bg-black/65 text-white text-[10px] font-semibold flex items-center gap-1 opacity-90 group-hover:opacity-100 group-hover:bg-black/80 transition-all shadow-xs">
+                        <ZoomIn className="w-3 h-3" />
+                        <span>Ampliar</span>
+                      </span>
+                    </button>
+                  ) : (
+                    <span className="inline-block px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-blue-600 text-white tracking-wider uppercase shadow-xs">
+                      AVISTAMIENTO VALIDADO
+                    </span>
+                  )}
+
+                  <h4 className="font-bold text-gray-900 text-sm">
+                    Reporte: {petName}
+                  </h4>
+
+                  <p className="text-gray-700 text-[11px] leading-snug">
+                    {sighting.observacion}
+                  </p>
+
+                  {sighting.caracteristicasObservadas && (
+                    <p className="text-gray-500 text-[11px]">
+                      <span className="font-semibold text-gray-700">Características:</span>{' '}
+                      {sighting.caracteristicasObservadas}
+                    </p>
+                  )}
+
+                  <p className="text-gray-400 text-[10px]">
+                    Fecha: {new Date(sighting.eventDate).toLocaleDateString('es-MX')}
+                  </p>
+
+                  <div className="pt-1.5 border-t border-gray-100 flex items-center justify-between gap-2">
+                    <span className="text-[10px] text-gray-500 font-medium">
+                      Zona aproximada (RNF-11)
+                    </span>
+                    {parentReport && onSelectReport && (
+                      <button
+                        type="button"
+                        onClick={() => handleOpenReportFromMap(parentReport)}
+                        className="text-[11px] font-semibold text-blue-700 hover:text-blue-800 underline shrink-0"
+                      >
+                        Ver reporte asociado
+                      </button>
+                    )}
+                  </div>
+                </div>
+              </Popup>
+            </Marker>
+          </div>
+        );
+      })}
+    </MapContainer>
+  );
+
   return (
     <div className={`relative isolate select-none ${className}`}>
-      {/* Botón flotante para Geolocation API */}
+      {/* Botones flotantes en el mapa compacto: Ampliar mapa y Mi ubicación */}
       <div className="absolute top-3 right-3 z-[1000] flex flex-col items-end gap-1.5">
-        <button
-          type="button"
-          onClick={handleLocateUser}
-          disabled={isLocating}
-          title="Centrar en mi ubicación actual"
-          className="bg-white/95 hover:bg-white text-gray-800 p-2 sm:px-3 sm:py-1.5 rounded-full shadow-md border border-gray-200 text-xs font-semibold flex items-center gap-1.5 transition-all hover:shadow-lg disabled:opacity-60"
-        >
-          {isLocating ? (
-            <Loader2 className="w-4 h-4 animate-spin text-petlink-green-600" />
-          ) : (
-            <Navigation className="w-3.5 h-3.5 text-petlink-green-600" />
-          )}
-          <span className="hidden sm:inline">Mi ubicación</span>
-        </button>
+        <div className="flex flex-wrap items-center justify-end gap-1.5">
+          <button
+            type="button"
+            onClick={() => setIsFullscreen(true)}
+            title="Ampliar mapa a pantalla completa"
+            className="bg-white/95 hover:bg-white text-gray-800 px-3 py-1.5 rounded-full shadow-md border border-gray-200 text-xs font-semibold flex items-center gap-1.5 transition-all hover:shadow-lg cursor-pointer"
+          >
+            <Maximize2 className="w-3.5 h-3.5 text-petlink-green-600" />
+            <span>Ampliar mapa</span>
+          </button>
 
-        {geoNotice && (
+          <button
+            type="button"
+            onClick={handleLocateUser}
+            disabled={isLocating}
+            title="Centrar en mi ubicación actual"
+            className="bg-white/95 hover:bg-white text-gray-800 p-2 sm:px-3 sm:py-1.5 rounded-full shadow-md border border-gray-200 text-xs font-semibold flex items-center gap-1.5 transition-all hover:shadow-lg disabled:opacity-60 cursor-pointer"
+          >
+            {isLocating ? (
+              <Loader2 className="w-4 h-4 animate-spin text-petlink-green-600" />
+            ) : (
+              <Navigation className="w-3.5 h-3.5 text-petlink-green-600" />
+            )}
+            <span className="hidden sm:inline">Mi ubicación</span>
+          </button>
+        </div>
+
+        {geoNotice && !isFullscreen && (
           <div className="bg-gray-900/90 text-white text-[11px] px-2.5 py-1 rounded-lg shadow-lg max-w-[220px] text-right animate-in fade-in">
             {geoNotice}
           </div>
         )}
       </div>
 
-      {/* Contenedor del Mapa Leaflet */}
-      <MapContainer
-        center={DEFAULT_MAP_CENTER}
-        zoom={DEFAULT_MAP_ZOOM}
-        scrollWheelZoom={false}
-        className="w-full h-full z-0"
-        style={{ minHeight: '100%', width: '100%' }}
-      >
-        <MapFlyController center={mapCenter} zoom={mapZoom} />
+      {/* Renderiza el mapa en su contenedor normal cuando el visor ampliado no está abierto */}
+      {!isFullscreen && renderMapCanvas(false)}
 
-        {/* Capa de teselas de OpenStreetMap (Libre y gratuita) */}
-        <TileLayer
-          attribution='&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a>'
-          url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
-          maxZoom={19}
-        />
-
-        {/* Marcador de la posición del usuario */}
-        {userCoords && (
-          <>
-            <Marker position={[userCoords.lat, userCoords.lng]} icon={createUserMarkerIcon()}>
-              <Popup>
-                <div className="text-xs p-1 text-center font-medium">
-                  <p className="font-bold text-gray-900">Tu ubicación actual</p>
-                  <p className="text-gray-500 text-[10px]">Detectada vía Geolocation API</p>
+      {/* Visor de mapa principal a pantalla completa mediante Portal */}
+      {isFullscreen &&
+        typeof document !== 'undefined' &&
+        createPortal(
+          <div
+            className="fixed inset-0 z-[1500] bg-black/75 backdrop-blur-xs flex items-center justify-center p-2 sm:p-4 animate-in fade-in"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Mapa comunitario de mascotas a pantalla completa"
+            onClick={(e) => {
+              e.stopPropagation();
+              setIsFullscreen(false);
+            }}
+          >
+            <div
+              className="bg-white rounded-3xl w-full max-w-7xl h-[94dvh] sm:h-[92dvh] flex flex-col overflow-hidden shadow-2xl border border-gray-200"
+              onClick={(e) => e.stopPropagation()}
+            >
+              {/* Encabezado del visor ampliado con filtros y controles */}
+              <div className="px-4 py-3 sm:px-6 border-b border-gray-100 flex flex-wrap items-center justify-between gap-3 shrink-0 bg-white">
+                <div>
+                  <h3 className="text-base sm:text-lg font-extrabold text-gray-900">
+                    Mapa comunitario de reportes y avistamientos
+                  </h3>
+                  <p className="text-xs text-gray-500">
+                    {filteredReports.length} reportes activos · {filteredValidatedSightings.length} avistamientos validados
+                  </p>
                 </div>
-              </Popup>
-            </Marker>
-            <Circle
-              center={[userCoords.lat, userCoords.lng]}
-              radius={400}
-              pathOptions={{
-                color: '#3B82F6',
-                fillColor: '#3B82F6',
-                fillOpacity: 0.1,
-                weight: 1,
-              }}
-            />
-          </>
-        )}
 
-        {/* Marcadores de reportes comunitarios y círculos de privacidad */}
-        {filteredReports.map((report, idx) => {
-          // Si el reporte trae coordenadas las usamos, de lo contrario generamos una posición aproximada en Morelia
-          const baseLat = report.coordinates?.lat ?? (DEFAULT_MAP_CENTER[0] + ((idx % 3) - 1) * 0.012);
-          const baseLng = report.coordinates?.lng ?? (DEFAULT_MAP_CENTER[1] + (((idx + 1) % 3) - 1) * 0.012);
-
-          // Ofuscación y privacidad (RNF-11, RB-11, ACT-F14-02): se muestra zona aproximada
-          const displayCoords = applyPrivacyOffset(baseLat, baseLng, report.id);
-
-          const isLost = report.kind === 'lost';
-          const circleColor = isLost ? '#F59E0B' : '#10B981';
-
-          return (
-            <div key={report.id}>
-              {/* Círculo de privacidad aproximada (RNF-11, RB-11) */}
-              <Circle
-                center={[displayCoords.lat, displayCoords.lng]}
-                radius={PRIVACY_RADIUS_METERS}
-                pathOptions={{
-                  color: circleColor,
-                  fillColor: circleColor,
-                  fillOpacity: 0.12,
-                  weight: 1.5,
-                  dashArray: '3, 4',
-                }}
-              />
-
-              {/* Marcador del reporte */}
-              <Marker
-                position={[displayCoords.lat, displayCoords.lng]}
-                icon={createCustomPinIcon(report.kind)}
-              >
-                <Popup className="petlink-map-popup">
-                  <div className="text-xs max-w-[200px] p-0.5">
-                    <div className="relative h-24 w-full rounded-lg overflow-hidden mb-2 bg-gray-100">
-                      <img
-                        src={report.imageUrl}
-                        alt={report.name}
-                        className="w-full h-full object-cover"
-                        loading="lazy"
-                      />
-                      <span
-                        className={`absolute top-1.5 left-1.5 px-2 py-0.5 rounded-full text-[10px] font-bold text-white shadow-sm ${
-                          report.kind === 'sighting'
-                            ? 'bg-blue-600'
-                            : isLost
-                            ? 'bg-amber-600'
-                            : 'bg-petlink-green-600'
+                <div className="flex flex-wrap items-center gap-2">
+                  {/* Chips de filtro de especie */}
+                  <div className="flex items-center gap-1.5 flex-wrap">
+                    {MAP_CATEGORIES.map((filter) => (
+                      <button
+                        key={filter}
+                        type="button"
+                        onClick={() => handleCategorySelect(filter)}
+                        className={`text-xs px-2.5 py-1 rounded-full font-semibold transition-colors shadow-xs cursor-pointer ${
+                          activeCategory === filter
+                            ? 'bg-petlink-green-600 text-white'
+                            : 'bg-gray-100 text-gray-700 hover:bg-gray-200 border border-gray-200'
                         }`}
                       >
-                        {report.badge}
-                      </span>
-                    </div>
-
-                    <h4 className="font-bold text-gray-900 text-sm">{report.name}</h4>
-                    <p className="text-gray-500 text-[11px] line-clamp-1">{report.location}</p>
-                    <p className="text-gray-400 text-[10px] mt-0.5">{report.timeAgo}</p>
-
-                    <div className="mt-1.5 pt-1.5 border-t border-gray-100 flex items-center justify-between gap-1">
-                      <span className="text-[10px] text-gray-500 font-medium">
-                        Zona aproximada (RNF-11)
-                      </span>
-                      {onSelectReport && (
-                        <button
-                          type="button"
-                          onClick={() => onSelectReport(report)}
-                          className="text-[11px] font-semibold text-petlink-green-700 hover:text-petlink-green-800 underline"
-                        >
-                          Ver ficha
-                        </button>
-                      )}
-                    </div>
+                        {filter}
+                      </button>
+                    ))}
                   </div>
-                </Popup>
-              </Marker>
+
+                  <button
+                    type="button"
+                    onClick={handleLocateUser}
+                    disabled={isLocating}
+                    className="px-3 py-1.5 rounded-full border border-gray-200 bg-gray-50 hover:bg-gray-100 text-gray-800 text-xs font-semibold flex items-center gap-1.5 transition-colors disabled:opacity-60 cursor-pointer"
+                  >
+                    {isLocating ? (
+                      <Loader2 className="w-3.5 h-3.5 animate-spin text-petlink-green-600" />
+                    ) : (
+                      <Navigation className="w-3.5 h-3.5 text-petlink-green-600" />
+                    )}
+                    <span>Mi ubicación</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setIsFullscreen(false)}
+                    aria-label="Cerrar mapa a pantalla completa"
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-gray-100 hover:bg-gray-200 text-gray-800 text-xs font-bold transition-colors cursor-pointer"
+                  >
+                    <Minimize2 className="w-3.5 h-3.5" />
+                    <span>Cerrar</span>
+                  </button>
+                </div>
+              </div>
+
+              {/* Lienzo del mapa ampliado */}
+              <div className="relative flex-1 min-h-0 w-full">
+                {geoNotice && (
+                  <div className="absolute top-3 right-3 z-[1000] bg-gray-900/90 text-white text-xs px-3 py-1.5 rounded-xl shadow-lg animate-in fade-in">
+                    {geoNotice}
+                  </div>
+                )}
+                {renderMapCanvas(true)}
+              </div>
+
+              {/* Leyenda inferior del visor ampliado (RNF-11, RB-11) */}
+              <div className="bg-[#1E3F2A] px-4 py-2.5 sm:px-6 flex flex-wrap items-center justify-between gap-y-2 gap-x-4 text-xs text-white/90 shrink-0">
+                <div className="flex flex-wrap items-center gap-x-5 gap-y-1.5">
+                  <div className="flex items-center gap-1.5">
+                    <div className="w-3.5 h-3.5 rounded-full bg-amber-500 flex items-center justify-center">
+                      <AlertTriangle className="w-2 h-2 text-white" />
+                    </div>
+                    <span>Perdido</span>
+                  </div>
+                  <div className="flex items-center gap-1.5">
+                    <div className="w-3.5 h-3.5 rounded-full bg-emerald-500 flex items-center justify-center">
+                      <Check className="w-2 h-2 text-white stroke-[3]" />
+                    </div>
+                    <span>Encontrado</span>
+                  </div>
+                  <div className="flex items-center gap-1.5">
+                    <div className="w-3.5 h-3.5 rounded-full bg-blue-500 flex items-center justify-center">
+                      <Eye className="w-2 h-2 text-white" />
+                    </div>
+                    <span>Avistamiento validado</span>
+                  </div>
+                  <div className="flex items-center gap-1.5">
+                    <div className="w-3.5 h-3.5 rounded-full bg-blue-600 border border-white flex items-center justify-center">
+                      <MapPin className="w-2 h-2 text-white" />
+                    </div>
+                    <span>Mi ubicación</span>
+                  </div>
+                  <div className="flex items-center gap-1.5 text-white/75">
+                    <span className="w-3 h-3 rounded-full border border-dashed border-emerald-300 inline-block"></span>
+                    <span>Zona aprox. (Privacidad RNF-11)</span>
+                  </div>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => setIsFullscreen(false)}
+                  className="text-xs font-bold text-emerald-200 hover:text-white underline cursor-pointer"
+                >
+                  Salir de pantalla completa (Esc)
+                </button>
+              </div>
             </div>
-          );
-        })}
-      </MapContainer>
+          </div>,
+          document.body
+        )}
+
+      {/* Visor de imagen (Lightbox) para fotografía del avistamiento validado */}
+      {lightboxImage &&
+        typeof document !== 'undefined' &&
+        createPortal(
+          <div
+            className="fixed inset-0 z-[2000] bg-black/85 backdrop-blur-xs flex items-center justify-center p-3 sm:p-6 animate-in fade-in"
+            role="dialog"
+            aria-modal="true"
+            aria-label={lightboxImage.title}
+            onClick={(e) => {
+              e.stopPropagation();
+              setLightboxImage(null);
+            }}
+          >
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                setLightboxImage(null);
+              }}
+              aria-label="Cerrar imagen ampliada"
+              className="absolute top-3 right-3 sm:top-5 sm:right-5 z-10 w-10 h-10 rounded-full bg-white/15 hover:bg-white/25 text-white border border-white/25 flex items-center justify-center transition-colors shadow-lg cursor-pointer"
+            >
+              <X className="w-5 h-5" />
+            </button>
+
+            <div
+              className="relative max-w-[95vw] sm:max-w-[88vw] max-h-[88vh] flex flex-col items-center gap-2.5"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <img
+                src={lightboxImage.url}
+                alt={lightboxImage.alt}
+                className="max-w-full max-h-[78vh] sm:max-h-[82vh] w-auto h-auto object-contain rounded-2xl shadow-2xl select-none"
+              />
+              <span className="px-3 py-1 rounded-full bg-black/70 text-white text-xs font-semibold border border-white/15 shadow-sm text-center">
+                {lightboxImage.title}
+              </span>
+            </div>
+          </div>,
+          document.body
+        )}
     </div>
   );
 };

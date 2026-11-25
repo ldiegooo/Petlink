@@ -62,79 +62,83 @@ export const Navbar = ({
 
   return (
     <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-gray-100">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between gap-4">
-        {/* Logo */}
-        <a
-          href="#inicio"
-          onClick={(e) => {
-            if (onNavigate) {
-              e.preventDefault();
-              onNavigate('home');
-            }
-          }}
-          className="flex items-center gap-2.5 group cursor-pointer"
-        >
-          <div className="w-10 h-10 rounded-xl bg-petlink-green-600 text-white flex items-center justify-center shadow-sm group-hover:bg-petlink-green-700 transition-colors">
-            <PawPrint className="w-5 h-5" />
-          </div>
-          <span className="font-extrabold text-xl tracking-tight text-gray-900">
-            PET<span className="text-petlink-green-600">LINK</span>
-          </span>
-        </a>
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 min-h-20 py-2.5 flex flex-wrap items-center justify-between gap-x-4 gap-y-2.5">
+        {/* Logo + Desktop Nav Links agrupados para evitar desbordamiento al iniciar sesión como ADMINISTRADOR */}
+        <div className="flex items-center gap-6 lg:gap-8 min-w-0">
+          <a
+            href="#inicio"
+            onClick={(e) => {
+              if (onNavigate) {
+                e.preventDefault();
+                onNavigate('home');
+              }
+            }}
+            className="flex items-center gap-2.5 group cursor-pointer shrink-0"
+          >
+            <div className="w-10 h-10 rounded-xl bg-petlink-green-600 text-white flex items-center justify-center shadow-sm group-hover:bg-petlink-green-700 transition-colors">
+              <PawPrint className="w-5 h-5" />
+            </div>
+            <span className="font-extrabold text-xl tracking-tight text-gray-900">
+              PET<span className="text-petlink-green-600">LINK</span>
+            </span>
+          </a>
 
-        {/* Desktop Nav Links */}
-        <nav className="hidden md:flex items-center gap-8">
-          {navLinks.map((link) => (
-            <a
-              key={link.label}
-              href={link.href}
-              onClick={(e) => handleLinkClick(e, link)}
-              className={`text-sm font-medium transition-colors ${
-                currentView === link.view && (link.view === 'adoptions' || link.view === 'shelter-dashboard')
-                  ? 'text-petlink-green-700 font-bold border-b-2 border-petlink-green-600 pb-0.5'
-                  : 'text-gray-700 hover:text-petlink-green-700'
-              }`}
-            >
-              {link.label}
-            </a>
-          ))}
-        </nav>
+          {/* Desktop Nav Links */}
+          <nav className="hidden md:flex items-center gap-4 lg:gap-6 flex-wrap">
+            {navLinks.map((link) => (
+              <a
+                key={link.label}
+                href={link.href}
+                onClick={(e) => handleLinkClick(e, link)}
+                className={`text-sm font-medium whitespace-nowrap transition-colors ${
+                  currentView === link.view && (link.view === 'adoptions' || link.view === 'shelter-dashboard')
+                    ? 'text-petlink-green-700 font-bold border-b-2 border-petlink-green-600 pb-0.5'
+                    : 'text-gray-700 hover:text-petlink-green-700'
+                }`}
+              >
+                {link.label}
+              </a>
+            ))}
+          </nav>
+        </div>
 
         {/* Right Actions */}
-        <div className="hidden md:flex items-center gap-4">
+        <div className="hidden md:flex flex-wrap items-center justify-end gap-2 lg:gap-2.5 min-w-0">
           {/* Accesos por rol */}
           {roleViews.map(({ view, label, Icon }) => (
             <button
               key={view}
               type="button"
               onClick={() => onNavigate && onNavigate(view)}
-              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold border transition-all ${
+              className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-full text-xs font-semibold border whitespace-nowrap transition-all shrink-0 ${
                 currentView === view
                   ? 'bg-petlink-green-50 border-petlink-green-300 text-petlink-green-800'
                   : 'bg-white border-gray-200 text-gray-700 hover:bg-gray-50'
               }`}
             >
-              <Icon className={`w-3.5 h-3.5 ${view === 'admin-panel' ? 'text-purple-600' : 'text-petlink-green-600'}`} />
+              <Icon className={`w-3.5 h-3.5 shrink-0 ${view === 'admin-panel' ? 'text-purple-600' : 'text-petlink-green-600'}`} />
               <span>{label}</span>
             </button>
           ))}
 
           {profile ? (
-            <div className="flex items-center gap-3">
-              <div className="flex items-center gap-2 bg-gray-50 border border-gray-200/80 px-3 py-1.5 rounded-full">
+            <div className="flex items-center gap-1.5 shrink-0">
+              <div className="flex items-center gap-1.5 bg-gray-50 border border-gray-200/80 px-2.5 py-1.5 rounded-full max-w-full">
                 {profile.rol === 'ADMINISTRADOR' ? (
-                  <Shield className="w-4 h-4 text-purple-600" />
+                  <Shield className="w-4 h-4 text-purple-600 shrink-0" />
                 ) : (
-                  <UserIcon className="w-4 h-4 text-petlink-green-700" />
+                  <UserIcon className="w-4 h-4 text-petlink-green-700 shrink-0" />
                 )}
-                <span className="text-xs font-semibold text-gray-800">{profile.nombre}</span>
-                <span className="text-[10px] uppercase font-bold text-gray-500 bg-gray-200 px-1.5 py-0.5 rounded">
+                <span className="text-xs font-semibold text-gray-800 truncate max-w-[130px] lg:max-w-[170px]" title={profile.nombre}>
+                  {profile.nombre}
+                </span>
+                <span className="text-[10px] uppercase font-bold text-gray-600 bg-gray-200/90 px-1.5 py-0.5 rounded shrink-0">
                   {profile.rol}
                 </span>
               </div>
               <button
                 onClick={handleLogout}
-                className="p-2 text-gray-500 hover:text-red-600 transition-colors rounded-lg hover:bg-gray-50"
+                className="p-2 text-gray-500 hover:text-red-600 transition-colors rounded-lg hover:bg-gray-50 shrink-0"
                 title="Cerrar sesión"
               >
                 <LogOut className="w-4 h-4" />
@@ -143,7 +147,7 @@ export const Navbar = ({
           ) : (
             <button
               onClick={onOpenAuthModal}
-              className="text-sm font-semibold text-gray-700 hover:text-petlink-green-700 px-3 py-2 transition-colors"
+              className="text-sm font-semibold text-gray-700 hover:text-petlink-green-700 px-3 py-2 whitespace-nowrap transition-colors shrink-0"
             >
               Iniciar sesión
             </button>
@@ -151,10 +155,10 @@ export const Navbar = ({
 
           <button
             onClick={onOpenReportModal}
-            className="inline-flex items-center gap-2 bg-petlink-green-600 hover:bg-petlink-green-700 text-white px-5 py-2.5 rounded-full font-medium text-sm transition-colors shadow-sm hover:shadow"
+            className="inline-flex items-center gap-1.5 bg-petlink-green-600 hover:bg-petlink-green-700 text-white px-4 py-2 rounded-full font-medium text-xs lg:text-sm whitespace-nowrap transition-colors shadow-sm hover:shadow shrink-0"
           >
             <span>Reportar mascota</span>
-            <Plus className="w-4 h-4" />
+            <Plus className="w-4 h-4 shrink-0" />
           </button>
         </div>
 
