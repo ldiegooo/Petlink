@@ -167,11 +167,11 @@ export const ReportModal = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex p-4 sm:p-6 overflow-y-auto overscroll-contain"
+      className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4 sm:p-6 overflow-y-auto"
       onClick={handleResetAndClose}
     >
       <div
-        className="bg-white rounded-3xl max-w-lg w-full p-6 sm:p-8 shadow-2xl relative m-auto"
+        className="bg-white rounded-3xl max-w-lg w-full max-h-[88vh] overflow-y-auto p-6 sm:p-8 shadow-2xl relative my-auto"
         role="dialog"
         aria-modal="true"
         onClick={(e) => e.stopPropagation()}
@@ -191,12 +191,10 @@ export const ReportModal = ({
               <CheckCircle2 className="w-8 h-8" />
             </div>
             <h3 className="text-2xl font-bold text-gray-900">
-              Formulario validado con éxito
+              ¡Reporte publicado con éxito!
             </h3>
             <p className="text-sm text-gray-600 leading-relaxed max-w-md mx-auto">
-              <strong>Aviso de Sprint 1:</strong> La validación en frontend se ha completado correctamente.
-              El reporte se refleja temporalmente en tu vista de demostración.
-              La persistencia definitiva en bases de datos (PostgreSQL/MongoDB) y la notificación comunitaria se integrarán en la fase de backend.
+              Tu publicación ha quedado registrada en el sistema PETLINK y ya es visible para la comunidad.
             </p>
             <div className="pt-4">
               <button
