@@ -97,10 +97,53 @@ export const ReportModal = ({
     setPhotoPreview(URL.createObjectURL(file));
   };
 
+  const resolveApproximateAddress = async (lat: number, lng: number) => {
+    try {
+      const res = await fetch(
+        `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lng}&zoom=16&addressdetails=1`,
+        { headers: { 'Accept-Language': 'es' } }
+      );
+      if (!res.ok) throw new Error('Reverse geocode error');
+      const data = (await res.json()) as {
+        address?: {
+          neighbourhood?: string;
+          suburb?: string;
+          quarter?: string;
+          residential?: string;
+          road?: string;
+          city?: string;
+          town?: string;
+          municipality?: string;
+          state?: string;
+        };
+      };
+      const addr = data.address;
+      if (addr) {
+        const zone =
+          addr.neighbourhood ||
+          addr.suburb ||
+          addr.quarter ||
+          addr.residential ||
+          addr.road;
+        const city = addr.city || addr.town || addr.municipality || 'Morelia';
+        const state = addr.state || 'Michoacán';
+        const formatted = [zone, city, state].filter(Boolean).join(', ');
+        if (formatted) {
+          setLocation(formatted);
+          return;
+        }
+      }
+    } catch {
+      // Fallback silencioso a coordenadas aproximadas
+    }
+    setLocation(`Zona aprox. (${lat.toFixed(4)}, ${lng.toFixed(4)}), Morelia`);
+  };
+
   const handleCoordsChange = (coords: [number, number]) => {
     setSelectedCoords(coords);
-    setIsLocationConfirmed(false);
+    setIsLocationConfirmed(true);
     setSubmitError(null);
+    void resolveApproximateAddress(coords[0], coords[1]);
   };
 
   const handleConfirmLocation = () => {
@@ -110,6 +153,7 @@ export const ReportModal = ({
     }
     setIsLocationConfirmed(true);
     setSubmitError(null);
+    void resolveApproximateAddress(selectedCoords[0], selectedCoords[1]);
   };
 
   const handleSubmit = async (e: FormEvent) => {
@@ -148,6 +192,7 @@ export const ReportModal = ({
             coordinates: [selectedCoords[1], selectedCoords[0]],
           },
           descripcion: `${traits.trim()}${location.trim() ? ` · Zona: ${location.trim()}` : ''}`,
+          contactoReferencia: location.trim() || undefined,
         }).catch(async (err: unknown) => {
           // Si el reporte no se guardó, no dejar la foto huérfana en Storage.
           if (uploaded) await deleteReportPhoto(uploaded.path);
@@ -214,10 +259,9 @@ export const ReportModal = ({
   return (
     <div
       className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-6 overflow-y-auto overscroll-contain"
-      onClick={handleResetAndClose}
     >
       <div
-        className="bg-white rounded-3xl max-w-xl w-full max-h-[calc(100dvh-1.5rem)] sm:max-h-[90dvh] flex flex-col overflow-hidden shadow-2xl relative my-auto"
+        className="bg-white rounded-3xl max-w-2xl w-full max-h-[calc(100dvh-1.5rem)] sm:max-h-[90dvh] flex flex-col overflow-hidden shadow-2xl relative my-auto border border-gray-200"
         role="dialog"
         aria-modal="true"
         onClick={(e) => e.stopPropagation()}

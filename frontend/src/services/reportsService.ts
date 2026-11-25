@@ -48,6 +48,7 @@ export interface CreateReportPayload {
     coordinates: number[];
   };
   descripcion?: string;
+  contactoReferencia?: string;
 }
 
 function formatTimeAgo(dateIso: string): string {
@@ -102,19 +103,25 @@ export function mapBackendReportToFrontend(item: BackendReport): PetReport {
   }
 
   const isReunited = item.estadoCaso === 'REUNIDA_CON_SU_FAMILIA';
+  const isFoundCase = isReunited || item.estadoCaso === 'ENCONTRADA' || item.tipoReporte === 'ENCONTRADA';
+  const effectiveKind: ReportKind = isFoundCase ? 'found' : kind;
+
+  let extractedZone = item.contactoReferencia?.trim();
+  if (!extractedZone && item.descripcion) {
+    const zoneMatch = item.descripcion.match(/Zona:\s*(.+)$/i);
+    if (zoneMatch?.[1]) {
+      extractedZone = zoneMatch[1].trim();
+    }
+  }
 
   return {
     id: item._id,
     name: item.mascota.nombre || 'Mascota sin nombre',
-    kind,
-    badge: isReunited
-      ? 'REUNIDA CON SU FAMILIA'
-      : kind === 'lost'
-      ? 'SE BUSCA'
-      : 'ENCONTRADO',
+    kind: effectiveKind,
+    badge: isFoundCase ? 'ENCONTRADO' : 'SE BUSCA',
     species,
     traits,
-    location: item.contactoReferencia || 'Morelia, Michoacán (zona aproximada)',
+    location: extractedZone || 'Morelia, Michoacán (zona aproximada)',
     timeAgo: formatTimeAgo(item.creadoEn || item.fechaEvento),
     imageUrl: item.mascota.fotos?.[0] || defaultImg,
     description: item.descripcion || item.mascota.caracteristicasDistintivas || '',
@@ -134,11 +141,17 @@ export async function fetchReports(params?: {
   texto?: string;
   page?: number;
   limit?: number;
+  incluirReunidos24h?: string;
 }): Promise<{ reports: PetReport[]; total: number }> {
   const response = await api.get<{
     data: BackendReport[];
     meta: { total: number };
-  }>('/reports', { params });
+  }>('/reports', {
+    params: {
+      ...params,
+      incluirReunidos24h: params?.incluirReunidos24h ?? 'true',
+    },
+  });
 
   return {
     reports: response.data.data.map(mapBackendReportToFrontend),

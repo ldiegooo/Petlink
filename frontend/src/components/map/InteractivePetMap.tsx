@@ -188,8 +188,23 @@ export const InteractivePetMap = ({
     return map;
   }, [reports]);
 
-  // Filtrado de reportes según especie seleccionada
+  // Filtrado de reportes según especie seleccionada y ventana de 24h para mascotas ya encontradas/reunidas
+  const TWENTY_FOUR_HOURS_MS = 24 * 60 * 60 * 1000;
   const filteredReports = reports.filter((report) => {
+    const isResolvedOrFound =
+      report.estadoCaso === 'REUNIDA_CON_SU_FAMILIA' ||
+      report.estadoPublicacion === 'CERRADO_POR_USUARIO' ||
+      report.kind === 'found';
+    if (isResolvedOrFound) {
+      const refDate = report.actualizadoEn || report.creadoEn || report.fechaEvento;
+      if (refDate) {
+        const elapsed = Date.now() - new Date(refDate).getTime();
+        if (!isNaN(elapsed) && elapsed > TWENTY_FOUR_HOURS_MS) {
+          return false;
+        }
+      }
+    }
+
     if (activeCategory === 'Todos') return true;
     if (activeCategory === 'Perros') return report.species === 'Perro';
     if (activeCategory === 'Gatos') return report.species === 'Gato';

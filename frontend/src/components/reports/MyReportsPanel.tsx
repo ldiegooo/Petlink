@@ -346,12 +346,18 @@ export const MyReportsPanel = ({
                         />
                         <span
                           className={`absolute top-2.5 left-2.5 text-[10px] font-extrabold px-2.5 py-0.5 rounded-md uppercase tracking-wider shadow-xs ${
-                            tipoOriginal === 'PERDIDA'
-                              ? 'bg-[#FEF3C7] text-[#78350F]'
-                              : 'bg-[#DCFCE7] text-[#166534]'
+                            estadoCaso === 'ENCONTRADA' ||
+                            estadoCaso === 'REUNIDA_CON_SU_FAMILIA' ||
+                            tipoOriginal === 'ENCONTRADA'
+                              ? 'bg-[#DCFCE7] text-[#166534]'
+                              : 'bg-[#FEF3C7] text-[#78350F]'
                           }`}
                         >
-                          {tipoOriginal === 'PERDIDA' ? 'Reporte: Perdida' : 'Reporte: Encontrada'}
+                          {estadoCaso === 'ENCONTRADA' ||
+                          estadoCaso === 'REUNIDA_CON_SU_FAMILIA' ||
+                          tipoOriginal === 'ENCONTRADA'
+                            ? 'Reporte: Encontrada'
+                            : 'Reporte: Perdida'}
                         </span>
                       </div>
 

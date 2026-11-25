@@ -79,11 +79,27 @@ export class ReportsService {
    * TAREA-S2-07 (RF-14, CU-06)
    */
   async findAll(queryDto: QueryReportsDto) {
-    const { tipo, especie, texto, page = 1, limit = 10 } = queryDto;
+    const { tipo, especie, texto, page = 1, limit = 10, incluirReunidos24h } = queryDto;
 
-    const filter: FilterQuery<ReporteMascotaDocument> = {
-      estadoPublicacion: EstadoPublicacion.ACTIVO,
-    };
+    const hace24Horas = new Date(Date.now() - 24 * 60 * 60 * 1000);
+    const filter: FilterQuery<ReporteMascotaDocument> =
+      incluirReunidos24h === 'true'
+        ? {
+            $and: [
+              {
+                $or: [
+                  { estadoPublicacion: EstadoPublicacion.ACTIVO },
+                  {
+                    estadoCaso: EstadoCaso.REUNIDA_CON_SU_FAMILIA,
+                    actualizadoEn: { $gte: hace24Horas },
+                  },
+                ],
+              },
+            ],
+          }
+        : {
+            estadoPublicacion: EstadoPublicacion.ACTIVO,
+          };
 
     // Filtro por tipo de reporte: acepta 'lost' / 'found' o 'PERDIDA' / 'ENCONTRADA'
     if (tipo) {
@@ -91,12 +107,28 @@ export class ReportsService {
         tipo.toLowerCase() === TipoReporteFiltro.LOST ||
         tipo.toUpperCase() === TipoReporte.PERDIDA
       ) {
-        filter.tipoReporte = TipoReporte.PERDIDA;
+        if (incluirReunidos24h === 'true' && filter.$and) {
+          filter.$and.push({
+            tipoReporte: TipoReporte.PERDIDA,
+            estadoCaso: { $ne: EstadoCaso.REUNIDA_CON_SU_FAMILIA },
+          });
+        } else {
+          filter.tipoReporte = TipoReporte.PERDIDA;
+        }
       } else if (
         tipo.toLowerCase() === TipoReporteFiltro.FOUND ||
         tipo.toUpperCase() === TipoReporte.ENCONTRADA
       ) {
-        filter.tipoReporte = TipoReporte.ENCONTRADA;
+        if (incluirReunidos24h === 'true' && filter.$and) {
+          filter.$and.push({
+            $or: [
+              { tipoReporte: TipoReporte.ENCONTRADA },
+              { estadoCaso: EstadoCaso.REUNIDA_CON_SU_FAMILIA },
+            ],
+          });
+        } else {
+          filter.tipoReporte = TipoReporte.ENCONTRADA;
+        }
       }
     }
 
@@ -105,16 +137,22 @@ export class ReportsService {
       filter['mascota.especie'] = { $regex: new RegExp(`^${especie.trim()}$`, 'i') };
     }
 
-    // Búsqueda por texto descriptivo en descripción, nombre o raza
+    // Búsqueda por texto descriptivo en descripción, ubicación/contacto, nombre o raza
     if (texto && texto.trim() !== '') {
       const searchRegex = new RegExp(texto.trim(), 'i');
-      filter.$or = [
+      const textOr = [
         { descripcion: { $regex: searchRegex } },
+        { contactoReferencia: { $regex: searchRegex } },
         { 'mascota.nombre': { $regex: searchRegex } },
         { 'mascota.raza': { $regex: searchRegex } },
         { 'mascota.color': { $regex: searchRegex } },
         { 'mascota.caracteristicasDistintivas': { $regex: searchRegex } },
       ];
+      if (filter.$and) {
+        filter.$and.push({ $or: textOr });
+      } else {
+        filter.$or = textOr;
+      }
     }
 
     const skip = (page - 1) * limit;

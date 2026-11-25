@@ -87,28 +87,16 @@ export default function App() {
 
   const loadReports = useCallback(async () => {
     try {
-      const tipo =
-        activeFilter === 'Perdidos'
-          ? 'lost'
-          : activeFilter === 'Encontrados'
-            ? 'found'
-            : undefined;
-      const especie =
-        searchSpecies !== 'Todas las mascotas' ? searchSpecies : undefined;
-      const texto = searchLocation.trim() || undefined;
-
       const { reports: fetched } = await fetchReports({
-        tipo,
-        especie,
-        texto,
         page: 1,
-        limit: 20,
+        limit: 50,
+        incluirReunidos24h: 'true',
       });
       setReports(fetched);
     } catch (err) {
       console.warn('No se pudieron cargar reportes desde el backend:', err);
     }
-  }, [activeFilter, searchSpecies, searchLocation]);
+  }, []);
 
   useEffect(() => {
     void loadReports();
@@ -169,13 +157,16 @@ export default function App() {
         return false;
       }
 
-      // Location search
-      if (
-        searchLocation &&
-        !report.location.toLowerCase().includes(searchLocation.toLowerCase()) &&
-        !report.traits.some((t) => t.toLowerCase().includes(searchLocation.toLowerCase()))
-      ) {
-        return false;
+      // Location search ("¿Dónde buscamos?")
+      if (searchLocation.trim()) {
+        const q = searchLocation.trim().toLowerCase();
+        const matchesLocation = report.location.toLowerCase().includes(q);
+        const matchesDescription = (report.description || '').toLowerCase().includes(q);
+        const matchesName = report.name.toLowerCase().includes(q);
+        const matchesTraits = report.traits.some((t) => t.toLowerCase().includes(q));
+        if (!matchesLocation && !matchesDescription && !matchesName && !matchesTraits) {
+          return false;
+        }
       }
 
       // Species filter
@@ -266,7 +257,13 @@ export default function App() {
             onBackToHome={() => navigateToView('home')}
             onOpenReportModal={() => setReportModalMode('lost')}
             onSelectReport={(r) => setSelectedReport(r)}
-            onReportStatusChanged={() => {
+            onReportStatusChanged={(updatedReport) => {
+              setReports((prev) => {
+                const exists = prev.some((r) => r.id === updatedReport.id);
+                return exists
+                  ? prev.map((r) => (r.id === updatedReport.id ? updatedReport : r))
+                  : [updatedReport, ...prev];
+              });
               void loadReports();
               void fetchValidatedSightingsForMap().then(setValidatedSightings);
             }}
