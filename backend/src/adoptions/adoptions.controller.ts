@@ -18,6 +18,9 @@ import { AdoptionsService } from './adoptions.service';
 import { CreateAdoptionPetDto } from './dto/create-adoption-pet.dto';
 import { UpdateAdoptionPetDto } from './dto/update-adoption-pet.dto';
 import { QueryAdoptionsDto } from './dto/query-adoptions.dto';
+import { CreateAdoptionApplicationDto } from './dto/create-adoption-application.dto';
+import { ReviewAdoptionApplicationDto } from './dto/review-adoption-application.dto';
+import { CreateAdoptionFollowUpDto } from './dto/create-adoption-followup.dto';
 
 @Controller()
 export class AdoptionsController {
@@ -48,11 +51,77 @@ export class AdoptionsController {
   }
 
   /**
+   * TAREA-S4-03 (RF-08, RF-09): Consulta de solicitudes de adopción propias del usuario autenticado.
+   */
+  @Get('adoptions/applications/my')
+  @UseGuards(JwtAuthGuard)
+  findMyApplications(@CurrentUser() user: AuthenticatedUser) {
+    return this.adoptionsService.findMyApplications(user);
+  }
+
+  /**
    * RF-05, RNF-05: Consulta pública de una ficha detallada de adopción.
    */
   @Get('adoptions/:id')
   findPublicById(@Param('id') id: string) {
     return this.adoptionsService.findPublicById(id);
+  }
+
+  /**
+   * TAREA-S4-03 (RF-08, RF-10, RF-11, RNF-03):
+   * Envía una solicitud privada de adopción responsable para una mascota DISPONIBLE.
+   */
+  @Post('adoptions/:id/apply')
+  @UseGuards(JwtAuthGuard)
+  @HttpCode(HttpStatus.CREATED)
+  applyForAdoption(
+    @Param('id') petId: string,
+    @Body() dto: CreateAdoptionApplicationDto,
+    @CurrentUser() user: AuthenticatedUser,
+  ) {
+    return this.adoptionsService.applyForAdoption(petId, dto, user);
+  }
+
+  /**
+   * TAREA-S4-03 (RF-09, RB-05):
+   * Evaluación de una solicitud de adopción por el refugio o cancelación por el solicitante.
+   */
+  @Patch('adoptions/applications/:id')
+  @UseGuards(JwtAuthGuard)
+  reviewApplication(
+    @Param('id') applicationId: string,
+    @Body() dto: ReviewAdoptionApplicationDto,
+    @CurrentUser() user: AuthenticatedUser,
+  ) {
+    return this.adoptionsService.reviewApplication(applicationId, dto, user);
+  }
+
+  /**
+   * TAREA-S4-03 (RF-12):
+   * Registra un evento de seguimiento postadopción (notas y fotos) en solicitudes APROBADAS.
+   */
+  @Post('adoptions/applications/:id/follow-ups')
+  @UseGuards(JwtAuthGuard)
+  @HttpCode(HttpStatus.CREATED)
+  createFollowUp(
+    @Param('id') applicationId: string,
+    @Body() dto: CreateAdoptionFollowUpDto,
+    @CurrentUser() user: AuthenticatedUser,
+  ) {
+    return this.adoptionsService.createFollowUp(applicationId, dto, user);
+  }
+
+  /**
+   * TAREA-S4-03 (RF-12):
+   * Consulta el historial de seguimiento postadopción (Responsable Principal, adoptante o Admin).
+   */
+  @Get('adoptions/applications/:id/follow-ups')
+  @UseGuards(JwtAuthGuard)
+  findFollowUps(
+    @Param('id') applicationId: string,
+    @CurrentUser() user: AuthenticatedUser,
+  ) {
+    return this.adoptionsService.findFollowUps(applicationId, user);
   }
 
   /**
@@ -81,5 +150,18 @@ export class AdoptionsController {
     @CurrentUser() user: AuthenticatedUser,
   ) {
     return this.adoptionsService.findByShelterForOwnerOrAdmin(shelterId, user);
+  }
+
+  /**
+   * TAREA-S4-03 (RF-11, RNF-03):
+   * Listado privado de solicitudes de adopción recibidas por un refugio.
+   */
+  @Get('shelters/:id/applications')
+  @UseGuards(JwtAuthGuard)
+  findApplicationsByShelter(
+    @Param('id') shelterId: string,
+    @CurrentUser() user: AuthenticatedUser,
+  ) {
+    return this.adoptionsService.findApplicationsByShelter(shelterId, user);
   }
 }

@@ -18,6 +18,17 @@ import { assertOwnedAdoptionPhotoPaths } from './adoption-photos.policy';
 import type { CreateAdoptionPetDto } from './dto/create-adoption-pet.dto';
 import type { UpdateAdoptionPetDto } from './dto/update-adoption-pet.dto';
 import type { QueryAdoptionsDto } from './dto/query-adoptions.dto';
+import type { CreateAdoptionApplicationDto } from './dto/create-adoption-application.dto';
+import type { ReviewAdoptionApplicationDto } from './dto/review-adoption-application.dto';
+import type { CreateAdoptionFollowUpDto } from './dto/create-adoption-followup.dto';
+
+const ALLOWED_APPLICATION_TRANSITIONS: Record<string, string[]> = {
+  PENDIENTE: ['EN_REVISION', 'APROBADA', 'RECHAZADA', 'CANCELADA'],
+  EN_REVISION: ['APROBADA', 'RECHAZADA', 'CANCELADA'],
+  APROBADA: [],
+  RECHAZADA: [],
+  CANCELADA: [],
+};
 
 const UUID_REGEX =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -565,5 +576,358 @@ export class AdoptionsService {
         'No fue posible consultar el inventario de adopciones del refugio.',
       );
     }
+  }
+
+  /**
+   * TAREA-S4-03 (RF-08, RF-10, RF-11, RNF-03, RB-05):
+   * Registra una solicitud privada de adopción responsable para una mascota DISPONIBLE
+   * perteneciente a un refugio APROBADO.
+   */
+  async applyForAdoption(
+    petId: string,
+    dto: CreateAdoptionApplicationDto,
+    user: AuthenticatedUser,
+  ) {
+    if (!UUID_REGEX.test(petId)) {
+      throw new BadRequestException('Identificador de mascota inválido');
+    }
+
+    const pet = await this.prisma.adoptionPet.findUnique({
+      where: { id: petId },
+      select: {
+        id: true,
+        status: true,
+        shelter: {
+          select: {
+            id: true,
+            status: true,
+            ownerId: true,
+          },
+        },
+      },
+    });
+
+    if (!pet) {
+      throw new NotFoundException('Mascota en adopción no encontrada');
+    }
+
+    if (pet.shelter.status !== 'APROBADO') {
+      throw new ConflictException(
+        'No es posible solicitar adopción: el refugio responsable no se encuentra APROBADO.',
+      );
+    }
+
+    if (pet.status !== 'DISPONIBLE') {
+      throw new ConflictException(
+        `Esta mascota no está disponible para nuevas solicitudes (estado actual: ${pet.status}).`,
+      );
+    }
+
+    if (pet.shelter.ownerId === user.userId) {
+      throw new ForbiddenException(
+        'El Responsable Principal del refugio no puede enviarse una solicitud de adopción a sí mismo.',
+      );
+    }
+
+    const existingActive = await this.prisma.adoptionApplication.findFirst({
+      where: {
+        petId,
+        applicantId: user.userId,
+        status: { in: ['PENDIENTE', 'EN_REVISION'] },
+      },
+      select: { id: true, status: true },
+    });
+
+    if (existingActive) {
+      throw new ConflictException(
+        'Ya tienes una solicitud activa para esta mascota.',
+      );
+    }
+
+    return this.prisma.adoptionApplication.create({
+      data: {
+        petId,
+        applicantId: user.userId,
+        housingType: dto.housingType.trim(),
+        hasYard: dto.hasYard,
+        householdConditions: dto.householdConditions.trim(),
+        petExperience: dto.petExperience.trim(),
+        commitmentStatement: dto.commitmentStatement.trim(),
+        status: 'PENDIENTE',
+      },
+    });
+  }
+
+  /**
+   * Consulta de solicitudes propias del usuario autenticado.
+   */
+  async findMyApplications(user: AuthenticatedUser) {
+    return this.prisma.adoptionApplication.findMany({
+      where: { applicantId: user.userId },
+      orderBy: { createdAt: 'desc' },
+      include: {
+        pet: {
+          select: {
+            id: true,
+            name: true,
+            species: true,
+            breed: true,
+            status: true,
+            shelter: {
+              select: {
+                id: true,
+                name: true,
+                city: true,
+                state: true,
+              },
+            },
+          },
+        },
+      },
+    });
+  }
+
+  /**
+   * Consulta privada de solicitudes recibidas por un refugio (RF-11, RNF-03).
+   * Exclusivo del Responsable Principal del refugio (`ownerId`) o `ADMINISTRADOR`.
+   */
+  async findApplicationsByShelter(
+    shelterId: string,
+    user: AuthenticatedUser,
+  ) {
+    if (!UUID_REGEX.test(shelterId)) {
+      throw new BadRequestException('Identificador de refugio inválido');
+    }
+
+    const shelter = await this.prisma.shelter.findUnique({
+      where: { id: shelterId },
+      select: { id: true, ownerId: true },
+    });
+
+    if (!shelter) {
+      throw new NotFoundException('Refugio no encontrado');
+    }
+
+    if (shelter.ownerId !== user.userId && user.role !== 'ADMINISTRADOR') {
+      throw new ForbiddenException(
+        'Los datos de solicitantes de adopción son privados y accesibles únicamente por el Responsable Principal del refugio (RF-11, RNF-03).',
+      );
+    }
+
+    return this.prisma.adoptionApplication.findMany({
+      where: { pet: { shelterId } },
+      orderBy: { createdAt: 'desc' },
+      include: {
+        pet: {
+          select: {
+            id: true,
+            name: true,
+            species: true,
+            status: true,
+          },
+        },
+        applicant: {
+          select: {
+            id: true,
+            email: true,
+            profile: {
+              select: {
+                firstName: true,
+                lastName: true,
+                phone: true,
+              },
+            },
+          },
+        },
+        followUps: {
+          orderBy: { createdAt: 'desc' },
+        },
+      },
+    });
+  }
+
+  /**
+   * Evaluación de solicitud por el Responsable Principal del refugio (RF-09, RB-05)
+   * o cancelación voluntaria por el propio solicitante.
+   */
+  async reviewApplication(
+    applicationId: string,
+    dto: ReviewAdoptionApplicationDto,
+    user: AuthenticatedUser,
+  ) {
+    if (!UUID_REGEX.test(applicationId)) {
+      throw new BadRequestException('Identificador de solicitud inválido');
+    }
+
+    const application = await this.prisma.adoptionApplication.findUnique({
+      where: { id: applicationId },
+      include: {
+        pet: {
+          select: {
+            id: true,
+            status: true,
+            shelter: {
+              select: {
+                id: true,
+                ownerId: true,
+                status: true,
+              },
+            },
+          },
+        },
+      },
+    });
+
+    if (!application) {
+      throw new NotFoundException('Solicitud de adopción no encontrada');
+    }
+
+    const isOwner = application.pet.shelter.ownerId === user.userId;
+    const isApplicant = application.applicantId === user.userId;
+    const isAdmin = user.role === 'ADMINISTRADOR';
+
+    if (dto.status === 'CANCELADA') {
+      if (!isApplicant && !isOwner && !isAdmin) {
+        throw new ForbiddenException(
+          'No tienes autorización para cancelar esta solicitud de adopción.',
+        );
+      }
+    } else if (!isOwner && !isAdmin) {
+      throw new ForbiddenException(
+        'Solo el Responsable Principal del refugio puede evaluar solicitudes de adopción (RF-09, RB-05).',
+      );
+    }
+
+    const allowedNext = ALLOWED_APPLICATION_TRANSITIONS[application.status] ?? [];
+    if (!allowedNext.includes(dto.status)) {
+      throw new ConflictException(
+        `Transición de estado no permitida: ${application.status} -> ${dto.status}.`,
+      );
+    }
+
+    return this.prisma.$transaction(async (tx) => {
+      const updated = await tx.adoptionApplication.update({
+        where: { id: applicationId },
+        data: {
+          status: dto.status,
+          reviewerNotes: dto.reviewerNotes?.trim() || application.reviewerNotes,
+          reviewedAt: new Date(),
+        },
+      });
+
+      if (dto.status === 'APROBADA') {
+        await tx.adoptionPet.update({
+          where: { id: application.pet.id },
+          data: { status: 'ADOPTADO' },
+        });
+      } else if (dto.status === 'EN_REVISION' && application.pet.status === 'DISPONIBLE') {
+        await tx.adoptionPet.update({
+          where: { id: application.pet.id },
+          data: { status: 'EN_PROCESO' },
+        });
+      }
+
+      return updated;
+    });
+  }
+
+  /**
+   * Registro de seguimiento postadopción con notas y fotos (RF-12).
+   * Solo disponible para solicitudes en estado APROBADA.
+   */
+  async createFollowUp(
+    applicationId: string,
+    dto: CreateAdoptionFollowUpDto,
+    user: AuthenticatedUser,
+  ) {
+    if (!UUID_REGEX.test(applicationId)) {
+      throw new BadRequestException('Identificador de solicitud inválido');
+    }
+
+    const application = await this.prisma.adoptionApplication.findUnique({
+      where: { id: applicationId },
+      include: {
+        pet: {
+          select: {
+            shelter: {
+              select: { ownerId: true },
+            },
+          },
+        },
+      },
+    });
+
+    if (!application) {
+      throw new NotFoundException('Solicitud de adopción no encontrada');
+    }
+
+    const isOwner = application.pet.shelter.ownerId === user.userId;
+    const isAdmin = user.role === 'ADMINISTRADOR';
+    if (!isOwner && !isAdmin) {
+      throw new ForbiddenException(
+        'Solo el Responsable Principal del refugio o un Administrador pueden registrar seguimientos postadopción (RF-12).',
+      );
+    }
+
+    if (application.status !== 'APROBADA') {
+      throw new ConflictException(
+        'El seguimiento postadopción solo puede registrarse sobre solicitudes APROBADAS.',
+      );
+    }
+
+    const sanitizedPhotos = (dto.photoPaths ?? [])
+      .map((p) => p.trim())
+      .filter(Boolean);
+
+    return this.prisma.adoptionFollowUp.create({
+      data: {
+        applicationId,
+        authorId: user.userId,
+        notes: dto.notes.trim(),
+        photoPaths: sanitizedPhotos,
+      },
+    });
+  }
+
+  /**
+   * Consulta del historial de seguimiento postadopción (RF-12).
+   * Accesible únicamente para el Responsable Principal, el adoptante de la solicitud o ADMINISTRADOR.
+   */
+  async findFollowUps(applicationId: string, user: AuthenticatedUser) {
+    if (!UUID_REGEX.test(applicationId)) {
+      throw new BadRequestException('Identificador de solicitud inválido');
+    }
+
+    const application = await this.prisma.adoptionApplication.findUnique({
+      where: { id: applicationId },
+      include: {
+        pet: {
+          select: {
+            shelter: {
+              select: { ownerId: true },
+            },
+          },
+        },
+      },
+    });
+
+    if (!application) {
+      throw new NotFoundException('Solicitud de adopción no encontrada');
+    }
+
+    const isOwner = application.pet.shelter.ownerId === user.userId;
+    const isApplicant = application.applicantId === user.userId;
+    const isAdmin = user.role === 'ADMINISTRADOR';
+
+    if (!isOwner && !isApplicant && !isAdmin) {
+      throw new ForbiddenException(
+        'No tienes autorización para consultar el seguimiento de esta adopción.',
+      );
+    }
+
+    return this.prisma.adoptionFollowUp.findMany({
+      where: { applicationId },
+      orderBy: { createdAt: 'desc' },
+    });
   }
 }
