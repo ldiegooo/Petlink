@@ -119,6 +119,14 @@ enum AdoptionApplicationStatus {
   CANCELADA
 }
 
+enum DonationStatus {
+  PENDIENTE
+  APROBADA
+  RECHAZADA
+  CANCELADA
+  REEMBOLSADA
+}
+
 model User {
   id          String     @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   supabaseUid String     @unique @db.Uuid
@@ -136,6 +144,8 @@ model User {
   shelterAffiliations      ShelterAffiliation[]        @relation("RescuerAffiliations")
   affiliationHistoryEvents ShelterAffiliationHistory[] @relation("AffiliationHistoryActors")
   adoptionApplications     AdoptionApplication[]       @relation("UserAdoptionApplications")
+  adoptionFollowUps        AdoptionFollowUp[]          @relation("AdoptionFollowUpAuthors")
+  donations                Donation[]                  @relation("UserDonations")
 
   @@map("users")
 }
@@ -176,6 +186,7 @@ model Shelter {
   verifications ShelterVerification[]
   affiliations  ShelterAffiliation[]
   adoptionPets  AdoptionPet[]
+  donations     Donation[]
 
   @@index([ownerId])
   @@index([status])
@@ -347,10 +358,51 @@ model AdoptionApplication {
   createdAt           DateTime                  @default(now()) @db.Timestamptz(6)
   updatedAt           DateTime                  @updatedAt @db.Timestamptz(6)
 
-  pet       AdoptionPet @relation(fields: [petId], references: [id], onDelete: Restrict)
-  applicant User        @relation("UserAdoptionApplications", fields: [applicantId], references: [id], onDelete: Restrict)
+  pet       AdoptionPet        @relation(fields: [petId], references: [id], onDelete: Restrict)
+  applicant User               @relation("UserAdoptionApplications", fields: [applicantId], references: [id], onDelete: Restrict)
+  followUps AdoptionFollowUp[]
 
   @@index([petId, status])
   @@index([applicantId, status])
   @@map("adoption_applications")
+}
+
+model AdoptionFollowUp {
+  id            String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  applicationId String   @db.Uuid
+  authorId      String   @db.Uuid
+  notes         String   @db.Text
+  photoPaths    String[] @default([])
+  createdAt     DateTime @default(now()) @db.Timestamptz(6)
+
+  application AdoptionApplication @relation(fields: [applicationId], references: [id], onDelete: Restrict)
+  author      User                @relation("AdoptionFollowUpAuthors", fields: [authorId], references: [id], onDelete: Restrict)
+
+  @@index([applicationId, createdAt])
+  @@index([authorId])
+  @@map("adoption_follow_ups")
+}
+
+model Donation {
+  id             String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  shelterId      String         @db.Uuid
+  donorId        String         @db.Uuid
+  amount         Decimal        @db.Decimal(10, 2)
+  currency       String         @default("MXN") @db.VarChar(10)
+  message        String?        @db.VarChar(200)
+  status         DonationStatus @default(PENDIENTE)
+  mpPreferenceId String?        @unique @db.VarChar(150)
+  mpPaymentId    String?        @unique @db.VarChar(150)
+  mpStatus       String?        @db.VarChar(50)
+  mpStatusDetail String?        @db.VarChar(100)
+  confirmedAt    DateTime?      @db.Timestamptz(6)
+  createdAt      DateTime       @default(now()) @db.Timestamptz(6)
+  updatedAt      DateTime       @updatedAt @db.Timestamptz(6)
+
+  shelter Shelter @relation(fields: [shelterId], references: [id], onDelete: Restrict)
+  donor   User    @relation("UserDonations", fields: [donorId], references: [id], onDelete: Restrict)
+
+  @@index([shelterId, status])
+  @@index([donorId, createdAt])
+  @@map("donations")
 }

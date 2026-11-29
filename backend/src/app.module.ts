@@ -12,6 +12,7 @@ import { RescuersModule } from './rescuers/rescuers.module';
 import { AdoptionsModule } from './adoptions/adoptions.module';
 import { SightingsModule } from './sightings/sightings.module';
 import { InterventionsModule } from './interventions/interventions.module';
+import { DonationsModule } from './donations/donations.module';
 
 @Module({
   imports: [
@@ -29,6 +30,7 @@ import { InterventionsModule } from './interventions/interventions.module';
     SheltersModule,
     RescuersModule,
     AdoptionsModule,
+    DonationsModule,
   ],
   controllers: [AppController],
   providers: [AppService],
