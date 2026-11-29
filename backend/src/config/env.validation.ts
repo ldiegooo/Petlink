@@ -50,6 +50,10 @@ export class EnvironmentVariables {
   @IsOptional()
   FRONTEND_URL: string = 'http://localhost:5173';
 
+  @IsString({ message: 'BACKEND_URL debe ser una URL pública válida' })
+  @IsOptional()
+  BACKEND_URL?: string;
+
   // Persistencia Relacional - PostgreSQL en Supabase (Prisma - S2-02)
   @IsNotEmpty({
     message: 'DATABASE_URL no puede ser una cadena vacía si se define',
