@@ -13,6 +13,9 @@ import { AdoptionsModule } from './adoptions/adoptions.module';
 import { SightingsModule } from './sightings/sightings.module';
 import { InterventionsModule } from './interventions/interventions.module';
 import { DonationsModule } from './donations/donations.module';
+import { AbuseReportsModule } from './abuse-reports/abuse-reports.module';
+import { UnlawfulRemovalsModule } from './unlawful-removals/unlawful-removals.module';
+import { AiModule } from './ai/ai.module';
 
 @Module({
   imports: [
@@ -25,6 +28,9 @@ import { DonationsModule } from './donations/donations.module';
     ReportsModule,
     SightingsModule,
     InterventionsModule,
+    AbuseReportsModule,
+    UnlawfulRemovalsModule,
+    AiModule,
     PrismaModule,
     AuthModule,
     SheltersModule,
@@ -36,3 +42,4 @@ import { DonationsModule } from './donations/donations.module';
   providers: [AppService],
 })
 export class AppModule {}
+

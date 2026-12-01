@@ -303,16 +303,16 @@ Culminar el desarrollo integral del sistema PETLINK: integrar la pasarela de pag
 ### 6.3 Asignación de Tareas del Sprint 4 para el Equipo de 4
 
 #### Integrante 1 (INT-1): Donaciones con Mercado Pago, Solicitudes de Adopción y Despliegue
-- [ ] **TAREA-S4-01 (Cod. BITACORA: `ACT-F04-06`, `ACT-F13-01`):** Integrar SDK de Mercado Pago. Crear endpoint `POST /donations/checkout` con verificación previa obligatoria de que el refugio está `APROBADO` (RF-16, RNF-02, RB-01).
-- [ ] **TAREA-S4-02 (Cod. BITACORA: `ACT-F13-02`):** Desarrollar endpoint `POST /donations/webhook` con validación de firma y conciliación en servidor. Garantizar idempotencia ante reintentos de notificación y no almacenamiento de datos bancarios (RF-17, RB-06).
-- [ ] **TAREA-S4-03 (Cod. BITACORA: `ACT-F12-02`, `ACT-F12-03`):** Programar endpoints de solicitud de adopción privada (`POST /adoptions/:id/apply`), evaluación por el refugio (`PATCH /adoptions/applications/:id`) y seguimiento posterior (RF-08 a RF-12, RNF-03, RB-05).
-- [ ] **TAREA-S4-04 (Cod. BITACORA: `ACT-F17-02`):** Configurar y ejecutar el despliegue del backend NestJS en plataforma de producción con HTTPS y variables de entorno protegidas.
+- [x] **TAREA-S4-01 (Cod. BITACORA: `ACT-F04-06`, `ACT-F13-01`):** Integrar SDK de Mercado Pago. Crear endpoint `POST /donations/checkout` con verificación previa obligatoria de que el refugio está `APROBADO` (RF-16, RNF-02, RB-01).
+- [x] **TAREA-S4-02 (Cod. BITACORA: `ACT-F13-02`):** Desarrollar endpoint `POST /donations/webhook` con validación de firma y conciliación en servidor. Garantizar idempotencia ante reintentos de notificación y no almacenamiento de datos bancarios (RF-17, RB-06).
+- [x] **TAREA-S4-03 (Cod. BITACORA: `ACT-F12-02`, `ACT-F12-03`):** Programar endpoints de solicitud de adopción privada (`POST /adoptions/:id/apply`), evaluación por el refugio (`PATCH /adoptions/applications/:id`) y seguimiento posterior (RF-08 a RF-12, RNF-03, RB-05).
+- [x] **TAREA-S4-04 (Cod. BITACORA: `ACT-F17-02`):** Configurar y ejecutar el despliegue del backend NestJS en plataforma de producción con HTTPS y variables de entorno protegidas.
 
 #### Integrante 2 (INT-2): Denuncias, Moderación y Módulo de Asistencia IA
-- [ ] **TAREA-S4-05 (Cod. BITACORA: `ACT-F05-06`, `ACT-F11-01`, `ACT-F11-02`):** Desarrollar módulo de denuncias de maltrato animal (`reportes_maltrato`): registro por usuario y moderación por la Administración Central (`ATENDIDO`, `DESCARTADO`) (RF-22, RF-23).
-- [ ] **TAREA-S4-06 (Cod. BITACORA: `ACT-F05-07`, `ACT-F11-03`, `ACT-F11-04`):** Desarrollar módulo confidencial de denuncias por retiros indebidos (`denuncias_retiro_indebido`). Garantizar que el denunciante no acceda a datos sensibles de terceros (RF-30, RB-26).
-- [ ] **TAREA-S4-07 (Cod. BITACORA: `ACT-F15-01`, `ACT-F15-02`):** Desarrollar el servicio de asistencia de IA orientativa: endpoint `POST /api/v1/ai/match-suggestions` que compare rasgos y geolocalización, aplicando salvaguardas de no conclusividad (RF-31).
-- [ ] **TAREA-S4-08 (Cod. BITACORA: `ACT-F08-04`, `ACT-F08-05`):** Implementar la lógica del ciclo de vida a 90 días (aviso e inactivación) y la verificación estricta de reunificación familiar (`REUNIDA_CON_SU_FAMILIA`) exigiendo confirmación de entrega o familia (RF-32, RB-24, RB-25).
+- [x] **TAREA-S4-05 (Cod. BITACORA: `ACT-F05-06`, `ACT-F11-01`, `ACT-F11-02`):** Desarrollar módulo de denuncias de maltrato animal (`reportes_maltrato`): registro por usuario y moderación por la Administración Central (`ATENDIDO`, `DESCARTADO`) (RF-22, RF-23).
+- [x] **TAREA-S4-06 (Cod. BITACORA: `ACT-F05-07`, `ACT-F11-03`, `ACT-F11-04`):** Desarrollar módulo confidencial de denuncias por retiros indebidos (`denuncias_retiro_indebido`). Garantizar que el denunciante no acceda a datos sensibles de terceros (RF-30, RB-26).
+- [x] **TAREA-S4-07 (Cod. BITACORA: `ACT-F15-01`, `ACT-F15-02`):** Desarrollar el servicio de asistencia de IA orientativa: endpoint `POST /api/v1/ai/match-suggestions` que compare rasgos y geolocalización, aplicando salvaguardas de no conclusividad (RF-31).
+- [x] **TAREA-S4-08 (Cod. BITACORA: `ACT-F08-04`, `ACT-F08-05`):** Implementar la lógica del ciclo de vida a 90 días (aviso e inactivación) y la verificación estricta de reunificación familiar (`REUNIDA_CON_SU_FAMILIA`) exigiendo confirmación de entrega o familia (RF-32, RB-24, RB-25).
 
 #### Integrante 3 (INT-3): Vistas Finales, Pasarela en UI y Despliegue Frontend
 - [ ] **TAREA-S4-09 (Cod. BITACORA: `ACT-F02-12`):** Construir el formulario interactivo de solicitud de adopción con captura de condiciones del hogar y antecedentes de tenencia responsable (RF-08, RF-10).

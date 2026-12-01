@@ -20,6 +20,19 @@ jest.mock('../sightings/sightings.module', () => ({
 jest.mock('../interventions/interventions.module', () => ({
   InterventionsModule: class MockInterventionsModule {},
 }));
+
+jest.mock('../abuse-reports/abuse-reports.module', () => ({
+  AbuseReportsModule: class MockAbuseReportsModule {},
+}));
+
+jest.mock('../unlawful-removals/unlawful-removals.module', () => ({
+  UnlawfulRemovalsModule: class MockUnlawfulRemovalsModule {},
+}));
+
+jest.mock('../ai/ai.module', () => ({
+  AiModule: class MockAiModule {},
+}));
+
 import { Injectable, Module } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { Test, TestingModule } from '@nestjs/testing';

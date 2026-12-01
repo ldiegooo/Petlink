@@ -1,0 +1,6 @@
+export enum EstadoRevisionMaltrato {
+  PENDIENTE = 'PENDIENTE',
+  EN_REVISION = 'EN_REVISION',
+  ATENDIDO = 'ATENDIDO',
+  DESCARTADO = 'DESCARTADO',
+}

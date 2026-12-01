@@ -328,5 +328,152 @@ describe('ReportsService (Unit Tests)', () => {
         ),
       ).rejects.toThrow(BadRequestException);
     });
+
+    it('TAREA-S4-08 (ACT-F08-05): confirmFamilyReunification() debe exigir confirmación expresa de la familia o constancia de entrega (RF-32, RB-24)', async () => {
+      MockReporteModel.findById.mockReturnValue({
+        lean: () => ({
+          exec: jest.fn().mockResolvedValue({
+            _id: validReportId,
+            usuarioId: ownerId,
+            tipoReporte: TipoReporte.PERDIDA,
+            estadoCaso: EstadoCaso.PERDIDA,
+            estadoPublicacion: EstadoPublicacion.ACTIVO,
+          }),
+        }),
+      });
+
+      MockReporteModel.findByIdAndUpdate.mockReturnValue({
+        lean: () => ({
+          exec: jest.fn().mockResolvedValue({
+            _id: validReportId,
+            usuarioId: ownerId,
+            tipoReporte: TipoReporte.PERDIDA,
+            estadoCaso: EstadoCaso.REUNIDA_CON_SU_FAMILIA,
+            estadoPublicacion: EstadoPublicacion.CERRADO_POR_USUARIO,
+            actualizadoEn: new Date(),
+          }),
+        }),
+      });
+
+      await expect(
+        service.confirmFamilyReunification(
+          validReportId,
+          {
+            confirmacionExpresa: false,
+            tipoConfirmacion: 'CONFIRMACION_FAMILIA',
+          },
+          ownerId,
+        ),
+      ).rejects.toThrow(BadRequestException);
+
+      const confirmed = await service.confirmFamilyReunification(
+        validReportId,
+        {
+          confirmacionExpresa: true,
+          tipoConfirmacion: 'CONFIRMACION_FAMILIA',
+          detalleConfirmacion: 'La mascota ya está en casa con su familia.',
+        },
+        ownerId,
+      );
+
+      expect(confirmed.estadoCaso).toBe(EstadoCaso.REUNIDA_CON_SU_FAMILIA);
+      expect(confirmed.estadoPublicacion).toBe(
+        EstadoPublicacion.CERRADO_POR_USUARIO,
+      );
+      expect(confirmed.verificacionReunificacion.confirmacionExpresa).toBe(true);
+      expect(confirmed.verificacionReunificacion.tipoConfirmacion).toBe(
+        'CONFIRMACION_FAMILIA',
+      );
+    });
+
+    it('TAREA-S4-08 (ACT-F08-04): process90DayLifecycle() debe detectar reportes de >= 90 días e inactivarlos sin declararlos reunificados (RF-32, RB-25)', async () => {
+      const hace95Dias = new Date(Date.now() - 95 * 24 * 60 * 60 * 1000);
+      const oldReports = [
+        {
+          _id: validReportId,
+          usuarioId: ownerId,
+          tipoReporte: TipoReporte.PERDIDA,
+          estadoCaso: EstadoCaso.PERDIDA,
+          estadoPublicacion: EstadoPublicacion.ACTIVO,
+          creadoEn: hace95Dias,
+          actualizadoEn: hace95Dias,
+        },
+      ];
+
+      (MockReporteModel.exec as jest.Mock).mockResolvedValueOnce(oldReports);
+      MockReporteModel.findByIdAndUpdate.mockReturnValue({
+        lean: () => ({
+          exec: jest.fn().mockResolvedValue({
+            ...oldReports[0],
+            estadoPublicacion: EstadoPublicacion.INACTIVO,
+          }),
+        }),
+      });
+
+      const result = await service.process90DayLifecycle({
+        inactivarSinConfirmacion: true,
+      });
+
+      expect(result.meta.totalReached90Days).toBe(1);
+      expect(result.meta.totalInactivated).toBe(1);
+      expect(result.noticesPendingConfirmation[0].estadoPublicacion).toBe(
+        EstadoPublicacion.INACTIVO,
+      );
+      // RB-25: La inactivación jamás cambia estadoCaso a REUNIDA_CON_SU_FAMILIA
+      expect(result.noticesPendingConfirmation[0].estadoCaso).toBe(
+        EstadoCaso.PERDIDA,
+      );
+    });
+
+    it('TAREA-S4-08 (ACT-F08-04): confirmContinueOrReactivate() debe permitir reactivar reportes INACTIVO pero rechazar cerrados por administración o reunificación (RB-25)', async () => {
+      // Caso 1: Reporte INACTIVO elegible para reactivación
+      MockReporteModel.findById.mockReturnValueOnce({
+        lean: () => ({
+          exec: jest.fn().mockResolvedValue({
+            _id: validReportId,
+            usuarioId: ownerId,
+            tipoReporte: TipoReporte.PERDIDA,
+            estadoCaso: EstadoCaso.PERDIDA,
+            estadoPublicacion: EstadoPublicacion.INACTIVO,
+          }),
+        }),
+      });
+
+      MockReporteModel.findByIdAndUpdate.mockReturnValueOnce({
+        lean: () => ({
+          exec: jest.fn().mockResolvedValue({
+            _id: validReportId,
+            usuarioId: ownerId,
+            tipoReporte: TipoReporte.PERDIDA,
+            estadoCaso: EstadoCaso.PERDIDA,
+            estadoPublicacion: EstadoPublicacion.ACTIVO,
+          }),
+        }),
+      });
+
+      const reactivated = await service.confirmContinueOrReactivate(
+        validReportId,
+        ownerId,
+      );
+      expect(reactivated.estadoPublicacion).toBe(EstadoPublicacion.ACTIVO);
+
+      // Caso 2: Reporte cerrado por administración o reunificación no puede reactivarse
+      MockReporteModel.findById.mockReturnValueOnce({
+        lean: () => ({
+          exec: jest.fn().mockResolvedValue({
+            _id: validReportId,
+            usuarioId: ownerId,
+            tipoReporte: TipoReporte.PERDIDA,
+            estadoCaso: EstadoCaso.REUNIDA_CON_SU_FAMILIA,
+            estadoPublicacion: EstadoPublicacion.CERRADO_POR_USUARIO,
+          }),
+        }),
+      });
+
+      await expect(
+        service.confirmContinueOrReactivate(validReportId, ownerId),
+      ).rejects.toThrow(BadRequestException);
+    });
   });
 });
+

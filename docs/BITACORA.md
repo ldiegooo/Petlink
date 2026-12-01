@@ -270,11 +270,11 @@ Fase 17: Integración Continua (CI/CD), Despliegue y Validación Final
   - **Dependencias:** ACT-F04-03.
   - **Estado:** Completada y verificada (esquema Prisma, cliente tipado y suites automatizadas validadas; migración física en PostgreSQL real pendiente).
 
-- [ ] **ACT-F04-06:** Modelado del esquema relacional para registro y conciliación de donaciones (`Donation`).
-  - **Requisito / Marco:** RF-16, RF-17, RB-01, RB-06, RNF-02.
-  - **Criterio de Verificación:** Modelo con referencia a refugio verificado, montos, identificador de pago de Mercado Pago, estado (`PENDIENTE`, `APROBADA`, `RECHAZADA`), sin campos para tarjetas de crédito ni CVV.
+- [x] **ACT-F04-06:** Modelado del esquema relacional para registro y conciliación de donaciones (`Donation`).
+  - **Requisito / Marco:** RF-16, RF-17, RB-01, RB-06, RNF-02 (`TAREA-S4-01`, commit `b4a5f14`).
+  - **Criterio de Verificación:** Modelo con referencia a refugio verificado, montos, identificador de pago de Mercado Pago, estado (`PENDIENTE`, `APROBADA`, `RECHAZADA`, `CANCELADA`, `REEMBOLSADA`), sin campos para tarjetas de crédito ni CVV.
   - **Dependencias:** ACT-F04-03.
-  - **Estado:** Pendiente.
+  - **Estado:** Completada y verificada.
 
 - [x] **ACT-F04-07:** Ejecución y verificación de migraciones Prisma en entorno PostgreSQL (Supabase).
   - **Requisito / Marco:** Estrategia de migraciones (`PETLINK_ESTRATEGIA_Y_MARCO_DE_PRUEBAS.md`, `PETLINK_CONTEXTO_Y_REQUISITOS_BD.md`).
@@ -316,17 +316,17 @@ Fase 17: Integración Continua (CI/CD), Despliegue y Validación Final
   - **Dependencias:** ACT-F05-02, ACT-F05-03.
   - **Estado:** Completada y verificada (`backend/src/interventions/schemas/intervencion-rescate.schema.ts` con subdocumentos y los 4 índices exactos de `Petlink_Mongo.md` Sec. 3.4).
 
-- [ ] **ACT-F05-06:** Implementación de esquemas y modelos Mongoose para `reportes_maltrato`.
-  - **Requisito / Marco:** RF-22, RF-23, CU-11, `Petlink_Mongo.md` Sec. 3.3.
-  - **Criterio de Verificación:** Esquema con estados (`PENDIENTE`, `EN_REVISION`, `ATENDIDO`, `DESCARTADO`), evidencias, ubicación e historial de moderación.
+- [x] **ACT-F05-06:** Implementación de esquemas y modelos Mongoose para `reportes_maltrato`.
+  - **Requisito / Marco:** RF-22, RF-23, CU-11, `Petlink_Mongo.md` Sec. 3.3 (`TAREA-S4-05`).
+  - **Criterio de Verificación:** Esquema con estados (`PENDIENTE`, `EN_REVISION`, `ATENDIDO`, `DESCARTADO`), evidencias, ubicación e historial de moderación (`backend/src/abuse-reports/schemas/reporte-maltrato.schema.ts` con los 3 índices exactos de `PETLINK_MONGO.md` Sec. 3.3).
   - **Dependencias:** ACT-F05-02.
-  - **Estado:** Pendiente.
+  - **Estado:** Completada y verificada.
 
-- [ ] **ACT-F05-07:** Implementación de esquemas y modelos Mongoose para `denuncias_retiro_indebido`.
-  - **Requisito / Marco:** RF-30, CU-18, RB-26, `Petlink_Mongo.md` Sec. 3.5.
-  - **Criterio de Verificación:** Esquema con `denuncianteId`, `personaSenalada`, evidencias, ubicación, estados de recepción (`RECIBIDA`) y revisión (`PENDIENTE`, `EN_REVISION`), protegiendo la privacidad del contenido.
+- [x] **ACT-F05-07:** Implementación de esquemas y modelos Mongoose para `denuncias_retiro_indebido`.
+  - **Requisito / Marco:** RF-30, CU-18, RB-26, `Petlink_Mongo.md` Sec. 3.5 (`TAREA-S4-06`).
+  - **Criterio de Verificación:** Esquema con `denuncianteId`, `personaSenalada`, evidencias, ubicación, estados de recepción (`RECIBIDA`) y revisión (`PENDIENTE`, `EN_REVISION`), protegiendo la privacidad del contenido (`backend/src/unlawful-removals/schemas/denuncia-retiro-indebido.schema.ts` con los 3 índices exactos de `PETLINK_MONGO.md` Sec. 3.5).
   - **Dependencias:** ACT-F05-02.
-  - **Estado:** Pendiente.
+  - **Estado:** Completada y verificada.
 
 - [x] **ACT-F05-08:** Implementación de la capa de integridad y validación de referencias entre PostgreSQL y MongoDB en NestJS.
   - **Requisito / Marco:** `AGENTS.md` Sec. 4, `PETLINK_CONTEXTO_Y_REQUISITOS_BD.md` Sec. 3.
@@ -418,17 +418,17 @@ Fase 17: Integración Continua (CI/CD), Despliegue y Validación Final
   - **Dependencias:** ACT-F08-01, ACT-F07-03.
   - **Estado:** Pendiente.
 
-- [ ] **ACT-F08-04:** Automatización y gestión del ciclo de vida y condición de actividad (aviso de 90 días e inactivación).
-  - **Requisito / Marco:** RF-32, CU-20, RB-25.
-  - **Criterio de Verificación:** Notificación al creador a los 90 días; transición a `INACTIVO` si no hay confirmación; conservación del historial; reactivación permitida para reportes inactivos; prohibición de reactivar reportes cerrados definitivamente por moderación o reunificación.
+- [x] **ACT-F08-04:** Automatización y gestión del ciclo de vida y condición de actividad (aviso de 90 días e inactivación).
+  - **Requisito / Marco:** RF-32, CU-20, RB-25 (`TAREA-S4-08`).
+  - **Criterio de Verificación:** Notificación al creador a los 90 días (`POST /api/v1/reports/lifecycle/check-90-days`); transición a `INACTIVO` si no hay confirmación conservando intacto `estadoCaso` (RB-25); reactivación permitida para reportes inactivos (`PATCH /api/v1/reports/:id/reactivate`); prohibición de reactivar reportes cerrados definitivamente por moderación o reunificación.
   - **Dependencias:** ACT-F08-01.
-  - **Estado:** Pendiente *(Nota: Plazo adicional de respuesta supeditado a decisión abierta 3)*.
+  - **Estado:** Completada y verificada *(Nota: Plazo adicional de respuesta supeditado a decisión abierta 3)*.
 
-- [ ] **ACT-F08-05:** Lógica estricta de verificación de reunificación familiar (`REUNIDA_CON_SU_FAMILIA`).
-  - **Requisito / Marco:** RF-32, RB-24, ERS Sec. 1.1.
-  - **Criterio de Verificación:** La transición a reunificada requiere confirmación expresa de la familia o constancia de entrega; bloqueo de transiciones automáticas originadas por avistamientos o intervenciones.
+- [x] **ACT-F08-05:** Lógica estricta de verificación de reunificación familiar (`REUNIDA_CON_SU_FAMILIA`).
+  - **Requisito / Marco:** RF-32, RB-24, ERS Sec. 1.1 (`TAREA-S4-08`).
+  - **Criterio de Verificación:** La transición a reunificada (`POST /api/v1/reports/:id/confirm-reunification` y `PATCH /api/v1/reports/:id/status`) requiere confirmación expresa de la familia (`CONFIRMACION_FAMILIA`) o constancia de entrega (`CONSTANCIA_ENTREGA`); bloqueo de transiciones automáticas originadas por avistamientos o intervenciones.
   - **Dependencias:** ACT-F08-01.
-  - **Estado:** Pendiente.
+  - **Estado:** Completada y verificada.
 
 ---
 
@@ -490,29 +490,29 @@ Fase 17: Integración Continua (CI/CD), Despliegue y Validación Final
 
 ### FASE 11: Denuncias y Moderación (Maltrato Animal y Retiros Indebidos)
 
-- [ ] **ACT-F11-01:** Endpoints para registro de denuncias de maltrato animal (`POST /reports/abuse`).
-  - **Requisito / Marco:** RF-22, CU-11.
-  - **Criterio de Verificación:** Captura de ubicación, descripción y evidencias visuales por usuario autenticado; almacenamiento en `reportes_maltrato`.
+- [x] **ACT-F11-01:** Endpoints para registro de denuncias de maltrato animal (`POST /reports/abuse`).
+  - **Requisito / Marco:** RF-22, CU-11 (`TAREA-S4-05`).
+  - **Criterio de Verificación:** Captura de ubicación, descripción y evidencias visuales por usuario autenticado; almacenamiento en `reportes_maltrato` (`AbuseReportsController.create`, `AbuseReportsService.create`).
   - **Dependencias:** ACT-F05-06, ACT-F06-01.
-  - **Estado:** Pendiente.
+  - **Estado:** Completada y verificada.
 
-- [ ] **ACT-F11-02:** Endpoints de moderación de maltrato animal para la Administración Central.
-  - **Requisito / Marco:** RF-23, CU-11.
-  - **Criterio de Verificación:** Actualización de estado entre `PENDIENTE`, `EN_REVISION`, `ATENDIDO` y `DESCARTADO` con notas internas de moderación.
+- [x] **ACT-F11-02:** Endpoints de moderación de maltrato animal para la Administración Central.
+  - **Requisito / Marco:** RF-23, CU-11 (`TAREA-S4-05`).
+  - **Criterio de Verificación:** Actualización de estado entre `PENDIENTE`, `EN_REVISION`, `ATENDIDO` y `DESCARTADO` con notas internas de moderación (`AbuseReportsController.moderate`, `AbuseReportsService.moderate`).
   - **Dependencias:** ACT-F11-01, ACT-F06-03.
-  - **Estado:** Pendiente.
+  - **Estado:** Completada y verificada.
 
-- [ ] **ACT-F11-03:** Endpoints para registro confidencial de denuncias por retiros o traslados indebidos (`POST /reports/unlawful-removal`).
-  - **Requisito / Marco:** RF-30, CU-18, RB-26.
-  - **Criterio de Verificación:** Registro privado por usuario autenticado (señalando a persona con o sin cuenta en PETLINK); descripción, fecha, ubicación y evidencia; almacenamiento en `denuncias_retiro_indebido`.
+- [x] **ACT-F11-03:** Endpoints para registro confidencial de denuncias por retiros o traslados indebidos (`POST /reports/unlawful-removal`).
+  - **Requisito / Marco:** RF-30, CU-18, RB-26 (`TAREA-S4-06`).
+  - **Criterio de Verificación:** Registro privado por usuario autenticado (señalando a persona con o sin cuenta en PETLINK); descripción, fecha, ubicación y evidencia; almacenamiento en `denuncias_retiro_indebido` (`UnlawfulRemovalsController.create`).
   - **Dependencias:** ACT-F05-07, ACT-F06-01.
-  - **Estado:** Pendiente.
+  - **Estado:** Completada y verificada.
 
-- [ ] **ACT-F11-04:** Lógica de privacidad y consulta de estado de denuncias por retiros indebidos.
-  - **Requisito / Marco:** RF-30, RB-26.
-  - **Criterio de Verificación:** Contenido y evidencias restringidos a personal autorizado; denunciante solo consulta estado (`RECIBIDA`, `EN_REVISION`, etc.) sin acceso a datos reservados de terceros.
+- [x] **ACT-F11-04:** Lógica de privacidad y consulta de estado de denuncias por retiros indebidos.
+  - **Requisito / Marco:** RF-30, RB-26 (`TAREA-S4-06`).
+  - **Criterio de Verificación:** Contenido y evidencias restringidos a personal autorizado (`ADMINISTRADOR`); denunciante solo consulta estado (`RECIBIDA`, `EN_REVISION`, `PENDIENTE`) mediante `toReporterStatusView` sin acceso a datos reservados de terceros (`UnlawfulRemovalsService.findMine`, `findOneStatusForReporter`).
   - **Dependencias:** ACT-F11-03.
-  - **Estado:** Pendiente *(Nota: Dictamen y permisos específicos supeditados a decisión abierta 2)*.
+  - **Estado:** Completada y verificada *(Nota: Dictamen y permisos específicos supeditados a decisión abierta 2)*.
 
 ---
 
@@ -524,33 +524,33 @@ Fase 17: Integración Continua (CI/CD), Despliegue y Validación Final
   - **Dependencias:** ACT-F04-05, ACT-F07-02.
   - **Estado:** Completada y verificada en pruebas automatizadas (integración física con PostgreSQL real pendiente).
 
-- [ ] **ACT-F12-02:** Endpoints para envío y gestión privada de solicitudes de adopción (`/adoptions/:id/apply`).
-  - **Requisito / Marco:** RF-08, RF-09, RF-10, RF-11, CU-04, RB-05, RNF-03.
+- [x] **ACT-F12-02:** Endpoints para envío y gestión privada de solicitudes de adopción (`/adoptions/:id/apply`).
+  - **Requisito / Marco:** RF-08, RF-09, RF-10, RF-11, CU-04, RB-05, RNF-03 (`TAREA-S4-03`, commit `804096d`).
   - **Criterio de Verificación:** Usuario registrado envía solicitud con datos de vivienda y experiencia; acceso a los datos restringido exclusivamente al refugio responsable; transición de estados (`PENDIENTE`, `EN_REVISION`, `APROBADA`, `RECHAZADA`, `CANCELADA`).
   - **Dependencias:** ACT-F12-01, ACT-F06-04.
-  - **Estado:** Pendiente *(Nota: Reintento tras cancelación supeditado a decisión abierta 7)*.
+  - **Estado:** Completada y verificada *(Nota: Reintento tras cancelación supeditado a decisión abierta 7)*.
 
-- [ ] **ACT-F12-03:** Endpoints para registro de seguimiento posterior a la adopción (`/adoptions/:id/follow-up`).
-  - **Requisito / Marco:** RF-12, CU-08.
+- [x] **ACT-F12-03:** Endpoints para registro de seguimiento posterior a la adopción (`/adoptions/:id/follow-up`).
+  - **Requisito / Marco:** RF-12, CU-08 (`TAREA-S4-03`, commit `804096d`).
   - **Criterio de Verificación:** Refugio registra observaciones periódicas, notas de adaptación y fotografías de seguimiento acordadas con el adoptante.
   - **Dependencias:** ACT-F12-02.
-  - **Estado:** Pendiente *(Nota: Participación activa del adoptante supeditada a decisión abierta 10)*.
+  - **Estado:** Completada y verificada *(Nota: Participación activa del adoptante supeditada a decisión abierta 10)*.
 
 ---
 
 ### FASE 13: Donaciones a Refugios Verificados y Pasarela Mercado Pago
 
-- [ ] **ACT-F13-01:** Endpoint de intención de pago e inicio de donación monetaria (`POST /donations/checkout`).
-  - **Requisito / Marco:** RF-16, CU-07, RB-01, RNF-02.
+- [x] **ACT-F13-01:** Endpoint de intención de pago e inicio de donación monetaria (`POST /donations/checkout`).
+  - **Requisito / Marco:** RF-16, CU-07, RB-01, RNF-02 (`TAREA-S4-01`, commit `b4a5f14`).
   - **Criterio de Verificación:** Verificación previa de que el refugio destinatario tiene estado `APROBADO`; rechazo inmediato a nivel API si no está verificado; generación de preferencia de pago en Mercado Pago.
   - **Dependencias:** ACT-F04-06, ACT-F07-02.
-  - **Estado:** Pendiente.
+  - **Estado:** Completada y verificada.
 
-- [ ] **ACT-F13-02:** Endpoint de recepción de webhook de Mercado Pago y conciliación en servidor (`POST /donations/webhook`).
-  - **Requisito / Marco:** RF-17, CU-07, RB-06.
+- [x] **ACT-F13-02:** Endpoint de recepción de webhook de Mercado Pago y conciliación en servidor (`POST /donations/webhook`).
+  - **Requisito / Marco:** RF-17, CU-07, RB-06 (`TAREA-S4-02`, commit `b4a5f14`).
   - **Criterio de Verificación:** Validación de firma criptográfica y consulta directa al API de Mercado Pago desde backend; registro de donación exitosa solo tras confirmación del servidor (nunca por respuesta del navegador); manejo idempotente de webhooks repetidos; no persistencia de datos de tarjeta ni CVV.
   - **Dependencias:** ACT-F13-01.
-  - **Estado:** Pendiente.
+  - **Estado:** Completada y verificada.
 
 ---
 
@@ -578,17 +578,17 @@ Fase 17: Integración Continua (CI/CD), Despliegue y Validación Final
 
 ### FASE 15: Inteligencia Artificial Orientativa para Coincidencias
 
-- [ ] **ACT-F15-01:** Módulo de asistencia de IA para comparación multimodal orientativa.
-  - **Requisito / Marco:** RF-31, CU-19, ERS Sec. 1.1 y 3.2.
-  - **Criterio de Verificación:** Comparación de imágenes, rasgos visuales, fechas y proximidad geográfica para sugerir posibles coincidencias entre perdidos y encontrados, y detección preliminar de imágenes generadas/alteradas.
+- [x] **ACT-F15-01:** Módulo de asistencia de IA para comparación multimodal orientativa.
+  - **Requisito / Marco:** RF-31, CU-19, ERS Sec. 1.1 y 3.2 (`TAREA-S4-07`).
+  - **Criterio de Verificación:** Comparación de imágenes, rasgos visuales, fechas y proximidad geográfica (referencia inicial 3 km) en `POST /api/v1/ai/match-suggestions` (`AiService.getMatchSuggestions`) para sugerir posibles coincidencias entre perdidos y encontrados, y detección preliminar orientativa de imágenes generadas/alteradas.
   - **Dependencias:** ACT-F08-01.
-  - **Estado:** Pendiente *(Nota: Umbral de similitud supeditado a decisión abierta 8)*.
+  - **Estado:** Completada y verificada *(Nota: Umbral de similitud supeditado a decisión abierta 8)*.
 
-- [ ] **ACT-F15-02:** Salvaguardas éticas y no conclusividad del módulo de IA.
-  - **Requisito / Marco:** RF-31, RB-24.
-  - **Criterio de Verificación:** Verificación por diseño de que la IA tiene carácter exclusivamente sugerente y orientativo; la IA no puede aprobar/rechazar evidencias, confirmar reunificaciones, rechazar rescatistas ni aplicar sanciones administrativas.
+- [x] **ACT-F15-02:** Salvaguardas éticas y no conclusividad del módulo de IA.
+  - **Requisito / Marco:** RF-31, RB-24 (`TAREA-S4-07`).
+  - **Criterio de Verificación:** Verificación por diseño (`AiEthicalSafeguards` y pruebas en `ai.service.spec.ts`) de que la IA tiene carácter exclusivamente sugerente y orientativo; la IA no puede aprobar/rechazar evidencias, confirmar reunificaciones, rechazar rescatistas ni aplicar sanciones administrativas.
   - **Dependencias:** ACT-F15-01.
-  - **Estado:** Pendiente.
+  - **Estado:** Completada y verificada.
 
 ---
 
@@ -827,6 +827,7 @@ Durante la auditoría exhaustiva del repositorio y la documentación se identifi
 | **1.6.0** | 21/11/2026 | Integrante 1 (Backend Relacional) / Antigravity | Cierre formal de `TAREA-S3-01` a `TAREA-S3-04` (Sprint 3): implementación, auditoría técnica y verificación de refugios y verificación administrativa (`ACT-F04-03`, `ACT-F07-02`), solicitudes de rol `RESCATISTA` y afiliaciones a refugios (`ACT-F04-04`, `ACT-F07-03`, `ACT-F07-04`), catálogo de adopciones y antecedentes médicos (`ACT-F04-05`, `ACT-F12-01`) y guards locales `ShelterOwnerGuard`/`ShelterAffiliateGuard` con `@ShelterIdSource` y correcciones `BAJO-01`/`BAJO-02` (`ACT-F06-04`). Verificadas 10/10 suites unitarias (120/120 pruebas), 4/4 suites E2E Sprint 3 (47/47 pruebas), 5/5 suites Auth E2E (59/59 pruebas), 2/2 suites Reportes INT-2 (24/24 pruebas), `tsc --noEmit` (0 errores), `nest build` y `eslint` (0 errores); pendiente migración DDL e integración con PostgreSQL real (`ACT-F16-03`). |
 | **1.7.0** | 22/11/2026 | Integrante 4 (QA y Seguridad) / Antigravity | Cierre formal de TAREA-S3-13 (Bloque A / `ACT-F16-03`): Implementación y verificación de suite E2E Supertest `adoption-restrictions.e2e-spec.ts` (9/9 pruebas aprobadas al 100% en verde) validando el rechazo determinista (409 Conflict) de publicaciones en refugios no verificados (`PENDIENTE`, `RECHAZADO`, `SUSPENDIDO`), rechazo 403 Forbidden a usuarios comunes y rescatistas afiliados (`ShelterOwnerGuard`), y control positivo 201 Created con refugio `APROBADO`; documentación del ajuste manual del entorno local degradando Prisma a versión 7 LTS para resolver tipado y regeneración de cliente con `npx prisma generate`. |
 | **1.8.0** | 23/11/2026 | Integrante 2 & Integrante 4 / Antigravity | Cierre formal de `TAREA-S3-05` a `TAREA-S3-08` (INT-2: módulos `SightingsModule` e `InterventionsModule` con 12/12 suites unitarias y 138/138 pruebas aprobadas) y `TAREA-S3-13` a `TAREA-S3-16` (INT-4: suites `rescue-modalities.e2e-spec.ts`, `sighting-privacy.e2e-spec.ts`, reporte de responsividad `ACT-F16-06` y guion/datos sintéticos en `docs/GUION_PRESENTACION_SPRINT_3.md`). |
+| **1.9.0** | 30/11/2026 | Integrante 1 & Integrante 2 / Antigravity | Implementación y verificación de `TAREA-S4-01` a `TAREA-S4-04` (INT-1: Mercado Pago `DonationsModule`, solicitudes/seguimiento de adopción y Dockerfile/render.yaml) y `TAREA-S4-05` a `TAREA-S4-08` (INT-2: `AbuseReportsModule`, `UnlawfulRemovalsModule` confidencial RB-26, `AiModule` orientativo RF-31 y ciclo de vida a 90 días / reunificación verificada RF-32, RB-24, RB-25). Verificadas 17/17 suites unitarias (179/179 pruebas aprobadas) y 24/24 pruebas E2E de reportes. |
 
 ### Próximos Pasos Recomendados (Cierre Sprint 2 e Inicio Sprint 3)
 1. **Merge Request #1 e Integración Final:** Completar la revisión y merge de `features/integrante4` hacia `develop` e incorporar la rama de gobernanza `feature/gobernanza-sprint2`.

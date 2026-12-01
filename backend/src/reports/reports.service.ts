@@ -14,7 +14,11 @@ import {
 } from './schemas/reporte-mascota.schema';
 import { CreateReportDto } from './dto/create-report.dto';
 import { QueryReportsDto, TipoReporteFiltro } from './dto/query-reports.dto';
-import { UpdateOwnReportStatusDto } from './dto/update-report-status.dto';
+import {
+  UpdateOwnReportStatusDto,
+  ConfirmReunificationDto,
+  LifecycleCheckDto,
+} from './dto/update-report-status.dto';
 import { UserCrossValidationService } from './services/user-cross-validation.service';
 import { TipoReporte } from './enums/report-type.enum';
 import { EstadoCaso } from './enums/case-status.enum';
@@ -23,6 +27,8 @@ import { EstadoPublicacion } from './enums/publication-status.enum';
 @Injectable()
 export class ReportsService {
   private readonly logger = new Logger(ReportsService.name);
+  public static readonly LIFECYCLE_NOTICE_DAYS = 90;
+
 
   constructor(
     @InjectModel(ReporteMascota.name)
@@ -276,6 +282,17 @@ export class ReportsService {
       );
     }
 
+    // TAREA-S4-08 (RF-32, RB-24): Si el cliente envía explícitamente confirmacionReunificacion: false,
+    // se rechaza la transición a REUNIDA_CON_SU_FAMILIA por falta de confirmación de entrega o familia.
+    if (
+      dto.estadoCaso === EstadoCaso.REUNIDA_CON_SU_FAMILIA &&
+      dto.confirmacionReunificacion === false
+    ) {
+      throw new BadRequestException(
+        'La transición a REUNIDA_CON_SU_FAMILIA exige confirmación expresa de la entrega o de la familia (RB-24).',
+      );
+    }
+
     let nextEstadoCaso: EstadoCaso = reporte.estadoCaso;
     let nextEstadoPublicacion: EstadoPublicacion =
       EstadoPublicacion.CERRADO_POR_USUARIO;
@@ -326,4 +343,243 @@ export class ReportsService {
 
     return updated;
   }
+
+  /**
+   * TAREA-S4-08 (ACT-F08-05):
+   * Verificación estricta de reunificación familiar (`REUNIDA_CON_SU_FAMILIA`)
+   * exigiendo confirmación expresa de entrega o de la familia (RF-32, RB-24).
+   * - Ni un avistamiento validado ni el cierre de una intervención pueden invocar
+   *   una reunificación automática.
+   * - Solo el propietario del reporte puede confirmar la entrega o reunificación familiar.
+   */
+  async confirmFamilyReunification(
+    reportId: string,
+    dto: ConfirmReunificationDto,
+    usuarioId: string,
+  ): Promise<Record<string, any>> {
+
+    if (!usuarioId) {
+      throw new UnauthorizedException('Identidad de usuario requerida');
+    }
+
+    if (!Types.ObjectId.isValid(reportId)) {
+      throw new BadRequestException(
+        'El id del reporte no es un ObjectId válido.',
+      );
+    }
+
+    if (
+      dto.confirmacionExpresa !== true ||
+      (dto.tipoConfirmacion !== 'CONFIRMACION_FAMILIA' &&
+        dto.tipoConfirmacion !== 'CONSTANCIA_ENTREGA')
+    ) {
+      throw new BadRequestException(
+        'Para declarar la reunificación familiar (REUNIDA_CON_SU_FAMILIA) es obligatoria la confirmación expresa de la familia o constancia de entrega (RF-32, RB-24).',
+      );
+    }
+
+    const reporte = await this.reporteModel.findById(reportId).lean().exec();
+    if (!reporte) {
+      throw new NotFoundException(`Reporte con id ${reportId} no encontrado.`);
+    }
+
+    if (reporte.usuarioId !== usuarioId) {
+      throw new ForbiddenException(
+        'Solo el creador del reporte puede confirmar la reunificación o entrega familiar de la mascota (RB-24).',
+      );
+    }
+
+    if (
+      reporte.estadoPublicacion === EstadoPublicacion.CERRADO_POR_ADMINISTRACION
+    ) {
+      throw new BadRequestException(
+        'No es posible confirmar reunificación sobre un reporte cerrado por moderación administrativa.',
+      );
+    }
+
+    if (reporte.estadoCaso === EstadoCaso.REUNIDA_CON_SU_FAMILIA) {
+      throw new BadRequestException(
+        'El reporte ya se encuentra registrado como REUNIDA_CON_SU_FAMILIA.',
+      );
+    }
+
+    const now = new Date();
+    const updated = await this.reporteModel
+      .findByIdAndUpdate(
+        reportId,
+        {
+          $set: {
+            estadoCaso: EstadoCaso.REUNIDA_CON_SU_FAMILIA,
+            estadoPublicacion: EstadoPublicacion.CERRADO_POR_USUARIO,
+            actualizadoEn: now,
+          },
+        },
+        { new: true },
+      )
+      .lean()
+      .exec();
+
+    if (!updated) {
+      throw new NotFoundException(`Reporte con id ${reportId} no encontrado.`);
+    }
+
+    return {
+      ...updated,
+      verificacionReunificacion: {
+        confirmacionExpresa: true,
+        tipoConfirmacion: dto.tipoConfirmacion,
+        detalleConfirmacion: dto.detalleConfirmacion?.trim() || null,
+        confirmadoPor: usuarioId,
+        fechaConfirmacion: now,
+      },
+    };
+  }
+
+  /**
+   * TAREA-S4-08 (ACT-F08-04):
+   * Evalúa y procesa el ciclo de vida a 90 días de los reportes activos (RF-32, CU-20, RB-25).
+   * - Detecta reportes con `estadoPublicacion === 'ACTIVO'` cuya última actualización/creación
+   *   cumplió o superó los 90 días para emitir aviso de confirmación de vigencia.
+   * - Cuando `inactivarSinConfirmacion === true`, transiciona la publicación a `INACTIVO`
+   *   conservando intacto `estadoCaso` (`PERDIDA` / `ENCONTRADA`), pues la inactividad
+   *   NUNCA significa que la mascota haya sido recuperada (RB-25).
+   * - Mantiene documentada la Decisión Pendiente 3 del ERS 2.2 (plazo adicional de respuesta).
+   */
+  async process90DayLifecycle(dto: LifecycleCheckDto = {}) {
+    const now = new Date();
+    const cutoff90Days = new Date(
+      now.getTime() -
+        ReportsService.LIFECYCLE_NOTICE_DAYS * 24 * 60 * 60 * 1000,
+    );
+
+    const eligibleFilter: FilterQuery<ReporteMascotaDocument> = {
+      estadoPublicacion: EstadoPublicacion.ACTIVO,
+      actualizadoEn: { $lte: cutoff90Days },
+    };
+
+    const expiredActiveReports = await this.reporteModel
+      .find(eligibleFilter)
+      .sort({ creadoEn: 1 })
+      .lean()
+      .exec();
+
+    const inactivatedIds: string[] = [];
+
+    if (dto.inactivarSinConfirmacion === true) {
+      for (const rep of expiredActiveReports) {
+        const repId = String(rep._id);
+        await this.reporteModel
+          .findByIdAndUpdate(
+            repId,
+            {
+              $set: {
+                // RB-25: Solo cambia estadoPublicacion a INACTIVO; estadoCaso NO se altera a REUNIDA_CON_SU_FAMILIA
+                estadoPublicacion: EstadoPublicacion.INACTIVO,
+                actualizadoEn: now,
+              },
+            },
+            { new: true },
+          )
+          .lean()
+          .exec();
+        inactivatedIds.push(repId);
+      }
+    }
+
+    return {
+      evaluatedAt: now,
+      thresholdDays: ReportsService.LIFECYCLE_NOTICE_DAYS,
+      cutoffDate: cutoff90Days,
+      pendingGracePeriodDecision:
+        'Decisión Pendiente 3 (ERS 2.2 Sec. 5.2): El plazo adicional de respuesta tras el aviso de 90 días permanece abierto; la inactivación conserva intacto el estadoCaso (RB-25).',
+      noticesPendingConfirmation: expiredActiveReports.map((rep) => ({
+        reporteId: String(rep._id),
+        usuarioId: rep.usuarioId,
+        tipoReporte: rep.tipoReporte,
+        estadoCaso: rep.estadoCaso,
+        estadoPublicacion: dto.inactivarSinConfirmacion
+          ? EstadoPublicacion.INACTIVO
+          : rep.estadoPublicacion,
+        creadoEn: rep.creadoEn,
+        actualizadoEn: rep.actualizadoEn,
+        noticeMessage:
+          'Han transcurrido 90 días desde la última confirmación de este reporte. Confirma si la búsqueda continúa activa.',
+      })),
+      meta: {
+        totalReached90Days: expiredActiveReports.length,
+        totalInactivated: inactivatedIds.length,
+        inactivatedIds,
+      },
+    };
+  }
+
+  /**
+   * TAREA-S4-08 (ACT-F08-04):
+   * Permite al creador confirmar que la búsqueda continúa o reactivar un reporte
+   * que pasó a condición `INACTIVO` por el ciclo de 90 días (RF-32, RB-25).
+   * - PROHÍBE estrictamente reactivar reportes cerrados definitivamente por
+   *   moderación administrativa (`CERRADO_POR_ADMINISTRACION`) o por reunificación
+   *   familiar confirmada (`REUNIDA_CON_SU_FAMILIA` / `CERRADO_POR_USUARIO`).
+   */
+  async confirmContinueOrReactivate(reportId: string, usuarioId: string) {
+    if (!usuarioId) {
+      throw new UnauthorizedException('Identidad de usuario requerida');
+    }
+
+    if (!Types.ObjectId.isValid(reportId)) {
+      throw new BadRequestException(
+        'El id del reporte no es un ObjectId válido.',
+      );
+    }
+
+    const reporte = await this.reporteModel.findById(reportId).lean().exec();
+    if (!reporte) {
+      throw new NotFoundException(`Reporte con id ${reportId} no encontrado.`);
+    }
+
+    if (reporte.usuarioId !== usuarioId) {
+      throw new ForbiddenException(
+        'No tienes permiso para reactivar o confirmar un reporte de otro usuario.',
+      );
+    }
+
+    if (
+      reporte.estadoPublicacion === EstadoPublicacion.CERRADO_POR_ADMINISTRACION
+    ) {
+      throw new BadRequestException(
+        'No está permitido reactivar un reporte cerrado definitivamente por moderación administrativa (RF-32, RB-25).',
+      );
+    }
+
+    if (
+      reporte.estadoCaso === EstadoCaso.REUNIDA_CON_SU_FAMILIA ||
+      reporte.estadoPublicacion === EstadoPublicacion.CERRADO_POR_USUARIO
+    ) {
+      throw new BadRequestException(
+        'No está permitido reactivar un reporte cerrado definitivamente por reunificación o resolución del propietario (RF-32, RB-25).',
+      );
+    }
+
+    const now = new Date();
+    const updated = await this.reporteModel
+      .findByIdAndUpdate(
+        reportId,
+        {
+          $set: {
+            estadoPublicacion: EstadoPublicacion.ACTIVO,
+            actualizadoEn: now,
+          },
+        },
+        { new: true },
+      )
+      .lean()
+      .exec();
+
+    if (!updated) {
+      throw new NotFoundException(`Reporte con id ${reportId} no encontrado.`);
+    }
+
+    return updated;
+  }
 }
+

@@ -13,11 +13,18 @@ import {
 import { ReportsService } from './reports.service';
 import { CreateReportDto } from './dto/create-report.dto';
 import { QueryReportsDto } from './dto/query-reports.dto';
-import { UpdateOwnReportStatusDto } from './dto/update-report-status.dto';
+import {
+  UpdateOwnReportStatusDto,
+  ConfirmReunificationDto,
+  LifecycleCheckDto,
+} from './dto/update-report-status.dto';
 import { JwtAuthGuard, AuthenticatedUser } from './guards/jwt-auth.guard';
+import { RolesGuard, Roles } from '../auth/roles.guard';
+import { GlobalRole } from '../generated/prisma/enums';
 import { CurrentUser } from './guards/current-user.decorator';
 import { ConfigService } from '@nestjs/config';
 import { assertOwnedPhotoUrls } from './report-photos.policy';
+
 
 @Controller('reports')
 export class ReportsController {
@@ -84,4 +91,53 @@ export class ReportsController {
   ) {
     return this.reportsService.updateOwnReportStatus(reportId, dto, user.sub);
   }
+
+  /**
+   * TAREA-S4-08 (ACT-F08-05):
+   * Verificación estricta de reunificación familiar (`REUNIDA_CON_SU_FAMILIA`)
+   * exigiendo confirmación expresa de entrega o de la familia (RF-32, RB-24).
+   */
+  @Post(':id/confirm-reunification')
+  @UseGuards(JwtAuthGuard)
+  @HttpCode(HttpStatus.OK)
+  async confirmReunification(
+    @Param('id') reportId: string,
+    @Body() dto: ConfirmReunificationDto,
+    @CurrentUser() user: AuthenticatedUser,
+  ): Promise<Record<string, any>> {
+    return this.reportsService.confirmFamilyReunification(
+      reportId,
+      dto,
+      user.sub,
+    );
+  }
+
+
+  /**
+   * TAREA-S4-08 (ACT-F08-04):
+   * Confirmación de vigencia a los 90 días o reactivación de un reporte en condición INACTIVO.
+   * Prohíbe reactivar reportes cerrados definitivamente por moderación o reunificación (RF-32, RB-25).
+   */
+  @Patch(':id/reactivate')
+  @UseGuards(JwtAuthGuard)
+  async reactivateOrConfirmContinue(
+    @Param('id') reportId: string,
+    @CurrentUser() user: AuthenticatedUser,
+  ) {
+    return this.reportsService.confirmContinueOrReactivate(reportId, user.sub);
+  }
+
+  /**
+   * TAREA-S4-08 (ACT-F08-04):
+   * Evaluación y procesamiento del ciclo de vida a 90 días (aviso e inactivación) (RF-32, RB-25).
+   * Restringido a ADMINISTRADOR.
+   */
+  @Post('lifecycle/check-90-days')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(GlobalRole.ADMINISTRADOR)
+  @HttpCode(HttpStatus.OK)
+  async runLifecycleCheck(@Body() dto: LifecycleCheckDto) {
+    return this.reportsService.process90DayLifecycle(dto);
+  }
 }
+
