@@ -108,6 +108,13 @@ export class EnvironmentVariables {
   })
   @IsOptional()
   MERCADO_PAGO_WEBHOOK_SECRET?: string;
+
+  // Sistema de Respaldos Privados (Sprint 4 Bloque 5)
+  @IsString({
+    message: 'BACKUP_STORAGE_DIR debe ser una ruta de directorio válida',
+  })
+  @IsOptional()
+  BACKUP_STORAGE_DIR?: string;
 }
 
 export function validate(

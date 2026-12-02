@@ -1,8 +1,21 @@
-import { IsOptional, IsString, MaxLength } from 'class-validator';
+import {
+  IsBoolean,
+  IsEnum,
+  IsOptional,
+  IsString,
+  MaxLength,
+} from 'class-validator';
+
+export enum AuthSyncEvent {
+  SIGNED_IN = 'SIGNED_IN',
+  INITIAL_SESSION = 'INITIAL_SESSION',
+  TOKEN_REFRESHED = 'TOKEN_REFRESHED',
+}
 
 /**
- * Datos de perfil para el alta. No acepta rol, email, supabaseUid ni isActive:
- * la identidad sale del JWT verificado y el rol siempre es USUARIO al crear.
+ * Datos de perfil y contexto de sincronización para el alta/login.
+ * No acepta rol, email, supabaseUid, isActive ni sessionId: la identidad y el
+ * `session_id` salen exclusivamente del JWT verificado de Supabase.
  */
 export class SyncUserDto {
   @IsOptional()
@@ -19,4 +32,17 @@ export class SyncUserDto {
   @IsString()
   @MaxLength(20)
   phone?: string;
+
+  @IsOptional()
+  @IsEnum(AuthSyncEvent)
+  authEvent?: AuthSyncEvent;
+
+  @IsOptional()
+  @IsBoolean()
+  claimSession?: boolean;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(150)
+  deviceLabel?: string;
 }

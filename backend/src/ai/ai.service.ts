@@ -10,6 +10,7 @@ import {
   ReporteMascotaDocument,
 } from '../reports/schemas/reporte-mascota.schema';
 import { TipoReporte } from '../reports/enums/report-type.enum';
+import { EstadoCaso } from '../reports/enums/case-status.enum';
 import { EstadoPublicacion } from '../reports/enums/publication-status.enum';
 import { MatchSuggestionsRequestDto } from './dto/match-suggestions.dto';
 
@@ -84,6 +85,15 @@ export class AiService {
           `El reporte base con id ${dto.reporteId} no existe.`,
         );
       }
+
+      if (
+        sourceReport.estadoPublicacion !== EstadoPublicacion.ACTIVO ||
+        sourceReport.estadoCaso === EstadoCaso.REUNIDA_CON_SU_FAMILIA
+      ) {
+        throw new BadRequestException(
+          'Solo se pueden generar sugerencias orientativas para reportes con publicación ACTIVO y caso aún abierto.',
+        );
+      }
     }
 
     const baseMascota = dto.mascota ?? sourceReport?.mascota;
@@ -98,13 +108,38 @@ export class AiService {
     const baseDescripcion =
       dto.descripcion ?? sourceReport?.descripcion ?? '';
 
-    if (!baseMascota || !baseMascota.especie || !baseUbicacion?.coordinates) {
+    if (
+      !baseMascota ||
+      !baseMascota.especie ||
+      !Array.isArray(baseUbicacion?.coordinates) ||
+      baseUbicacion.coordinates.length !== 2
+    ) {
       throw new BadRequestException(
         'Para generar sugerencias orientativas debes proporcionar un reporteId válido o los datos de mascota (especie) y ubicacion (coordinates).',
       );
     }
 
-    // Buscar reportes activos del tipo complementario (PERDIDA <-> ENCONTRADA)
+    const [baseLng, baseLat] = baseUbicacion.coordinates;
+    if (
+      typeof baseLng !== 'number' ||
+      typeof baseLat !== 'number' ||
+      !Number.isFinite(baseLng) ||
+      !Number.isFinite(baseLat) ||
+      baseLng < -180 ||
+      baseLng > 180 ||
+      baseLat < -90 ||
+      baseLat > 90
+    ) {
+      throw new BadRequestException(
+        'Las coordenadas de ubicacion deben ser [longitud, latitud] válidas.',
+      );
+    }
+
+    if (Number.isNaN(baseFechaEvento.getTime())) {
+      throw new BadRequestException('fechaEvento no es una fecha válida.');
+    }
+
+    // Buscar reportes activos y no reunificados del tipo complementario (PERDIDA <-> ENCONTRADA)
     const targetTipo =
       baseTipoReporte === TipoReporte.PERDIDA
         ? TipoReporte.ENCONTRADA
@@ -112,6 +147,7 @@ export class AiService {
 
     const filter: Record<string, any> = {
       estadoPublicacion: EstadoPublicacion.ACTIVO,
+      estadoCaso: { $ne: EstadoCaso.REUNIDA_CON_SU_FAMILIA },
       tipoReporte: targetTipo,
     };
 
@@ -148,15 +184,30 @@ export class AiService {
                   Math.round(coords[1] * 100) / 100,
                 ] as [number, number],
               }
-            : candidate.ubicacion;
+            : null;
+
+        const safeMascota = candidate.mascota
+          ? {
+              nombre: candidate.mascota.nombre ?? null,
+              especie: candidate.mascota.especie,
+              raza: candidate.mascota.raza ?? null,
+              color: candidate.mascota.color ?? null,
+              tamano: candidate.mascota.tamano ?? null,
+              sexo: candidate.mascota.sexo ?? null,
+              caracteristicasDistintivas:
+                candidate.mascota.caracteristicasDistintivas ?? null,
+              fotos: Array.isArray(candidate.mascota.fotos)
+                ? candidate.mascota.fotos
+                : [],
+            }
+          : null;
 
         return {
           reporteId: String(candidate._id),
           tipoReporte: candidate.tipoReporte,
           estadoCaso: candidate.estadoCaso,
-          mascota: candidate.mascota,
+          mascota: safeMascota,
           descripcion: candidate.descripcion ?? null,
-          contactoReferencia: candidate.contactoReferencia ?? null,
           fechaEvento: candidate.fechaEvento,
           ubicacionAproximada,
           similarityIndex: evaluation.similarityIndex,

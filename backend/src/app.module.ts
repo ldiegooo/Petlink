@@ -16,6 +16,8 @@ import { DonationsModule } from './donations/donations.module';
 import { AbuseReportsModule } from './abuse-reports/abuse-reports.module';
 import { UnlawfulRemovalsModule } from './unlawful-removals/unlawful-removals.module';
 import { AiModule } from './ai/ai.module';
+import { UsersModule } from './users/users.module';
+import { BackupsModule } from './backups/backups.module';
 
 @Module({
   imports: [
@@ -33,6 +35,8 @@ import { AiModule } from './ai/ai.module';
     AiModule,
     PrismaModule,
     AuthModule,
+    UsersModule,
+    BackupsModule,
     SheltersModule,
     RescuersModule,
     AdoptionsModule,

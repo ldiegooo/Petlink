@@ -9,7 +9,27 @@ import {
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import type { GlobalRole } from '../generated/prisma/enums';
-import { SupabaseJwtVerifier } from './supabase-jwt.verifier';
+import { isValidUuid, SupabaseJwtVerifier } from './supabase-jwt.verifier';
+
+export const SESSION_REVOKED_CODE = 'SESSION_REVOKED';
+export const SESSION_REQUIRED_CODE = 'SESSION_REQUIRED';
+
+export function createSessionRevokedException(): UnauthorizedException {
+  return new UnauthorizedException({
+    statusCode: 401,
+    code: SESSION_REVOKED_CODE,
+    message:
+      'Tu sesión fue cerrada o reemplazada por un inicio de sesión en otro dispositivo.',
+  });
+}
+
+export function createSessionRequiredException(): UnauthorizedException {
+  return new UnauthorizedException({
+    statusCode: 401,
+    code: SESSION_REQUIRED_CODE,
+    message: 'El token no contiene una sesión válida',
+  });
+}
 
 /**
  * Identidad adjuntada a `request.user` tras autenticar.
@@ -27,6 +47,7 @@ export interface AuthenticatedUser {
 type RequestWithUser = {
   headers: Record<string, string | string[] | undefined>;
   user?: AuthenticatedUser;
+  sessionId?: string;
 };
 
 const BEARER_REGEX =
@@ -46,17 +67,27 @@ export class JwtAuthGuard implements CanActivate {
     const token = extractBearerToken(req.headers['authorization']);
 
     const claims = await this.verifier.verify(token);
+    if (!isValidUuid(claims.session_id)) {
+      throw createSessionRequiredException();
+    }
 
     let user: {
       id: string;
       email: string;
       role: GlobalRole;
       isActive: boolean;
+      activeSessionId: string | null;
     } | null;
     try {
       user = await this.prisma.user.findUnique({
         where: { supabaseUid: claims.sub },
-        select: { id: true, email: true, role: true, isActive: true },
+        select: {
+          id: true,
+          email: true,
+          role: true,
+          isActive: true,
+          activeSessionId: true,
+        },
       });
     } catch {
       this.logger.error(
@@ -73,6 +104,9 @@ export class JwtAuthGuard implements CanActivate {
     if (!user.isActive) {
       throw new ForbiddenException('Usuario inactivo');
     }
+    if (!user.activeSessionId || user.activeSessionId !== claims.session_id) {
+      throw createSessionRevokedException();
+    }
 
     req.user = {
       sub: claims.sub,
@@ -80,6 +114,7 @@ export class JwtAuthGuard implements CanActivate {
       email: user.email,
       role: user.role,
     };
+    req.sessionId = claims.session_id;
     return true;
   }
 }

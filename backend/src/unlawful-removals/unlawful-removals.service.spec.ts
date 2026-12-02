@@ -1,4 +1,5 @@
 import { Test, TestingModule } from '@nestjs/testing';
+import { ConfigService } from '@nestjs/config';
 import { getModelToken } from '@nestjs/mongoose';
 import {
   BadRequestException,
@@ -27,6 +28,9 @@ describe('UnlawfulRemovalsService (TAREA-S4-06)', () => {
   const otherUserId = '33333333-3333-4333-8333-333333333333';
   const adminId = '99999999-9999-4999-8999-999999999999';
   const docId = new Types.ObjectId().toHexString();
+  const testSupabaseUrl = 'https://petlinktest.supabase.co';
+  const validEvidenceUrl = `${testSupabaseUrl}/storage/v1/object/authenticated/evidencias-denuncias/${reporterId}/cccccccc-cccc-4ccc-8ccc-cccccccccccc.png`;
+  const validEvidencePath = `reportes-mascotas/${reporterId}/dddddddd-dddd-4ddd-8ddd-dddddddddddd.jpg`;
 
   beforeEach(async () => {
     mockSave = jest.fn();
@@ -59,6 +63,14 @@ describe('UnlawfulRemovalsService (TAREA-S4-06)', () => {
             validateUserExists: mockValidateUserExists,
           },
         },
+        {
+          provide: ConfigService,
+          useValue: {
+            get: jest.fn((key: string) =>
+              key === 'SUPABASE_URL' ? testSupabaseUrl : undefined,
+            ),
+          },
+        },
       ],
     }).compile();
 
@@ -77,7 +89,7 @@ describe('UnlawfulRemovalsService (TAREA-S4-06)', () => {
         type: 'Point',
         coordinates: [-101.1895, 19.7011],
       },
-      evidencias: ['https://example.com/retiro1.jpg'],
+      evidencias: [validEvidenceUrl, validEvidencePath],
     };
 
     const result = await service.create(dto, reporterId);
@@ -91,6 +103,33 @@ describe('UnlawfulRemovalsService (TAREA-S4-06)', () => {
     expect((result as any).evidencias).toBeUndefined();
     expect((result as any).ubicacion).toBeUndefined();
     expect((result as any).revision).toBeUndefined();
+  });
+
+  it('debe rechazar URLs maliciosas, externas o de carpetas ajenas en evidencias', async () => {
+    for (const badEvidences of [
+      ['javascript:alert(1)'],
+      ['https://evil.example.com/retiro1.jpg'],
+      [
+        `evidencias-denuncias/${otherUserId}/cccccccc-cccc-4ccc-8ccc-cccccccccccc.png`,
+      ],
+      [
+        `evidencias-denuncias/${reporterId}/../secret.pdf`,
+      ],
+    ]) {
+      await expect(
+        service.create(
+          {
+            personaSenalada: { descripcion: 'Tercero' },
+            descripcion: 'Detalle de denuncia',
+            fechaEvento: '2026-11-28T15:30:00.000Z',
+            ubicacion: { type: 'Point', coordinates: [-101.19, 19.7] },
+            evidencias: badEvidences,
+          },
+          reporterId,
+        ),
+      ).rejects.toThrow(BadRequestException);
+    }
+    expect(mockSave).not.toHaveBeenCalled();
   });
 
   it('debe permitir al denunciante consultar el estado de sus denuncias sin revelar detalles sensibles ni notas internas (RB-26)', async () => {
@@ -197,7 +236,7 @@ describe('UnlawfulRemovalsService (TAREA-S4-06)', () => {
           descripcion: 'Detalle',
           fechaEvento: '2026-11-28T15:30:00.000Z',
           ubicacion: { type: 'Point', coordinates: [-101.19, 19.7] },
-          evidencias: ['https://example.com/ev.jpg'],
+          evidencias: [validEvidencePath],
         },
         reporterId,
       ),

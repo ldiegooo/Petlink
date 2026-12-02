@@ -9,6 +9,7 @@ import {
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import {
+  lockAdoptionPetRow,
   lockShelterRow,
   runSerializableTransaction,
 } from '../prisma/prisma-concurrency.util';
@@ -581,7 +582,8 @@ export class AdoptionsService {
   /**
    * TAREA-S4-03 (RF-08, RF-10, RF-11, RNF-03, RB-05):
    * Registra una solicitud privada de adopción responsable para una mascota DISPONIBLE
-   * perteneciente a un refugio APROBADO.
+   * perteneciente a un refugio APROBADO dentro de una transacción Serializable con
+   * bloqueos en orden canónico (Shelter -> AdoptionPet).
    */
   async applyForAdoption(
     petId: string,
@@ -592,70 +594,93 @@ export class AdoptionsService {
       throw new BadRequestException('Identificador de mascota inválido');
     }
 
-    const pet = await this.prisma.adoptionPet.findUnique({
-      where: { id: petId },
-      select: {
-        id: true,
-        status: true,
-        shelter: {
+    return runSerializableTransaction(
+      this.prisma,
+      async (tx) => {
+        const lookupPet = await tx.adoptionPet.findUnique({
+          where: { id: petId },
+          select: { id: true, shelterId: true },
+        });
+
+        if (!lookupPet) {
+          throw new NotFoundException('Mascota en adopción no encontrada');
+        }
+
+        // Orden canónico de bloqueos: Shelter -> AdoptionPet
+        await lockShelterRow(tx, lookupPet.shelterId);
+        await lockAdoptionPetRow(tx, petId);
+
+        const pet = await tx.adoptionPet.findUnique({
+          where: { id: petId },
           select: {
             id: true,
             status: true,
-            ownerId: true,
+            shelter: {
+              select: {
+                id: true,
+                status: true,
+                ownerId: true,
+              },
+            },
           },
-        },
+        });
+
+        if (!pet) {
+          throw new NotFoundException('Mascota en adopción no encontrada');
+        }
+
+        if (pet.shelter.status !== 'APROBADO') {
+          throw new ConflictException(
+            'No es posible solicitar adopción: el refugio responsable no se encuentra APROBADO.',
+          );
+        }
+
+        if (pet.status !== 'DISPONIBLE') {
+          throw new ConflictException(
+            `Esta mascota no está disponible para nuevas solicitudes (estado actual: ${pet.status}).`,
+          );
+        }
+
+        if (pet.shelter.ownerId === user.userId) {
+          throw new ForbiddenException(
+            'El Responsable Principal del refugio no puede enviarse una solicitud de adopción a sí mismo.',
+          );
+        }
+
+        const existingActive = await tx.adoptionApplication.findFirst({
+          where: {
+            petId,
+            applicantId: user.userId,
+            status: { in: ['PENDIENTE', 'EN_REVISION'] },
+          },
+          select: { id: true, status: true },
+        });
+
+        if (existingActive) {
+          throw new ConflictException(
+            'Ya tienes una solicitud activa para esta mascota.',
+          );
+        }
+
+        return tx.adoptionApplication.create({
+          data: {
+            petId,
+            applicantId: user.userId,
+            housingType: dto.housingType.trim(),
+            hasYard: dto.hasYard,
+            householdConditions: dto.householdConditions.trim(),
+            petExperience: dto.petExperience.trim(),
+            commitmentStatement: dto.commitmentStatement.trim(),
+            status: 'PENDIENTE',
+          },
+        });
       },
-    });
-
-    if (!pet) {
-      throw new NotFoundException('Mascota en adopción no encontrada');
-    }
-
-    if (pet.shelter.status !== 'APROBADO') {
-      throw new ConflictException(
-        'No es posible solicitar adopción: el refugio responsable no se encuentra APROBADO.',
-      );
-    }
-
-    if (pet.status !== 'DISPONIBLE') {
-      throw new ConflictException(
-        `Esta mascota no está disponible para nuevas solicitudes (estado actual: ${pet.status}).`,
-      );
-    }
-
-    if (pet.shelter.ownerId === user.userId) {
-      throw new ForbiddenException(
-        'El Responsable Principal del refugio no puede enviarse una solicitud de adopción a sí mismo.',
-      );
-    }
-
-    const existingActive = await this.prisma.adoptionApplication.findFirst({
-      where: {
-        petId,
-        applicantId: user.userId,
-        status: { in: ['PENDIENTE', 'EN_REVISION'] },
+      {
+        logger: this.logger,
+        operationErrorMessage:
+          'No fue posible registrar la solicitud de adopción en este momento.',
       },
-      select: { id: true, status: true },
-    });
-
-    if (existingActive) {
-      throw new ConflictException(
-        'Ya tienes una solicitud activa para esta mascota.',
-      );
-    }
-
-    return this.prisma.adoptionApplication.create({
-      data: {
-        petId,
-        applicantId: user.userId,
-        housingType: dto.housingType.trim(),
-        hasYard: dto.hasYard,
-        householdConditions: dto.householdConditions.trim(),
-        petExperience: dto.petExperience.trim(),
-        commitmentStatement: dto.commitmentStatement.trim(),
-        status: 'PENDIENTE',
-      },
-    });
+    );
   }
 
   /**
@@ -749,6 +774,12 @@ export class AdoptionsService {
   /**
    * Evaluación de solicitud por el Responsable Principal del refugio (RF-09, RB-05)
    * o cancelación voluntaria por el propio solicitante.
+   *
+   * Ejecuta toda la validación y actualización en una transacción `Serializable`
+   * adquiriendo bloqueos en orden canónico (`Shelter -> AdoptionPet`) para:
+   * - Evitar aprobaciones simultáneas de dos solicitudes para la misma mascota.
+   * - Rechazar automáticamente solicitudes competidoras (`PENDIENTE` / `EN_REVISION`) al aprobar una.
+   * - Revertir `pet.status` a `DISPONIBLE` si se rechaza o cancela la última solicitud `EN_REVISION`.
    */
   async reviewApplication(
     applicationId: string,
@@ -759,81 +790,184 @@ export class AdoptionsService {
       throw new BadRequestException('Identificador de solicitud inválido');
     }
 
-    const application = await this.prisma.adoptionApplication.findUnique({
-      where: { id: applicationId },
-      include: {
-        pet: {
+    return runSerializableTransaction(
+      this.prisma,
+      async (tx) => {
+        const lookup = await tx.adoptionApplication.findUnique({
+          where: { id: applicationId },
           select: {
             id: true,
-            status: true,
-            shelter: {
+            pet: {
               select: {
                 id: true,
-                ownerId: true,
-                status: true,
+                shelterId: true,
               },
             },
           },
-        },
+        });
+
+        if (!lookup) {
+          throw new NotFoundException('Solicitud de adopción no encontrada');
+        }
+
+        // Bloqueo en orden canónico: Shelter -> AdoptionPet
+        await lockShelterRow(tx, lookup.pet.shelterId);
+        await lockAdoptionPetRow(tx, lookup.pet.id);
+
+        const application = await tx.adoptionApplication.findUnique({
+          where: { id: applicationId },
+          include: {
+            pet: {
+              select: {
+                id: true,
+                status: true,
+                shelter: {
+                  select: {
+                    id: true,
+                    ownerId: true,
+                    status: true,
+                  },
+                },
+              },
+            },
+          },
+        });
+
+        if (!application) {
+          throw new NotFoundException('Solicitud de adopción no encontrada');
+        }
+
+        const isOwner = application.pet.shelter.ownerId === user.userId;
+        const isApplicant = application.applicantId === user.userId;
+
+        if (dto.status === 'CANCELADA') {
+          if (!isApplicant && !isOwner) {
+            throw new ForbiddenException(
+              'No tienes autorización para cancelar esta solicitud de adopción.',
+            );
+          }
+        } else if (!isOwner) {
+          // RB-05: exclusivamente el Responsable Principal del refugio evalúa solicitudes
+          throw new ForbiddenException(
+            'Solo el Responsable Principal del refugio puede evaluar solicitudes de adopción (RF-09, RB-05).',
+          );
+        }
+
+        if (
+          (dto.status === 'EN_REVISION' || dto.status === 'APROBADA') &&
+          application.pet.shelter.status !== 'APROBADO'
+        ) {
+          throw new ConflictException(
+            `No se puede avanzar la adopción mientras el refugio se encuentra en estado ${application.pet.shelter.status} (RB-22).`,
+          );
+        }
+
+        const allowedNext =
+          ALLOWED_APPLICATION_TRANSITIONS[application.status] ?? [];
+        if (!allowedNext.includes(dto.status)) {
+          throw new ConflictException(
+            `Transición de estado no permitida: ${application.status} -> ${dto.status}.`,
+          );
+        }
+
+        const now = new Date();
+
+        if (dto.status === 'APROBADA') {
+          if (application.pet.status === 'ADOPTADO') {
+            throw new ConflictException(
+              'Esta mascota ya fue adoptada y no puede aprobarse otra solicitud.',
+            );
+          }
+
+          const alreadyApproved = await tx.adoptionApplication.findFirst({
+            where: {
+              petId: application.pet.id,
+              status: 'APROBADA',
+              id: { not: applicationId },
+            },
+            select: { id: true },
+          });
+
+          if (alreadyApproved) {
+            throw new ConflictException(
+              'Esta mascota ya cuenta con una solicitud de adopción aprobada.',
+            );
+          }
+        }
+
+        const updated = await tx.adoptionApplication.update({
+          where: { id: applicationId },
+          data: {
+            status: dto.status,
+            reviewerNotes:
+              dto.reviewerNotes?.trim() || application.reviewerNotes,
+            reviewedAt: now,
+          },
+        });
+
+        if (dto.status === 'APROBADA') {
+          await tx.adoptionPet.update({
+            where: { id: application.pet.id },
+            data: { status: 'ADOPTADO' },
+          });
+
+          // Rechazar automáticamente las demás solicitudes competidoras activas
+          await tx.adoptionApplication.updateMany({
+            where: {
+              petId: application.pet.id,
+              id: { not: applicationId },
+              status: { in: ['PENDIENTE', 'EN_REVISION'] },
+            },
+            data: {
+              status: 'RECHAZADA',
+              reviewerNotes:
+                'La mascota fue adoptada mediante otra solicitud aprobada.',
+              reviewedAt: now,
+            },
+          });
+        } else if (
+          dto.status === 'EN_REVISION' &&
+          application.pet.status === 'DISPONIBLE'
+        ) {
+          await tx.adoptionPet.update({
+            where: { id: application.pet.id },
+            data: { status: 'EN_PROCESO' },
+          });
+        } else if (
+          (dto.status === 'RECHAZADA' || dto.status === 'CANCELADA') &&
+          application.pet.status === 'EN_PROCESO'
+        ) {
+          const remainingInReview = await tx.adoptionApplication.count({
+            where: {
+              petId: application.pet.id,
+              id: { not: applicationId },
+              status: 'EN_REVISION',
+            },
+          });
+
+          if (remainingInReview === 0) {
+            await tx.adoptionPet.update({
+              where: { id: application.pet.id },
+              data: { status: 'DISPONIBLE' },
+            });
+          }
+        }
+
+        return updated;
       },
-    });
-
-    if (!application) {
-      throw new NotFoundException('Solicitud de adopción no encontrada');
-    }
-
-    const isOwner = application.pet.shelter.ownerId === user.userId;
-    const isApplicant = application.applicantId === user.userId;
-    const isAdmin = user.role === 'ADMINISTRADOR';
-
-    if (dto.status === 'CANCELADA') {
-      if (!isApplicant && !isOwner && !isAdmin) {
-        throw new ForbiddenException(
-          'No tienes autorización para cancelar esta solicitud de adopción.',
-        );
-      }
-    } else if (!isOwner && !isAdmin) {
-      throw new ForbiddenException(
-        'Solo el Responsable Principal del refugio puede evaluar solicitudes de adopción (RF-09, RB-05).',
-      );
-    }
-
-    const allowedNext = ALLOWED_APPLICATION_TRANSITIONS[application.status] ?? [];
-    if (!allowedNext.includes(dto.status)) {
-      throw new ConflictException(
-        `Transición de estado no permitida: ${application.status} -> ${dto.status}.`,
-      );
-    }
-
-    return this.prisma.$transaction(async (tx) => {
-      const updated = await tx.adoptionApplication.update({
-        where: { id: applicationId },
-        data: {
-          status: dto.status,
-          reviewerNotes: dto.reviewerNotes?.trim() || application.reviewerNotes,
-          reviewedAt: new Date(),
-        },
-      });
-
-      if (dto.status === 'APROBADA') {
-        await tx.adoptionPet.update({
-          where: { id: application.pet.id },
-          data: { status: 'ADOPTADO' },
-        });
-      } else if (dto.status === 'EN_REVISION' && application.pet.status === 'DISPONIBLE') {
-        await tx.adoptionPet.update({
-          where: { id: application.pet.id },
-          data: { status: 'EN_PROCESO' },
-        });
-      }
-
-      return updated;
-    });
+      {
+        logger: this.logger,
+        operationErrorMessage:
+          'No fue posible actualizar la solicitud de adopción en este momento.',
+      },
+    );
   }
 
   /**
    * Registro de seguimiento postadopción con notas y fotos (RF-12).
    * Solo disponible para solicitudes en estado APROBADA.
+   * Valida que `photoPaths` pertenezca al bucket `adopciones-mascotas` dentro
+   * de la carpeta del usuario autenticado (`assertOwnedAdoptionPhotoPaths`).
    */
   async createFollowUp(
     applicationId: string,
@@ -843,6 +977,12 @@ export class AdoptionsService {
     if (!UUID_REGEX.test(applicationId)) {
       throw new BadRequestException('Identificador de solicitud inválido');
     }
+
+    const validatedPhotos = assertOwnedAdoptionPhotoPaths(
+      dto.photoPaths ?? [],
+      user.sub,
+      { allowEmpty: true },
+    );
 
     const application = await this.prisma.adoptionApplication.findUnique({
       where: { id: applicationId },
@@ -875,16 +1015,12 @@ export class AdoptionsService {
       );
     }
 
-    const sanitizedPhotos = (dto.photoPaths ?? [])
-      .map((p) => p.trim())
-      .filter(Boolean);
-
     return this.prisma.adoptionFollowUp.create({
       data: {
         applicationId,
         authorId: user.userId,
         notes: dto.notes.trim(),
-        photoPaths: sanitizedPhotos,
+        photoPaths: validatedPhotos,
       },
     });
   }

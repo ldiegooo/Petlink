@@ -3,16 +3,22 @@ services:
     name: petlink-backend
     runtime: node
     rootDir: backend
-    buildCommand: npm ci && npm run build
-    startCommand: npm run start:prod
+    # --include=dev garantiza la instalación de prisma CLI y @nestjs/cli incluso con NODE_ENV=production
+    buildCommand: npm ci --include=dev && npm run build
+    startCommand: node dist/main.js
     healthCheckPath: /api/v1/health
     envVars:
       - key: NODE_ENV
         value: production
+      # Versión compatible con @prisma/client 7.10.1 (^20.19 || ^22.12 || >=24.0)
+      - key: NODE_VERSION
+        value: 20.19.0
       - key: API_PREFIX
         value: api/v1
+      # En producción debe usar HTTPS (CORS y back_urls de Mercado Pago)
       - key: FRONTEND_URL
         sync: false
+      # URL pública HTTPS del backend en Render (notification_url de Mercado Pago)
       - key: BACKEND_URL
         sync: false
       - key: DATABASE_URL
@@ -34,4 +40,9 @@ services:
       - key: MERCADO_PAGO_PUBLIC_KEY
         sync: false
       - key: MERCADO_PAGO_WEBHOOK_SECRET
+        sync: false
+      # Directorio privado de respaldos. ADVERTENCIA: el disco de Render es efímero por defecto;
+      # los respaldos locales se pierden en reinicios/redespliegues salvo que se monte un Render Persistent Disk
+      # (plan de pago) o se migre a almacenamiento privado externo.
+      - key: BACKUP_STORAGE_DIR
         sync: false

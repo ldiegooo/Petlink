@@ -6,6 +6,7 @@ import {
   Logger,
   NotFoundException,
   ServiceUnavailableException,
+  UnauthorizedException,
 } from '@nestjs/common';
 import { Prisma } from '../generated/prisma/client';
 import type { PrismaService } from './prisma.service';
@@ -138,6 +139,7 @@ export async function runSerializableTransaction<T>(
         err instanceof ConflictException ||
         err instanceof ForbiddenException ||
         err instanceof NotFoundException ||
+        err instanceof UnauthorizedException ||
         err instanceof InternalServerErrorException
       ) {
         throw err;
@@ -245,5 +247,41 @@ export async function lockShelterAffiliationRow(
   };
   if (typeof txWithRaw.$queryRaw === 'function') {
     await txWithRaw.$queryRaw`SELECT id FROM "shelter_affiliations" WHERE id = ${affiliationId}::uuid FOR UPDATE`;
+  }
+}
+
+/**
+ * Adquiere un bloqueo exclusivo de fila (`SELECT ... FOR UPDATE`) sobre `adoption_pets`.
+ */
+export async function lockAdoptionPetRow(
+  tx: Prisma.TransactionClient,
+  petId: string,
+): Promise<void> {
+  const txWithRaw = tx as unknown as {
+    $queryRaw?: (
+      strings: TemplateStringsArray,
+      ...values: unknown[]
+    ) => Promise<unknown>;
+  };
+  if (typeof txWithRaw.$queryRaw === 'function') {
+    await txWithRaw.$queryRaw`SELECT id FROM "adoption_pets" WHERE id = ${petId}::uuid FOR UPDATE`;
+  }
+}
+
+/**
+ * Adquiere un bloqueo exclusivo de fila (`SELECT ... FOR UPDATE`) sobre `donations`.
+ */
+export async function lockDonationRow(
+  tx: Prisma.TransactionClient,
+  donationId: string,
+): Promise<void> {
+  const txWithRaw = tx as unknown as {
+    $queryRaw?: (
+      strings: TemplateStringsArray,
+      ...values: unknown[]
+    ) => Promise<unknown>;
+  };
+  if (typeof txWithRaw.$queryRaw === 'function') {
+    await txWithRaw.$queryRaw`SELECT id FROM "donations" WHERE id = ${donationId}::uuid FOR UPDATE`;
   }
 }

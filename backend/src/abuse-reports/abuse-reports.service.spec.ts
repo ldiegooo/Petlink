@@ -1,4 +1,5 @@
 import { Test, TestingModule } from '@nestjs/testing';
+import { ConfigService } from '@nestjs/config';
 import { getModelToken } from '@nestjs/mongoose';
 import {
   BadRequestException,
@@ -19,8 +20,12 @@ describe('AbuseReportsService (TAREA-S4-05)', () => {
   let mockValidateUserExists: jest.Mock;
 
   const validUserId = '11111111-1111-4111-8111-111111111111';
+  const otherUserId = '22222222-2222-4222-8222-222222222222';
   const validAdminId = '99999999-9999-4999-8999-999999999999';
   const validReportId = new Types.ObjectId().toHexString();
+  const testSupabaseUrl = 'https://petlinktest.supabase.co';
+  const validEvidenceUrl = `${testSupabaseUrl}/storage/v1/object/public/reportes-mascotas/${validUserId}/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa.jpg`;
+  const validEvidenceObjectPath = `evidencias-denuncias/${validUserId}/bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb.pdf`;
 
   beforeEach(async () => {
     mockSave = jest.fn();
@@ -51,13 +56,21 @@ describe('AbuseReportsService (TAREA-S4-05)', () => {
             validateUserExists: mockValidateUserExists,
           },
         },
+        {
+          provide: ConfigService,
+          useValue: {
+            get: jest.fn((key: string) =>
+              key === 'SUPABASE_URL' ? testSupabaseUrl : undefined,
+            ),
+          },
+        },
       ],
     }).compile();
 
     service = module.get<AbuseReportsService>(AbuseReportsService);
   });
 
-  it('debe registrar una denuncia de maltrato con estado PENDIENTE y timestamps de servidor (RF-22)', async () => {
+  it('debe registrar una denuncia de maltrato con estado PENDIENTE, evidencias válidas y timestamps de servidor (RF-22)', async () => {
     const dto = {
       descripcion: 'Perro atado en azotea sin sombra ni agua en Centro Histórico',
       tipoSituacion: 'ABANDONO_O_FALTA_DE_CUIDADOS',
@@ -65,7 +78,7 @@ describe('AbuseReportsService (TAREA-S4-05)', () => {
         type: 'Point',
         coordinates: [-101.1921, 19.7024],
       },
-      evidencias: ['https://example.com/evidencia1.jpg'],
+      evidencias: [validEvidenceUrl, validEvidenceObjectPath],
     };
 
     const result = await service.create(dto, validUserId);
@@ -74,10 +87,63 @@ describe('AbuseReportsService (TAREA-S4-05)', () => {
     expect(mockSave).toHaveBeenCalled();
     expect(result.usuarioId).toBe(validUserId);
     expect(result.estadoRevision).toBe(EstadoRevisionMaltrato.PENDIENTE);
+    expect(result.evidencias).toEqual([
+      validEvidenceUrl,
+      validEvidenceObjectPath,
+    ]);
     expect(result.creadoEn).toBeInstanceOf(Date);
     expect(result.actualizadoEn).toBeInstanceOf(Date);
     expect(result.moderacion?.revisadoPor).toBeNull();
   });
+
+  it.each([
+    ['URL externa arbitraria', ['https://evil.example.com/evidencia.jpg']],
+    [
+      'Proyecto Supabase ajeno',
+      [
+        `https://otro.supabase.co/storage/v1/object/public/reportes-mascotas/${validUserId}/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa.jpg`,
+      ],
+    ],
+    ['esquema malicioso javascript:', ['javascript:alert(1)']],
+    ['esquema data:', ['data:text/html,<script>alert(1)</script>']],
+    [
+      'path traversal',
+      [
+        `reportes-mascotas/${validUserId}/../${otherUserId}/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa.jpg`,
+      ],
+    ],
+    [
+      'carpeta de otro usuario',
+      [
+        `reportes-mascotas/${otherUserId}/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa.jpg`,
+      ],
+    ],
+    [
+      'bucket no permitido',
+      [
+        `rescuers-ine/${validUserId}/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa.pdf`,
+      ],
+    ],
+    [
+      'evidencias duplicadas',
+      [validEvidenceObjectPath, validEvidenceObjectPath],
+    ],
+  ])(
+    'debe rechazar con BadRequestException evidencias inválidas (%s)',
+    async (_label, evidencias) => {
+      await expect(
+        service.create(
+          {
+            descripcion: 'Denuncia de prueba con evidencia no permitida',
+            ubicacion: { type: 'Point', coordinates: [-101.19, 19.7] },
+            evidencias,
+          },
+          validUserId,
+        ),
+      ).rejects.toThrow(BadRequestException);
+      expect(mockSave).not.toHaveBeenCalled();
+    },
+  );
 
   it('debe rechazar con UnauthorizedException si no hay usuarioId', async () => {
     await expect(
@@ -85,7 +151,7 @@ describe('AbuseReportsService (TAREA-S4-05)', () => {
         {
           descripcion: 'Denuncia de prueba',
           ubicacion: { type: 'Point', coordinates: [-101.19, 19.7] },
-          evidencias: ['https://example.com/ev1.jpg'],
+          evidencias: [validEvidenceObjectPath],
         },
         '',
       ),
@@ -99,7 +165,7 @@ describe('AbuseReportsService (TAREA-S4-05)', () => {
         {
           descripcion: 'Denuncia de prueba',
           ubicacion: { type: 'Point', coordinates: [-101.19, 19.7] },
-          evidencias: ['https://example.com/ev1.jpg'],
+          evidencias: [validEvidenceObjectPath],
         },
         validUserId,
       ),

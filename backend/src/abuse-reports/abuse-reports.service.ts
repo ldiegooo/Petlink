@@ -2,8 +2,10 @@ import {
   Injectable,
   BadRequestException,
   NotFoundException,
+  Optional,
   UnauthorizedException,
 } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
 import {
@@ -14,6 +16,7 @@ import { CreateAbuseReportDto } from './dto/create-abuse-report.dto';
 import { ModerateAbuseReportDto } from './dto/moderate-abuse-report.dto';
 import { EstadoRevisionMaltrato } from './enums/abuse-report-status.enum';
 import { UserCrossValidationService } from '../reports/services/user-cross-validation.service';
+import { assertOwnedModerationEvidences } from '../reports/moderation-evidence.policy';
 
 @Injectable()
 export class AbuseReportsService {
@@ -21,17 +24,30 @@ export class AbuseReportsService {
     @InjectModel(ReporteMaltrato.name)
     private readonly abuseReportModel: Model<ReporteMaltratoDocument>,
     private readonly userValidationService: UserCrossValidationService,
+    @Optional()
+    private readonly configService?: ConfigService,
   ) {}
 
   /**
    * TAREA-S4-05 (ACT-F11-01):
    * Registra una denuncia de maltrato animal por usuario autenticado (RF-22, CU-11).
-   * Valida la existencia del usuario en PostgreSQL y genera timestamps inmutables en servidor.
+   * Valida la existencia del usuario en PostgreSQL, verifica que las evidencias
+   * pertenezcan a Supabase Storage de PETLINK dentro de la carpeta del usuario
+   * y genera timestamps inmutables en servidor.
    */
   async create(dto: CreateAbuseReportDto, usuarioId: string) {
     if (!usuarioId) {
       throw new UnauthorizedException('Identidad de usuario requerida');
     }
+
+    const supabaseUrl =
+      this.configService?.get<string>('SUPABASE_URL') ??
+      process.env.SUPABASE_URL;
+    const validatedEvidences = assertOwnedModerationEvidences(
+      dto.evidencias,
+      usuarioId,
+      supabaseUrl,
+    );
 
     const userExists =
       await this.userValidationService.validateUserExists(usuarioId);
@@ -50,7 +66,7 @@ export class AbuseReportsService {
       tipoSituacion: dto.tipoSituacion?.trim() || null,
       ubicacion: dto.ubicacion,
       fechaReporte,
-      evidencias: dto.evidencias,
+      evidencias: validatedEvidences,
       estadoRevision: EstadoRevisionMaltrato.PENDIENTE,
       moderacion: {
         revisadoPor: null,

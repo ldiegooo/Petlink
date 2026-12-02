@@ -8,6 +8,7 @@ import {
   IsInt,
   Min,
   Max,
+  MaxLength,
 } from 'class-validator';
 import { Type } from 'class-transformer';
 import {
@@ -43,6 +44,9 @@ export class MatchSuggestionsRequestDto {
 
   @IsString()
   @IsOptional()
+  @MaxLength(2000, {
+    message: 'descripcion no puede exceder 2000 caracteres',
+  })
   descripcion?: string;
 
   @Type(() => Number)

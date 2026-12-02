@@ -3,8 +3,10 @@ import {
   BadRequestException,
   ForbiddenException,
   NotFoundException,
+  Optional,
   UnauthorizedException,
 } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
 import {
@@ -18,6 +20,7 @@ import {
   EstadoRevisionRetiroIndebido,
 } from './enums/unlawful-removal.enums';
 import { UserCrossValidationService } from '../reports/services/user-cross-validation.service';
+import { assertOwnedModerationEvidences } from '../reports/moderation-evidence.policy';
 
 @Injectable()
 export class UnlawfulRemovalsService {
@@ -25,6 +28,8 @@ export class UnlawfulRemovalsService {
     @InjectModel(DenunciaRetiroIndebido.name)
     private readonly unlawfulRemovalModel: Model<DenunciaRetiroIndebidoDocument>,
     private readonly userValidationService: UserCrossValidationService,
+    @Optional()
+    private readonly configService?: ConfigService,
   ) {}
 
   /**
@@ -33,12 +38,22 @@ export class UnlawfulRemovalsService {
    * - Permite señalar a una persona con o sin cuenta en PETLINK.
    * - Si se indica un `usuarioId` de la persona señalada, NO se expone jamás al denunciante
    *   ni se valida públicamente para evitar enumeración de cuentas de terceros.
+   * - Valida que todas las evidencias pertenezcan al almacenamiento autorizado de PETLINK.
    * - Devuelve al denunciante únicamente el acuse confidencial de estado general.
    */
   async create(dto: CreateUnlawfulRemovalDto, denuncianteId: string) {
     if (!denuncianteId) {
       throw new UnauthorizedException('Identidad de usuario requerida');
     }
+
+    const supabaseUrl =
+      this.configService?.get<string>('SUPABASE_URL') ??
+      process.env.SUPABASE_URL;
+    const validatedEvidences = assertOwnedModerationEvidences(
+      dto.evidencias,
+      denuncianteId,
+      supabaseUrl,
+    );
 
     const userExists =
       await this.userValidationService.validateUserExists(denuncianteId);
@@ -58,7 +73,7 @@ export class UnlawfulRemovalsService {
       descripcion: dto.descripcion.trim(),
       fechaEvento: new Date(dto.fechaEvento),
       ubicacion: dto.ubicacion,
-      evidencias: dto.evidencias,
+      evidencias: validatedEvidences,
       estadoRecepcion: EstadoRecepcionRetiroIndebido.RECIBIDA,
       estadoRevision: EstadoRevisionRetiroIndebido.PENDIENTE,
       estadoResolucion: 'SIN_RESOLVER',

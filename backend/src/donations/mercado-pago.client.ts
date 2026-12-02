@@ -23,6 +23,7 @@ export interface MpPaymentInfo {
   statusDetail?: string;
   externalReference?: string;
   transactionAmount?: number;
+  currencyId?: string;
 }
 
 /**
@@ -109,6 +110,10 @@ export class MercadoPagoClient {
       transactionAmount:
         typeof result.transaction_amount === 'number'
           ? result.transaction_amount
+          : undefined,
+      currencyId:
+        typeof result.currency_id === 'string'
+          ? result.currency_id
           : undefined,
     };
   }

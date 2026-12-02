@@ -42,6 +42,8 @@ import {
   AdoptionPetStatus,
   AffiliationActorRole,
   AffiliationStatus,
+  BackupScope,
+  BackupStatus,
   EnergyLevel,
   GlobalRole,
   HandlingLevel,
@@ -53,6 +55,7 @@ import {
   RescuerRequestStatus,
   ShelterStatus,
   TrainingLevel,
+  UserAuditAction,
 } from '../generated/prisma/client';
 import { PrismaModule } from './prisma.module';
 import { PrismaService } from './prisma.service';
@@ -240,6 +243,9 @@ describe('PrismaService & PrismaModule (ACT-F04-01)', () => {
         'email',
         'role',
         'isActive',
+        'activeSessionId',
+        'activeSessionStartedAt',
+        'activeDeviceLabel',
         'createdAt',
         'updatedAt',
       ]);
@@ -569,6 +575,99 @@ describe('PrismaService & PrismaModule (ACT-F04-01)', () => {
       expect(typeof service.medicalRecord.findUnique).toBe('function');
       expect(service.adoptionApplication).toBeDefined();
       expect(typeof service.adoptionApplication.create).toBe('function');
+      expect(netConnectSpy).not.toHaveBeenCalled();
+      expect(tlsConnectSpy).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('Pruebas de modelos y tipos generados (Sprint 4 Bloque 1: Sesiones, UserAuditLog, BackupRecord)', () => {
+    it('20. debe definir estrictamente los enums UserAuditAction, BackupScope y BackupStatus', () => {
+      expect(Object.values(UserAuditAction)).toEqual([
+        'ROLE_CHANGED',
+        'ACTIVATED',
+        'DEACTIVATED',
+        'SESSION_REVOKED',
+      ]);
+      expect(Object.values(BackupScope)).toEqual([
+        'FULL',
+        'POSTGRESQL',
+        'MONGODB',
+      ]);
+      expect(Object.values(BackupStatus)).toEqual([
+        'EN_PROGRESO',
+        'COMPLETADO',
+        'FALLIDO',
+      ]);
+    });
+
+    it('21. debe definir los campos exactos en UserAuditLog y BackupRecord soportando respaldos fallidos', () => {
+      expect(Object.values(Prisma.UserAuditLogScalarFieldEnum)).toEqual([
+        'id',
+        'userId',
+        'actorId',
+        'action',
+        'previousRole',
+        'newRole',
+        'previousIsActive',
+        'newIsActive',
+        'reason',
+        'createdAt',
+      ]);
+
+      expect(Object.values(Prisma.BackupRecordScalarFieldEnum)).toEqual([
+        'id',
+        'scope',
+        'status',
+        'fileName',
+        'storagePath',
+        'sizeBytes',
+        'sha256',
+        'tableCounts',
+        'collectionCounts',
+        'createdById',
+        'errorMessage',
+        'createdAt',
+        'completedAt',
+      ]);
+    });
+
+    it('22. debe exponer los delegados userAuditLog y backupRecord y permitir tipado de respaldos fallidos sin abrir conexiones TCP', () => {
+      const validConfigService = {
+        get: jest.fn().mockReturnValue(SYNTHETIC_DATABASE_URL),
+      } as unknown as ConfigService;
+
+      const service = new PrismaService(validConfigService);
+      expect(service.userAuditLog).toBeDefined();
+      expect(typeof service.userAuditLog.create).toBe('function');
+      expect(typeof service.userAuditLog.findMany).toBe('function');
+      expect(service.backupRecord).toBeDefined();
+      expect(typeof service.backupRecord.create).toBe('function');
+      expect(typeof service.backupRecord.findMany).toBe('function');
+      expect(typeof service.backupRecord.update).toBe('function');
+
+      const failedBackupInput: Prisma.BackupRecordUncheckedCreateInput = {
+        scope: BackupScope.FULL,
+        status: BackupStatus.FALLIDO,
+        createdById: '00000000-0000-4000-8000-000000000103',
+        errorMessage: 'Timeout al consultar MongoDB Atlas',
+        fileName: null,
+        storagePath: null,
+        sizeBytes: null,
+        sha256: null,
+      };
+
+      const auditInput: Prisma.UserAuditLogUncheckedCreateInput = {
+        userId: '00000000-0000-4000-8000-000000000101',
+        actorId: '00000000-0000-4000-8000-000000000103',
+        action: UserAuditAction.DEACTIVATED,
+        previousIsActive: true,
+        newIsActive: false,
+        reason: 'Incumplimiento reiterado de normas comunitarias',
+      };
+
+      expect(failedBackupInput.status).toBe('FALLIDO');
+      expect(failedBackupInput.fileName).toBeNull();
+      expect(auditInput.action).toBe('DEACTIVATED');
       expect(netConnectSpy).not.toHaveBeenCalled();
       expect(tlsConnectSpy).not.toHaveBeenCalled();
     });

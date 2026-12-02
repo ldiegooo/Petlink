@@ -26,6 +26,7 @@ import { PrismaService } from '../../src/prisma/prisma.service';
 import {
   TEST_SUPABASE_URL,
   TestRole,
+  defaultTestSessionIdForSub,
   testKeyResolver,
 } from './jwt-test.helper';
 
@@ -37,6 +38,46 @@ export interface TestDbUser {
   email: string;
   role: TestRole;
   isActive: boolean;
+  activeSessionId?: string | null;
+  activeSessionStartedAt?: Date | null;
+  activeDeviceLabel?: string | null;
+  createdAt?: Date;
+  updatedAt?: Date;
+}
+
+export type TestUserAuditAction =
+  'ROLE_CHANGED' | 'ACTIVATED' | 'DEACTIVATED' | 'SESSION_REVOKED';
+
+export interface TestDbUserAuditLog {
+  id: string;
+  userId: string;
+  actorId: string;
+  action: TestUserAuditAction;
+  previousRole: TestRole | null;
+  newRole: TestRole | null;
+  previousIsActive: boolean | null;
+  newIsActive: boolean | null;
+  reason: string | null;
+  createdAt: Date;
+}
+
+export type TestBackupScope = 'FULL' | 'POSTGRESQL' | 'MONGODB';
+export type TestBackupStatus = 'EN_PROGRESO' | 'COMPLETADO' | 'FALLIDO';
+
+export interface TestDbBackupRecord {
+  id: string;
+  scope: TestBackupScope;
+  status: TestBackupStatus;
+  fileName: string | null;
+  storagePath: string | null;
+  sizeBytes: number | null;
+  sha256: string | null;
+  tableCounts: Record<string, number> | null;
+  collectionCounts: Record<string, number> | null;
+  createdById: string;
+  errorMessage: string | null;
+  createdAt: Date;
+  completedAt: Date | null;
 }
 
 export type TestShelterStatus =
@@ -210,7 +251,18 @@ export function createPrismaMock(
   seed: TestDbUser[] = Object.values(TEST_USERS),
 ) {
   // Copia para que las altas de una suite no afecten a otras.
-  const users: TestDbUser[] = seed.map((u) => ({ ...u }));
+  const baseTime = Date.now();
+  const users: TestDbUser[] = seed.map((u, idx) => ({
+    activeSessionStartedAt: null,
+    activeDeviceLabel: null,
+    createdAt: u.createdAt ?? new Date(baseTime - (seed.length - idx) * 60_000),
+    updatedAt: u.updatedAt ?? new Date(baseTime - (seed.length - idx) * 60_000),
+    ...u,
+    activeSessionId:
+      u.activeSessionId !== undefined
+        ? u.activeSessionId
+        : defaultTestSessionIdForSub(u.supabaseUid),
+  }));
   const profiles: Array<Record<string, unknown>> = [];
   const shelters: TestDbShelter[] = [];
   const shelterVerifications: TestDbShelterVerification[] = [];
@@ -220,6 +272,8 @@ export function createPrismaMock(
   const shelterAffiliationHistory: TestDbShelterAffiliationHistory[] = [];
   const adoptionPets: TestDbAdoptionPet[] = [];
   const medicalRecords: TestDbMedicalRecord[] = [];
+  const userAuditLogs: TestDbUserAuditLog[] = [];
+  const backupRecords: TestDbBackupRecord[] = [];
   const lockCalls: string[] = [];
 
   const projectUser = (
@@ -239,11 +293,54 @@ export function createPrismaMock(
       if (!enabled) continue;
       if (key === 'profile') {
         projected.profile = profile ? { ...profile } : null;
+      } else if (key === '_count') {
+        projected._count = {
+          ownedShelters: shelters.filter((s) => s.ownerId === user.id).length,
+          rescuerRequests: rescuerRequests.filter((r) => r.userId === user.id)
+            .length,
+          shelterAffiliations: shelterAffiliations.filter(
+            (a) => a.rescuerId === user.id,
+          ).length,
+        };
       } else if (key in user) {
         projected[key] = (user as unknown as Record<string, unknown>)[key];
       }
     }
     return projected;
+  };
+
+  const matchesUserWhere = (
+    user: TestDbUser,
+    where?: Record<string, any>,
+  ): boolean => {
+    if (!where) return true;
+    if (where.role !== undefined && user.role !== where.role) return false;
+    if (where.isActive !== undefined && user.isActive !== where.isActive)
+      return false;
+    if (Array.isArray(where.OR) && where.OR.length > 0) {
+      const prof = profiles.find((p) => p.userId === user.id);
+      const anyMatch = where.OR.some((cond: Record<string, any>) => {
+        if (cond.id !== undefined) return user.id === cond.id;
+        if (cond.email?.contains) {
+          return user.email
+            .toLowerCase()
+            .includes(String(cond.email.contains).toLowerCase());
+        }
+        if (cond.profile?.is?.firstName?.contains && prof?.firstName) {
+          return String(prof.firstName)
+            .toLowerCase()
+            .includes(String(cond.profile.is.firstName.contains).toLowerCase());
+        }
+        if (cond.profile?.is?.lastName?.contains && prof?.lastName) {
+          return String(prof.lastName)
+            .toLowerCase()
+            .includes(String(cond.profile.is.lastName.contains).toLowerCase());
+        }
+        return false;
+      });
+      if (!anyMatch) return false;
+    }
+    return true;
   };
 
   const projectShelter = (
@@ -376,6 +473,31 @@ export function createPrismaMock(
     return projected;
   };
 
+  const projectBackupRecord = (
+    record: TestDbBackupRecord,
+    select?: Record<string, unknown>,
+  ): Record<string, unknown> => {
+    if (!select) return { ...record };
+    const projected: Record<string, unknown> = {};
+    for (const [key, enabled] of Object.entries(select)) {
+      if (!enabled) continue;
+      if (key === 'createdBy') {
+        const adminUser = users.find((u) => u.id === record.createdById) ?? null;
+        const userSelect =
+          typeof enabled === 'object' && enabled !== null
+            ? ((enabled as { select?: Record<string, unknown> }).select ??
+              undefined)
+            : undefined;
+        projected.createdBy = adminUser
+          ? projectUser(adminUser, userSelect)
+          : null;
+      } else if (key in record) {
+        projected[key] = (record as unknown as Record<string, unknown>)[key];
+      }
+    }
+    return projected;
+  };
+
   const matchesAdoptionWhere = (
     pet: TestDbAdoptionPet,
     where?: Record<string, any>,
@@ -424,6 +546,8 @@ export function createPrismaMock(
     shelterAffiliationHistoryIdMap: shelterAffiliationHistory,
     adoptionPets,
     medicalRecords,
+    userAuditLogs,
+    backupRecords,
     lockCalls,
     $queryRaw: jest.fn(async (strings: TemplateStringsArray, id: string) => {
       const sql = strings.join('?');
@@ -439,12 +563,17 @@ export function createPrismaMock(
       create: jest.fn(
         async ({
           data,
+          select,
         }: {
           data: {
             supabaseUid: string;
             email: string;
+            activeSessionId?: string | null;
+            activeSessionStartedAt?: Date | null;
+            activeDeviceLabel?: string | null;
             profile?: { create: Record<string, unknown> };
           };
+          select?: Record<string, unknown>;
         }) => {
           if (
             users.some(
@@ -462,12 +591,15 @@ export function createPrismaMock(
             email: data.email,
             role: 'USUARIO', // valor por defecto de la BD
             isActive: true,
+            activeSessionId: data.activeSessionId ?? null,
+            activeSessionStartedAt: data.activeSessionStartedAt ?? null,
+            activeDeviceLabel: data.activeDeviceLabel ?? null,
           };
           users.push(created);
           if (data.profile) {
             profiles.push({ userId: created.id, ...data.profile.create });
           }
-          return { ...created };
+          return projectUser(created, select);
         },
       ),
       findUnique: jest.fn(
@@ -487,13 +619,43 @@ export function createPrismaMock(
           return found ? projectUser(found, select) : null;
         },
       ),
+      findMany: jest.fn(
+        async ({
+          where,
+          select,
+          skip = 0,
+          take,
+        }: {
+          where?: Record<string, any>;
+          select?: Record<string, unknown>;
+          skip?: number;
+          take?: number;
+        } = {}) => {
+          const filtered = users
+            .filter((u) => matchesUserWhere(u, where))
+            .sort(
+              (a, b) =>
+                (b.createdAt?.getTime() ?? 0) - (a.createdAt?.getTime() ?? 0),
+            );
+          const sliced =
+            take !== undefined ? filtered.slice(skip, skip + take) : filtered;
+          return sliced.map((u) => projectUser(u, select));
+        },
+      ),
+      count: jest.fn(
+        async ({ where }: { where?: Record<string, any> } = {}) => {
+          return users.filter((u) => matchesUserWhere(u, where)).length;
+        },
+      ),
       update: jest.fn(
         async ({
           where,
           data,
+          select,
         }: {
           where: { id: string };
           data: Partial<TestDbUser>;
+          select?: Record<string, unknown>;
         }) => {
           const found = users.find((u) => u.id === where.id);
           if (!found) {
@@ -503,7 +665,13 @@ export function createPrismaMock(
           }
           if (data.role !== undefined) found.role = data.role;
           if (data.isActive !== undefined) found.isActive = data.isActive;
-          return { ...found };
+          if (data.activeSessionId !== undefined)
+            found.activeSessionId = data.activeSessionId;
+          if (data.activeSessionStartedAt !== undefined)
+            found.activeSessionStartedAt = data.activeSessionStartedAt;
+          if (data.activeDeviceLabel !== undefined)
+            found.activeDeviceLabel = data.activeDeviceLabel;
+          return projectUser(found, select);
         },
       ),
     },
@@ -1046,6 +1214,179 @@ export function createPrismaMock(
           }
           found.updatedAt = new Date();
           return projectAdoptionPet(found, select);
+        },
+      ),
+    },
+    userAuditLog: {
+      create: jest.fn(
+        async ({
+          data,
+        }: {
+          data: {
+            userId: string;
+            actorId: string;
+            action: TestUserAuditAction;
+            previousRole?: TestRole | null;
+            newRole?: TestRole | null;
+            previousIsActive?: boolean | null;
+            newIsActive?: boolean | null;
+            reason?: string | null;
+          };
+        }) => {
+          const created: TestDbUserAuditLog = {
+            id: crypto.randomUUID(),
+            userId: data.userId,
+            actorId: data.actorId,
+            action: data.action,
+            previousRole: data.previousRole ?? null,
+            newRole: data.newRole ?? null,
+            previousIsActive: data.previousIsActive ?? null,
+            newIsActive: data.newIsActive ?? null,
+            reason: data.reason ?? null,
+            createdAt: new Date(),
+          };
+          userAuditLogs.push(created);
+          return { ...created };
+        },
+      ),
+      findMany: jest.fn(
+        async ({
+          where,
+          select,
+          take,
+        }: {
+          where?: { userId?: string; actorId?: string };
+          select?: Record<string, unknown>;
+          take?: number;
+        } = {}) => {
+          const filtered = userAuditLogs
+            .filter(
+              (log) =>
+                (where?.userId === undefined || log.userId === where.userId) &&
+                (where?.actorId === undefined || log.actorId === where.actorId),
+            )
+            .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
+          const sliced = take !== undefined ? filtered.slice(0, take) : filtered;
+          return sliced.map((log) => {
+            if (!select) return { ...log };
+            const out: Record<string, unknown> = { ...log };
+            if (select.actor) {
+              const actorUser = users.find((u) => u.id === log.actorId) ?? null;
+              out.actor = actorUser
+                ? projectUser(actorUser, {
+                    id: true,
+                    email: true,
+                    profile: true,
+                  })
+                : null;
+            }
+            return out;
+          });
+        },
+      ),
+    },
+    backupRecord: {
+      create: jest.fn(
+        async ({
+          data,
+          select,
+        }: {
+          data: {
+            scope: TestBackupScope;
+            status?: TestBackupStatus;
+            fileName?: string | null;
+            storagePath?: string | null;
+            sizeBytes?: number | null;
+            sha256?: string | null;
+            tableCounts?: Record<string, number> | null;
+            collectionCounts?: Record<string, number> | null;
+            createdById: string;
+            errorMessage?: string | null;
+            completedAt?: Date | null;
+          };
+          select?: Record<string, unknown>;
+        }) => {
+          const created: TestDbBackupRecord = {
+            id: crypto.randomUUID(),
+            scope: data.scope,
+            status: data.status ?? 'EN_PROGRESO',
+            fileName: data.fileName ?? null,
+            storagePath: data.storagePath ?? null,
+            sizeBytes: data.sizeBytes ?? null,
+            sha256: data.sha256 ?? null,
+            tableCounts: data.tableCounts ?? null,
+            collectionCounts: data.collectionCounts ?? null,
+            createdById: data.createdById,
+            errorMessage: data.errorMessage ?? null,
+            createdAt: new Date(),
+            completedAt: data.completedAt ?? null,
+          };
+          backupRecords.push(created);
+          return projectBackupRecord(created, select);
+        },
+      ),
+      findMany: jest.fn(
+        async ({
+          where,
+          select,
+        }: {
+          where?: { scope?: TestBackupScope; status?: TestBackupStatus };
+          select?: Record<string, unknown>;
+        } = {}) => {
+          return backupRecords
+            .filter(
+              (b) =>
+                (where?.scope === undefined || b.scope === where.scope) &&
+                (where?.status === undefined || b.status === where.status),
+            )
+            .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime())
+            .map((b) => projectBackupRecord(b, select));
+        },
+      ),
+      findUnique: jest.fn(
+        async ({
+          where,
+          select,
+        }: {
+          where: { id: string };
+          select?: Record<string, unknown>;
+        }) => {
+          const found = backupRecords.find((b) => b.id === where.id);
+          return found ? projectBackupRecord(found, select) : null;
+        },
+      ),
+      update: jest.fn(
+        async ({
+          where,
+          data,
+          select,
+        }: {
+          where: { id: string };
+          data: Record<string, unknown>;
+          select?: Record<string, unknown>;
+        }) => {
+          const found = backupRecords.find((b) => b.id === where.id);
+          if (!found) {
+            throw Object.assign(new Error('Record not found'), {
+              code: 'P2025',
+            });
+          }
+          const normalized: Record<string, unknown> = { ...data };
+          for (const jsonField of ['tableCounts', 'collectionCounts']) {
+            const val = normalized[jsonField];
+            if (
+              val !== undefined &&
+              val !== null &&
+              typeof val === 'object' &&
+              Object.keys(val as Record<string, unknown>).length === 0 &&
+              (val as { constructor?: { name?: string } }).constructor?.name !==
+                'Object'
+            ) {
+              normalized[jsonField] = null;
+            }
+          }
+          Object.assign(found, normalized);
+          return projectBackupRecord(found, select);
         },
       ),
     },

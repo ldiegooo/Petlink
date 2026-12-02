@@ -69,6 +69,19 @@ export interface TokenOptions {
   foreignKey?: boolean;
 }
 
+/**
+ * Genera un `session_id` UUID determinista para un `sub` dado en pruebas,
+ * de modo que coincida con `activeSessionId` inicializado en `createPrismaMock()`
+ * salvo que la prueba especifique explícitamente otro `session_id`.
+ */
+export function defaultTestSessionIdForSub(sub: string): string {
+  const hash = crypto
+    .createHash('sha256')
+    .update(`petlink-test-session:${sub}`)
+    .digest('hex');
+  return `${hash.slice(0, 8)}-${hash.slice(8, 12)}-4${hash.slice(13, 16)}-8${hash.slice(17, 20)}-${hash.slice(20, 32)}`;
+}
+
 /** Genera un access token con la forma de Supabase firmado en ES256. */
 export function generateSupabaseToken(
   sub: string,
@@ -82,7 +95,7 @@ export function generateSupabaseToken(
     role: 'authenticated',
     sub,
     email: `${sub.slice(0, 8)}@petlink.test`,
-    session_id: crypto.randomUUID(),
+    session_id: defaultTestSessionIdForSub(sub),
     is_anonymous: false,
     iat: now - 10,
     exp: now + expiresIn,

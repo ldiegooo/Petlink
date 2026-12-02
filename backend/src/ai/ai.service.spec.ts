@@ -1,7 +1,17 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { getModelToken } from '@nestjs/mongoose';
-import { BadRequestException, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ExecutionContext,
+  HttpException,
+  HttpStatus,
+  NotFoundException,
+} from '@nestjs/common';
+import { GUARDS_METADATA } from '@nestjs/common/constants';
 import { Types } from 'mongoose';
+import { JwtAuthGuard } from '../auth/jwt-auth.guard';
+import { AiController } from './ai.controller';
+import { AiRateLimitGuard } from './ai-rate-limit.guard';
 import { AiService } from './ai.service';
 import { ReporteMascota } from '../reports/schemas/reporte-mascota.schema';
 import { TipoReporte } from '../reports/enums/report-type.enum';
@@ -179,12 +189,14 @@ describe('AiService (TAREA-S4-07 / RF-31 / RB-24)', () => {
     );
   });
 
-  it('debe consultar un reporte existente por reporteId cuando se proporciona', async () => {
+  it('debe consultar un reporte existente activo por reporteId cuando se proporciona', async () => {
     mockFindById.mockReturnValue({
       lean: () => ({
         exec: jest.fn().mockResolvedValue({
           _id: new Types.ObjectId(baseId),
           tipoReporte: TipoReporte.PERDIDA,
+          estadoCaso: EstadoCaso.PERDIDA,
+          estadoPublicacion: EstadoPublicacion.ACTIVO,
           mascota: { especie: 'PERRO', color: 'Blanco' },
           ubicacion: { type: 'Point', coordinates: [-101.19, 19.7] },
           fechaEvento: new Date(),
@@ -207,6 +219,99 @@ describe('AiService (TAREA-S4-07 / RF-31 / RB-24)', () => {
     expect(result.sourceSummary.tipoReporteBuscado).toBe(
       TipoReporte.ENCONTRADA,
     );
+    expect(mockFind).toHaveBeenCalledWith(
+      expect.objectContaining({
+        estadoPublicacion: EstadoPublicacion.ACTIVO,
+        estadoCaso: { $ne: EstadoCaso.REUNIDA_CON_SU_FAMILIA },
+        tipoReporte: TipoReporte.ENCONTRADA,
+      }),
+    );
+  });
+
+  it('debe rechazar reportes base inactivos, cerrados o ya reunificados y coordenadas inválidas', async () => {
+    mockFindById.mockReturnValueOnce({
+      lean: () => ({
+        exec: jest.fn().mockResolvedValue({
+          _id: new Types.ObjectId(baseId),
+          tipoReporte: TipoReporte.PERDIDA,
+          estadoCaso: EstadoCaso.PERDIDA,
+          estadoPublicacion: EstadoPublicacion.INACTIVO,
+          mascota: { especie: 'PERRO' },
+          ubicacion: { type: 'Point', coordinates: [-101.19, 19.7] },
+        }),
+      }),
+    });
+
+    await expect(
+      service.getMatchSuggestions({ reporteId: baseId }),
+    ).rejects.toThrow(BadRequestException);
+
+    mockFindById.mockReturnValueOnce({
+      lean: () => ({
+        exec: jest.fn().mockResolvedValue({
+          _id: new Types.ObjectId(baseId),
+          tipoReporte: TipoReporte.PERDIDA,
+          estadoCaso: EstadoCaso.REUNIDA_CON_SU_FAMILIA,
+          estadoPublicacion: EstadoPublicacion.ACTIVO,
+          mascota: { especie: 'PERRO' },
+          ubicacion: { type: 'Point', coordinates: [-101.19, 19.7] },
+        }),
+      }),
+    });
+
+    await expect(
+      service.getMatchSuggestions({ reporteId: baseId }),
+    ).rejects.toThrow(BadRequestException);
+
+    await expect(
+      service.getMatchSuggestions({
+        mascota: { especie: 'PERRO' },
+        ubicacion: { type: 'Point', coordinates: [-999, 19.7] },
+      }),
+    ).rejects.toThrow(BadRequestException);
+  });
+
+  it('no debe exponer contactoReferencia ni usuarioId en las sugerencias retornadas', async () => {
+    mockFind.mockReturnValue({
+      sort: () => ({
+        limit: () => ({
+          lean: () => ({
+            exec: jest.fn().mockResolvedValue([
+              {
+                _id: new Types.ObjectId(matchCloseId),
+                usuarioId: '11111111-1111-4111-8111-111111111101',
+                contactoReferencia: '443-999-8877 / casa@privado.mx',
+                tipoReporte: TipoReporte.ENCONTRADA,
+                estadoCaso: EstadoCaso.ENCONTRADA,
+                estadoPublicacion: EstadoPublicacion.ACTIVO,
+                mascota: {
+                  nombre: 'Toby',
+                  especie: 'PERRO',
+                  color: 'Café',
+                  fotos: [],
+                },
+                ubicacion: { type: 'Point', coordinates: [-101.19123, 19.70234] },
+                fechaEvento: new Date('2026-11-27T12:00:00.000Z'),
+              },
+            ]),
+          }),
+        }),
+      }),
+    });
+
+    const response = await service.getMatchSuggestions({
+      tipoReporte: TipoReporte.PERDIDA,
+      mascota: { especie: 'PERRO', color: 'Café' },
+      ubicacion: { type: 'Point', coordinates: [-101.19, 19.7] },
+    });
+
+    expect(response.suggestions).toHaveLength(1);
+    const suggestion = response.suggestions[0] as Record<string, unknown>;
+    expect(suggestion.contactoReferencia).toBeUndefined();
+    expect(suggestion.usuarioId).toBeUndefined();
+    expect(response.suggestions[0].ubicacionAproximada?.coordinates).toEqual([
+      -101.19, 19.7,
+    ]);
   });
 
   it('debe rechazar con NotFoundException si reporteId no existe y BadRequestException si faltan datos requeridos', async () => {
@@ -223,5 +328,44 @@ describe('AiService (TAREA-S4-07 / RF-31 / RB-24)', () => {
     await expect(service.getMatchSuggestions({})).rejects.toThrow(
       BadRequestException,
     );
+  });
+
+  it('AiController debe proteger match-suggestions con JwtAuthGuard y AiRateLimitGuard', () => {
+    const guards = Reflect.getMetadata(
+      GUARDS_METADATA,
+      AiController.prototype.getMatchSuggestions,
+    );
+    expect(guards).toEqual([JwtAuthGuard, AiRateLimitGuard]);
+  });
+
+  it('AiRateLimitGuard limita a 15 solicitudes por minuto por usuario y responde 429 con Retry-After', () => {
+    const guard = new AiRateLimitGuard();
+    const setHeader = jest.fn();
+
+    const makeCtx = (userId: string) =>
+      ({
+        switchToHttp: () => ({
+          getRequest: () => ({ user: { userId }, ip: '127.0.0.1' }),
+          getResponse: () => ({ setHeader }),
+        }),
+      }) as unknown as ExecutionContext;
+
+    for (let i = 0; i < AiRateLimitGuard.MAX_REQUESTS; i++) {
+      expect(guard.canActivate(makeCtx('user-a'))).toBe(true);
+    }
+
+    try {
+      guard.canActivate(makeCtx('user-a'));
+      fail('Debió lanzar 429 Too Many Requests');
+    } catch (err) {
+      expect(err).toBeInstanceOf(HttpException);
+      expect((err as HttpException).getStatus()).toBe(
+        HttpStatus.TOO_MANY_REQUESTS,
+      );
+      expect(setHeader).toHaveBeenCalledWith('Retry-After', expect.any(String));
+    }
+
+    // Otro usuario conserva su propia cuota independiente
+    expect(guard.canActivate(makeCtx('user-b'))).toBe(true);
   });
 });

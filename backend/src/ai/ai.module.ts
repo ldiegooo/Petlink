@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { MongooseModule } from '@nestjs/mongoose';
 import { AiController } from './ai.controller';
+import { AiRateLimitGuard } from './ai-rate-limit.guard';
 import { AiService } from './ai.service';
 import {
   ReporteMascota,
@@ -14,7 +15,7 @@ import {
     ]),
   ],
   controllers: [AiController],
-  providers: [AiService],
+  providers: [AiService, AiRateLimitGuard],
   exports: [AiService],
 })
 export class AiModule {}

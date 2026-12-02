@@ -32,7 +32,9 @@ backend/src/generated/
 *.bson
 *.dump
 Backup_*/
+backend/backups/
 *.tar.gz
+*.json.gz
 
 # 5. Archivos del sistema y configuraciones locales
 .DS_Store

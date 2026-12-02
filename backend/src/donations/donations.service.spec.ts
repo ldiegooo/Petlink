@@ -1,6 +1,7 @@
 import {
   ConflictException,
   NotFoundException,
+  ServiceUnavailableException,
   UnauthorizedException,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
@@ -46,6 +47,8 @@ describe('DonationsService (TAREA-S4-01 & TAREA-S4-02)', () => {
         findUnique: jest.fn(),
         findMany: jest.fn(),
       },
+      $queryRaw: jest.fn().mockResolvedValue([{ id: DONATION_ID }]),
+      $transaction: jest.fn((fn: (tx: any) => Promise<any>) => fn(prismaMock)),
     };
 
     const envMap: Record<string, string> = {
@@ -145,20 +148,61 @@ describe('DonationsService (TAREA-S4-01 & TAREA-S4-02)', () => {
         expect.objectContaining({
           donationId: DONATION_ID,
           amount: 250,
-          notificationUrl: 'https://api.petlink.example.com/api/v1/donations/webhook',
+          notificationUrl:
+            'https://api.petlink.example.com/api/v1/donations/webhook',
         }),
       );
+    });
+
+    it('marca la donación como CANCELADA si falla Mercado Pago al crear la preferencia (evita PENDIENTE huérfana)', async () => {
+      prismaMock.shelter.findUnique.mockResolvedValue({
+        id: SHELTER_ID,
+        name: 'Refugio Morelia Aprobado',
+        status: 'APROBADO',
+      });
+      prismaMock.donation.create.mockResolvedValue({
+        id: DONATION_ID,
+        shelterId: SHELTER_ID,
+        donorId: DONOR_USER.userId,
+        amount: 250,
+        currency: 'MXN',
+        status: 'PENDIENTE',
+      });
+      mpClientMock.createPreference.mockRejectedValue(
+        new Error('Mercado Pago timeout'),
+      );
+      prismaMock.donation.update.mockResolvedValue({
+        id: DONATION_ID,
+        status: 'CANCELADA',
+      });
+
+      await expect(
+        service.createCheckout(
+          { shelterId: SHELTER_ID, amount: 250 },
+          DONOR_USER,
+        ),
+      ).rejects.toThrow(ServiceUnavailableException);
+
+      expect(prismaMock.donation.update).toHaveBeenCalledWith({
+        where: { id: DONATION_ID },
+        data: {
+          status: 'CANCELADA',
+          mpStatus: 'checkout_creation_failed',
+        },
+      });
     });
   });
 
   describe('handleWebhook (RF-17, RB-06)', () => {
+    const freshTs = () => String(Math.floor(Date.now() / 1000));
+
     it('rechaza firma x-signature inválida con UnauthorizedException', async () => {
       await expect(
         service.handleWebhook(
           { type: 'payment', data: { id: '99887766' } },
           { 'data.id': '99887766', type: 'payment' },
           {
-            xSignature: 'ts=1700000000,v1=deadbeef',
+            xSignature: `ts=${freshTs()},v1=${'a'.repeat(64)}`,
             xRequestId: 'req-001',
           },
         ),
@@ -167,10 +211,27 @@ describe('DonationsService (TAREA-S4-01 & TAREA-S4-02)', () => {
       expect(mpClientMock.getPaymentById).not.toHaveBeenCalled();
     });
 
-    it('concilia pago aprobado consultando directamente a Mercado Pago y actualiza donación', async () => {
+    it('rechaza notificaciones expiradas (replay attack) aunque la firma HMAC coincida', async () => {
+      const paymentId = '99887766';
+      const requestId = 'req-replay';
+      const expiredTs = String(Math.floor(Date.now() / 1000) - 600);
+      const sig = signWebhook(paymentId, requestId, expiredTs);
+
+      await expect(
+        service.handleWebhook(
+          { type: 'payment', data: { id: paymentId } },
+          { 'data.id': paymentId, type: 'payment' },
+          { xSignature: sig, xRequestId: requestId },
+        ),
+      ).rejects.toThrow(UnauthorizedException);
+
+      expect(mpClientMock.getPaymentById).not.toHaveBeenCalled();
+    });
+
+    it('concilia pago aprobado consultando directamente a Mercado Pago, valida monto/moneda y bloquea fila', async () => {
       const paymentId = '99887766';
       const requestId = 'req-002';
-      const ts = '1732900000';
+      const ts = freshTs();
       const sig = signWebhook(paymentId, requestId, ts);
 
       mpClientMock.getPaymentById.mockResolvedValue({
@@ -179,10 +240,13 @@ describe('DonationsService (TAREA-S4-01 & TAREA-S4-02)', () => {
         statusDetail: 'accredited',
         externalReference: DONATION_ID,
         transactionAmount: 250,
+        currencyId: 'MXN',
       });
 
       prismaMock.donation.findUnique.mockResolvedValue({
         id: DONATION_ID,
+        amount: 250,
+        currency: 'MXN',
         status: 'PENDIENTE',
         mpPaymentId: null,
         confirmedAt: null,
@@ -205,13 +269,64 @@ describe('DonationsService (TAREA-S4-01 & TAREA-S4-02)', () => {
       expect(res.idempotent).toBe(false);
       expect(res.status).toBe('APROBADA');
       expect(mpClientMock.getPaymentById).toHaveBeenCalledWith(paymentId);
+      expect(prismaMock.$queryRaw).toHaveBeenCalledTimes(1);
       expect(prismaMock.donation.update).toHaveBeenCalledTimes(1);
     });
 
-    it('garantiza idempotencia ante reintentos duplicados del webhook', async () => {
+    it('rechaza con ConflictException si el monto o la moneda de Mercado Pago no coinciden con la donación', async () => {
+      const paymentId = '99887767';
+      const requestId = 'req-mismatch';
+      const ts = freshTs();
+      const sig = signWebhook(paymentId, requestId, ts);
+
+      mpClientMock.getPaymentById.mockResolvedValueOnce({
+        id: paymentId,
+        status: 'approved',
+        externalReference: DONATION_ID,
+        transactionAmount: 20, // discrepancia frente a 250
+        currencyId: 'MXN',
+      });
+
+      prismaMock.donation.findUnique.mockResolvedValue({
+        id: DONATION_ID,
+        amount: 250,
+        currency: 'MXN',
+        status: 'PENDIENTE',
+        mpPaymentId: null,
+        confirmedAt: null,
+      });
+
+      await expect(
+        service.handleWebhook(
+          { type: 'payment', data: { id: paymentId } },
+          { 'data.id': paymentId, type: 'payment' },
+          { xSignature: sig, xRequestId: requestId },
+        ),
+      ).rejects.toThrow(ConflictException);
+      expect(prismaMock.donation.update).not.toHaveBeenCalled();
+
+      mpClientMock.getPaymentById.mockResolvedValueOnce({
+        id: paymentId,
+        status: 'approved',
+        externalReference: DONATION_ID,
+        transactionAmount: 250,
+        currencyId: 'USD', // moneda distinta
+      });
+
+      await expect(
+        service.handleWebhook(
+          { type: 'payment', data: { id: paymentId } },
+          { 'data.id': paymentId, type: 'payment' },
+          { xSignature: sig, xRequestId: requestId },
+        ),
+      ).rejects.toThrow(ConflictException);
+      expect(prismaMock.donation.update).not.toHaveBeenCalled();
+    });
+
+    it('garantiza idempotencia ante reintentos duplicados del webhook y evita degradar APROBADA', async () => {
       const paymentId = '99887766';
       const requestId = 'req-003';
-      const ts = '1732900100';
+      const ts = freshTs();
       const sig = signWebhook(paymentId, requestId, ts);
 
       mpClientMock.getPaymentById.mockResolvedValue({
@@ -219,10 +334,14 @@ describe('DonationsService (TAREA-S4-01 & TAREA-S4-02)', () => {
         status: 'approved',
         statusDetail: 'accredited',
         externalReference: DONATION_ID,
+        transactionAmount: 250,
+        currencyId: 'MXN',
       });
 
       prismaMock.donation.findUnique.mockResolvedValue({
         id: DONATION_ID,
+        amount: 250,
+        currency: 'MXN',
         status: 'APROBADA',
         mpPaymentId: paymentId,
         confirmedAt: new Date('2026-11-29T20:00:00.000Z'),

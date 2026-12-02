@@ -46,4 +46,15 @@ export class AuthController {
   me(@CurrentUser() user: AuthenticatedUser) {
     return { user };
   }
+
+  /**
+   * Libera la sesión activa en PostgreSQL únicamente si el `session_id` del
+   * JWT coincide con la sesión vigente del usuario.
+   */
+  @Post('logout')
+  @UseGuards(SupabaseTokenGuard)
+  @HttpCode(HttpStatus.OK)
+  logout(@Req() req: RequestWithSupabaseClaims) {
+    return this.authService.logout(req.supabaseClaims as SupabaseJwtClaims);
+  }
 }
