@@ -143,14 +143,14 @@ export const RegisterShelterModal = ({
               </h3>
               <p className="text-sm text-gray-600 max-w-md mx-auto leading-relaxed">
                 El refugio <strong className="text-gray-900">{name}</strong> ha quedado registrado
-                en estado <span className="font-bold text-amber-700">PENDIENTE</span> de verificación administrativa (RF-02, RF-03).
+                en estado <span className="font-bold text-amber-700">PENDIENTE</span> de verificación administrativa.
               </p>
             </div>
 
             <div className="p-4 bg-emerald-50 rounded-2xl border border-emerald-100 text-xs text-emerald-800 text-left space-y-1.5 max-w-md mx-auto">
               <div className="flex items-center gap-1.5 font-bold">
                 <ShieldCheck className="w-4 h-4 text-emerald-600" />
-                <span>Verificación Administrativa (RB-01, RB-02)</span>
+                <span>Verificación Administrativa</span>
               </div>
               <p className="text-emerald-700 leading-relaxed">
                 Una vez aprobado por el Administrador, podrás publicar mascotas en adopción con control veterinario y gestionar tu red de rescatistas afiliados.
@@ -175,13 +175,13 @@ export const RegisterShelterModal = ({
             <div className="px-6 pt-6 pb-4 sm:px-7 sm:pt-7 pr-14 border-b border-gray-100 shrink-0">
               <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-petlink-green-50 text-petlink-green-700 border border-petlink-green-200 mb-2">
                 <Home className="w-3.5 h-3.5" />
-                <span>Registro Oficial de Refugio (RF-02)</span>
+                <span>Registro Oficial de Refugio</span>
               </div>
               <h2 className="text-2xl font-bold text-gray-900">
                 Solicitar Registro de Refugio
               </h2>
               <p className="text-xs text-gray-500 mt-1">
-                Disponible para organizaciones y rescatistas independientes. Asume el cargo de Responsable Principal (RB-02).
+                Disponible para organizaciones y rescatistas independientes. Asume el cargo de Responsable Principal.
               </p>
             </div>
 

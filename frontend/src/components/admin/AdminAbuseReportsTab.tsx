@@ -455,7 +455,7 @@ export const AdminAbuseReportsTab = () => {
                 <div className="p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-950 flex items-start gap-2">
                   <AlertTriangle className="w-4 h-4 text-amber-700 shrink-0 mt-0.5" />
                   <span>
-                    Estás por marcar esta denuncia como <strong>{targetStatus}</strong>. Documenta observaciones claras para conservar la trazabilidad administrativa (RF-23).
+                    Estás por marcar esta denuncia como <strong>{targetStatus}</strong>. Documenta observaciones claras para conservar la trazabilidad administrativa.
                   </span>
                 </div>
               )}

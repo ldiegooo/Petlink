@@ -122,7 +122,7 @@ export const MyDonationsPanel = ({
             <div>
               <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-petlink-green-50 text-petlink-green-700 border border-petlink-green-200 mb-2">
                 <Heart className="w-3.5 h-3.5" />
-                <span>Historial de Donaciones (RF-16, RF-17)</span>
+                <span>Historial de Donaciones</span>
               </div>
               <h1 className="text-3xl font-extrabold text-gray-900 tracking-tight">
                 Mis donaciones

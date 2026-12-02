@@ -1,5 +1,19 @@
 import { useState } from 'react';
-import { PawPrint, Menu, X, Plus, LogOut, User as UserIcon, Shield, ShieldAlert, Home, Heart, HeartHandshake, FileText, Gift } from 'lucide-react';
+import {
+  PawPrint,
+  Menu,
+  X,
+  Plus,
+  LogOut,
+  User as UserIcon,
+  Shield,
+  ShieldAlert,
+  Home,
+  Heart,
+  HeartHandshake,
+  FileText,
+  Gift,
+} from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 
 export type AppView =
@@ -8,6 +22,7 @@ export type AppView =
   | 'my-adoptions'
   | 'my-donations'
   | 'shelters'
+  | 'care'
   | 'shelter-dashboard'
   | 'rescuer-panel'
   | 'citizen-moderation'
@@ -28,13 +43,14 @@ export const Navbar = ({
   onNavigate,
 }: NavbarProps) => {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const { profile, signOut } = useAuth();
+  const { profile, hasRealSession, isConfigured, signOut } = useAuth();
+  const isAuthorizedUser = Boolean(profile) && (hasRealSession || !isConfigured);
 
   const navLinks = [
     { label: 'Buscar mascotas', href: '#reportes', view: 'home' as const },
-    { label: 'Adopciones', href: '#adopciones', view: 'adoptions' as const },
-    { label: 'Refugios', href: '#refugios', view: 'shelters' as const },
-    { label: 'Cuidados', href: '#como-funciona', view: 'home' as const },
+    { label: 'Adopciones', href: '/adopciones', view: 'adoptions' as const },
+    { label: 'Refugios', href: '/refugios', view: 'shelters' as const },
+    { label: 'Cuidados', href: '/cuidados', view: 'care' as const },
   ];
 
   // Accesos según el rol que devuelve el backend. Ocultarlos es solo UX:
@@ -99,20 +115,25 @@ export const Navbar = ({
 
           {/* Desktop Nav Links */}
           <nav className="hidden md:flex items-center gap-4 lg:gap-6 flex-wrap">
-            {navLinks.map((link) => (
-              <a
-                key={link.label}
-                href={link.href}
-                onClick={(e) => handleLinkClick(e, link)}
-                className={`text-sm font-medium whitespace-nowrap transition-colors ${
-                  currentView === link.view && (link.view === 'adoptions' || link.view === 'shelters')
-                    ? 'text-petlink-green-700 font-bold border-b-2 border-petlink-green-600 pb-0.5'
-                    : 'text-gray-700 hover:text-petlink-green-700'
-                }`}
-              >
-                {link.label}
-              </a>
-            ))}
+            {navLinks.map((link) => {
+              const isActivePageLink =
+                currentView === link.view &&
+                (link.view === 'adoptions' || link.view === 'shelters' || link.view === 'care');
+              return (
+                <a
+                  key={link.label}
+                  href={link.href}
+                  onClick={(e) => handleLinkClick(e, link)}
+                  className={`text-sm font-medium whitespace-nowrap transition-colors ${
+                    isActivePageLink
+                      ? 'text-petlink-green-700 font-bold border-b-2 border-petlink-green-600 pb-0.5'
+                      : 'text-gray-700 hover:text-petlink-green-700'
+                  }`}
+                >
+                  {link.label}
+                </a>
+              );
+            })}
           </nav>
         </div>
 
@@ -124,13 +145,17 @@ export const Navbar = ({
               key={view}
               type="button"
               onClick={() => onNavigate && onNavigate(view)}
-              className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-full text-xs font-semibold border whitespace-nowrap transition-all shrink-0 ${
+              className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-full text-xs font-semibold border whitespace-nowrap transition-all shrink-0 cursor-pointer ${
                 currentView === view
                   ? 'bg-petlink-green-50 border-petlink-green-300 text-petlink-green-800'
                   : 'bg-white border-gray-200 text-gray-700 hover:bg-gray-50'
               }`}
             >
-              <Icon className={`w-3.5 h-3.5 shrink-0 ${view === 'admin-panel' ? 'text-purple-600' : 'text-petlink-green-600'}`} />
+              <Icon
+                className={`w-3.5 h-3.5 shrink-0 ${
+                  view === 'admin-panel' ? 'text-purple-600' : 'text-petlink-green-600'
+                }`}
+              />
               <span>{label}</span>
             </button>
           ))}
@@ -143,7 +168,10 @@ export const Navbar = ({
                 ) : (
                   <UserIcon className="w-4 h-4 text-petlink-green-700 shrink-0" />
                 )}
-                <span className="text-xs font-semibold text-gray-800 truncate max-w-[130px] lg:max-w-[170px]" title={profile.nombre}>
+                <span
+                  className="text-xs font-semibold text-gray-800 truncate max-w-[130px] lg:max-w-[170px]"
+                  title={profile.nombre}
+                >
                   {profile.nombre}
                 </span>
                 <span className="text-[10px] uppercase font-bold text-gray-600 bg-gray-200/90 px-1.5 py-0.5 rounded shrink-0">
@@ -151,8 +179,9 @@ export const Navbar = ({
                 </span>
               </div>
               <button
+                type="button"
                 onClick={handleLogout}
-                className="p-2 text-gray-500 hover:text-red-600 transition-colors rounded-lg hover:bg-gray-50 shrink-0"
+                className="p-2 text-gray-500 hover:text-red-600 transition-colors rounded-lg hover:bg-gray-50 shrink-0 cursor-pointer"
                 title="Cerrar sesión"
               >
                 <LogOut className="w-4 h-4" />
@@ -160,25 +189,40 @@ export const Navbar = ({
             </div>
           ) : (
             <button
+              type="button"
               onClick={onOpenAuthModal}
-              className="text-sm font-semibold text-gray-700 hover:text-petlink-green-700 px-3 py-2 whitespace-nowrap transition-colors shrink-0"
+              className="text-sm font-semibold text-gray-700 hover:text-petlink-green-700 px-3 py-2 whitespace-nowrap transition-colors shrink-0 cursor-pointer"
             >
               Iniciar sesión
             </button>
           )}
 
-          <button
-            onClick={onOpenReportModal}
-            className="inline-flex items-center gap-1.5 bg-petlink-green-600 hover:bg-petlink-green-700 text-white px-4 py-2 rounded-full font-medium text-xs lg:text-sm whitespace-nowrap transition-colors shadow-sm hover:shadow shrink-0"
-          >
-            <span>Reportar mascota</span>
-            <Plus className="w-4 h-4 shrink-0" />
-          </button>
+          {isAuthorizedUser && (
+            <button
+              type="button"
+              onClick={onOpenReportModal}
+              className="inline-flex items-center gap-1.5 bg-petlink-green-600 hover:bg-petlink-green-700 text-white px-4 py-2 rounded-full font-semibold text-xs lg:text-sm whitespace-nowrap transition-colors shadow-sm hover:shadow shrink-0 cursor-pointer"
+            >
+              <span>Publicar denuncia</span>
+              <Plus className="w-4 h-4 shrink-0" />
+            </button>
+          )}
         </div>
 
-        {/* Mobile menu button */}
+        {/* Mobile actions + menu button */}
         <div className="flex md:hidden items-center gap-2">
+          {isAuthorizedUser && (
+            <button
+              type="button"
+              onClick={onOpenReportModal}
+              className="inline-flex items-center gap-1 bg-petlink-green-600 hover:bg-petlink-green-700 text-white px-3 py-1.5 rounded-full font-semibold text-xs whitespace-nowrap transition-colors shadow-xs shrink-0"
+            >
+              <span>Publicar denuncia</span>
+              <Plus className="w-3.5 h-3.5 shrink-0" />
+            </button>
+          )}
           <button
+            type="button"
             onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
             className="p-2 rounded-xl text-gray-600 hover:text-gray-900 hover:bg-gray-100 focus:outline-none"
             aria-label="Menú principal"
@@ -200,7 +244,11 @@ export const Navbar = ({
                   handleLinkClick(e, link);
                   setMobileMenuOpen(false);
                 }}
-                className="text-base font-medium text-gray-700 hover:text-petlink-green-700 py-2 border-b border-gray-50"
+                className={`text-base py-2 border-b border-gray-50 ${
+                  currentView === link.view && link.view !== 'home'
+                    ? 'font-bold text-petlink-green-700'
+                    : 'font-medium text-gray-700 hover:text-petlink-green-700'
+                }`}
               >
                 {link.label}
               </a>
@@ -234,8 +282,9 @@ export const Navbar = ({
                   </div>
                 </div>
                 <button
+                  type="button"
                   onClick={() => {
-                    handleLogout();
+                    void handleLogout();
                     setMobileMenuOpen(false);
                   }}
                   className="text-xs text-red-600 font-medium px-2 py-1 bg-white border border-red-200 rounded-lg"
@@ -245,6 +294,7 @@ export const Navbar = ({
               </div>
             ) : (
               <button
+                type="button"
                 onClick={() => {
                   setMobileMenuOpen(false);
                   onOpenAuthModal();
@@ -255,16 +305,19 @@ export const Navbar = ({
               </button>
             )}
 
-            <button
-              onClick={() => {
-                setMobileMenuOpen(false);
-                onOpenReportModal();
-              }}
-              className="w-full inline-flex items-center justify-center gap-2 bg-petlink-green-600 text-white py-2.5 rounded-xl font-medium text-sm shadow-sm"
-            >
-              <span>Reportar mascota</span>
-              <Plus className="w-4 h-4" />
-            </button>
+            {isAuthorizedUser && (
+              <button
+                type="button"
+                onClick={() => {
+                  setMobileMenuOpen(false);
+                  onOpenReportModal();
+                }}
+                className="w-full inline-flex items-center justify-center gap-2 bg-petlink-green-600 text-white py-2.5 rounded-xl font-semibold text-sm shadow-sm"
+              >
+                <span>Publicar denuncia</span>
+                <Plus className="w-4 h-4" />
+              </button>
+            )}
           </div>
         </div>
       )}

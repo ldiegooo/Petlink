@@ -535,7 +535,7 @@ export const AdminPanel = ({ onBackToHome }: AdminPanelProps) => {
                 </select>
               </label>
               <span className="text-xs text-gray-500">
-                La validación de un avistamiento no modifica automáticamente el estado del reporte (RF-27, RB-08).
+                La validación de un avistamiento no modifica automáticamente el estado del reporte.
               </span>
             </div>
 

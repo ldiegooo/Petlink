@@ -367,7 +367,7 @@ export const InteractivePetMap = ({
 
                   <div className="mt-1.5 pt-1.5 border-t border-gray-100 flex items-center justify-between gap-1">
                     <span className="text-[10px] text-gray-500 font-medium">
-                      Zona aproximada (RNF-11)
+                      Zona aproximada
                     </span>
                     {onSelectReport && (
                       <button
@@ -482,7 +482,7 @@ export const InteractivePetMap = ({
 
                   <div className="pt-1.5 border-t border-gray-100 flex items-center justify-between gap-2">
                     <span className="text-[10px] text-gray-500 font-medium">
-                      Zona aproximada (RNF-11)
+                      Zona aproximada
                     </span>
                     {parentReport && onSelectReport && (
                       <button
@@ -657,7 +657,7 @@ export const InteractivePetMap = ({
                   </div>
                   <div className="flex items-center gap-1.5 text-white/75">
                     <span className="w-3 h-3 rounded-full border border-dashed border-emerald-300 inline-block"></span>
-                    <span>Zona aprox. (Privacidad RNF-11)</span>
+                    <span>Zona aprox. (Privacidad)</span>
                   </div>
                 </div>
 

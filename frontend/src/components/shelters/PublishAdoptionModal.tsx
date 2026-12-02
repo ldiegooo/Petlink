@@ -258,7 +258,7 @@ export const PublishAdoptionModal = ({
             <div>
               <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-petlink-green-50 text-petlink-green-700 border border-petlink-green-200 mb-2">
                 <Sparkles className="w-3.5 h-3.5" />
-                <span>Publicación de Adopción (RF-04, RB-02)</span>
+                <span>Publicación de Adopción</span>
               </div>
               <h2 className="text-2xl font-bold text-gray-900">
                 Publicar Mascota en Adopción
@@ -430,7 +430,7 @@ export const PublishAdoptionModal = ({
             {/* Indicadores de Convivencia (RF-07) */}
             <div className="space-y-2 pt-2 border-t border-gray-100">
               <label className="text-xs font-bold text-gray-900">
-                Compatibilidad de Convivencia (RF-07)
+                Compatibilidad de Convivencia
               </label>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
@@ -520,7 +520,7 @@ export const PublishAdoptionModal = ({
             <div className="space-y-2 pt-2 border-t border-gray-100">
               <label className="text-xs font-bold text-gray-900 flex items-center gap-1.5">
                 <Stethoscope className="w-3.5 h-3.5 text-petlink-green-600" />
-                <span>Antecedentes Médicos (RF-06)</span>
+                <span>Antecedentes Médicos</span>
               </label>
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">

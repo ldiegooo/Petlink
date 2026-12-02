@@ -233,7 +233,7 @@ export const AdoptionsCatalog = ({
             <div>
               <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-petlink-green-50 text-petlink-green-700 border border-petlink-green-200 mb-2">
                 <Sparkles className="w-3.5 h-3.5" />
-                <span>Adopción Responsable Verificada (RF-05, RNF-05)</span>
+                <span>Adopción Responsable Verificada</span>
               </div>
               <h1 className="text-3xl sm:text-4xl font-extrabold text-gray-900 tracking-tight">
                 Catálogo de Adopciones

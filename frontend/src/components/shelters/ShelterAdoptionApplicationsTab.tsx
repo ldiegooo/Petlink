@@ -187,7 +187,7 @@ export const ShelterAdoptionApplicationsTab = ({
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h3 className="text-lg font-bold text-gray-900">
-            Solicitudes de Adopción Recibidas (RF-09, RF-11, RB-05)
+            Solicitudes de Adopción Recibidas
           </h3>
           <p className="text-xs text-gray-500">
             Evalúa los cuestionarios de hogar y compromiso enviados por postulantes y da seguimiento postadopción a las adopciones aprobadas.
@@ -209,7 +209,7 @@ export const ShelterAdoptionApplicationsTab = ({
         <div className="p-3.5 rounded-2xl bg-amber-50 border border-amber-200 text-xs text-amber-900 flex items-start gap-2.5">
           <AlertTriangle className="w-4 h-4 text-amber-700 shrink-0 mt-0.5" />
           <span>
-            <strong>Restricción operativa (RB-22):</strong> mientras el refugio permanezca en estado{' '}
+            <strong>Restricción operativa:</strong> mientras el refugio permanezca en estado{' '}
             <strong>{shelterStatus}</strong>, no es posible pasar solicitudes a{' '}
             <strong>EN_REVISION</strong> ni aprobar adopciones.
           </span>
@@ -430,7 +430,7 @@ export const ShelterAdoptionApplicationsTab = ({
                       <div className="p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-950 flex items-start gap-2">
                         <AlertTriangle className="w-4 h-4 text-amber-700 shrink-0 mt-0.5" />
                         <span>
-                          <strong>Advertencia importante (RB-05 / RB-22):</strong> al aprobar esta solicitud,{' '}
+                          <strong>Advertencia importante:</strong> al aprobar esta solicitud,{' '}
                           <strong>{app.pet.name}</strong> pasará automáticamente a estado{' '}
                           <strong>ADOPTADO</strong> y{' '}
                           {competingCount > 0

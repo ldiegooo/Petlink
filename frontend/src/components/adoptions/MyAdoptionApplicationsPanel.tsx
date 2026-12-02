@@ -161,7 +161,7 @@ export const MyAdoptionApplicationsPanel = ({
             <div>
               <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-petlink-green-50 text-petlink-green-700 border border-petlink-green-200 mb-2">
                 <ClipboardList className="w-3.5 h-3.5" />
-                <span>Seguimiento de Adopción Responsable (RF-08, RF-09, RF-12)</span>
+                <span>Seguimiento de Adopción Responsable</span>
               </div>
               <h1 className="text-3xl font-extrabold text-gray-900 tracking-tight">
                 Mis solicitudes de adopción

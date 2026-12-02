@@ -103,7 +103,7 @@ export const ShelterDonationsTab = ({
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h3 className="text-lg font-bold text-gray-900">
-            Donaciones Recibidas (RF-16, RF-17)
+            Donaciones Recibidas
           </h3>
           <p className="text-xs text-gray-500">
             Registro oficial de aportaciones recibidas por {shelterName} y conciliadas automáticamente mediante Mercado Pago.

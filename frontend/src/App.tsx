@@ -7,7 +7,6 @@ import { QuickSearch } from './components/home/QuickSearch';
 import { RecentReports } from './components/home/RecentReports';
 import { HowItWorks } from './components/home/HowItWorks';
 import { AdoptionsSection } from './components/home/AdoptionsSection';
-import { AlertBanner } from './components/home/AlertBanner';
 import { ReportModal } from './components/modals/ReportModal';
 import { DetailModal } from './components/modals/DetailModal';
 import { AuthModal } from './components/modals/AuthModal';
@@ -23,6 +22,7 @@ import { AdoptionsCatalog } from './components/adoptions/AdoptionsCatalog';
 import { MyAdoptionApplicationsPanel } from './components/adoptions/MyAdoptionApplicationsPanel';
 import { MyDonationsPanel } from './components/donations/MyDonationsPanel';
 import { PublicSheltersDirectory } from './components/shelters/PublicSheltersDirectory';
+import { PetCareSection } from './components/care/PetCareSection';
 import { ShelterDashboard } from './components/shelters/ShelterDashboard';
 import { RescuerPanel } from './components/rescuers/RescuerPanel';
 import { CitizenModerationPanel } from './components/moderation/CitizenModerationPanel';
@@ -45,6 +45,7 @@ function getViewFromPathname(pathname: string): AppView {
   if (normalized === '/mis-adopciones') return 'my-adoptions';
   if (normalized === '/mis-donaciones') return 'my-donations';
   if (normalized === '/refugios') return 'shelters';
+  if (normalized === '/cuidados') return 'care';
   if (normalized === '/mi-refugio') return 'shelter-dashboard';
   if (normalized === '/rescatistas') return 'rescuer-panel';
   if (normalized === '/denuncias') return 'citizen-moderation';
@@ -58,6 +59,7 @@ function getPathnameFromView(view: AppView): string {
   if (view === 'my-adoptions') return '/mis-adopciones';
   if (view === 'my-donations') return '/mis-donaciones';
   if (view === 'shelters') return '/refugios';
+  if (view === 'care') return '/cuidados';
   if (view === 'shelter-dashboard') return '/mi-refugio';
   if (view === 'rescuer-panel') return '/rescatistas';
   if (view === 'citizen-moderation') return '/denuncias';
@@ -187,8 +189,28 @@ export default function App() {
   }, []);
 
   // Avisar si la cuenta no pudo darse de alta en el backend o si la sesión fue desplazada por otro dispositivo
-  const { hasRealSession, backendSyncError, sessionRevokedMessage, clearSessionRevokedMessage } = useAuth();
+  const {
+    hasRealSession,
+    isConfigured,
+    backendSyncError,
+    sessionRevokedMessage,
+    clearSessionRevokedMessage,
+  } = useAuth();
   const [authModalNotice, setAuthModalNotice] = useState<string | null>(null);
+
+  const handleOpenReportModal = useCallback(
+    (initialKind: ReportKind = 'lost') => {
+      if (isConfigured && !hasRealSession) {
+        setAuthModalNotice(
+          'Inicia sesión con tu cuenta de PETLINK para publicar una denuncia de mascota perdida o encontrada.'
+        );
+        setIsAuthModalOpen(true);
+        return;
+      }
+      setReportModalMode(initialKind);
+    },
+    [hasRealSession, isConfigured]
+  );
 
   const handleOpenAdoptionApplication = useCallback(
     (pet: AdoptionPet) => {
@@ -352,7 +374,7 @@ export default function App() {
     <div className="min-h-screen flex flex-col bg-white">
       {/* Navbar */}
       <Navbar
-        onOpenReportModal={() => setReportModalMode('lost')}
+        onOpenReportModal={() => handleOpenReportModal('lost')}
         onOpenAuthModal={() => setIsAuthModalOpen(true)}
         currentView={currentView}
         onNavigate={navigateToView}
@@ -451,6 +473,12 @@ export default function App() {
             onOpenShelterDashboard={() => navigateToView('shelter-dashboard')}
             onDonateToShelter={handleOpenDonationModal}
           />
+        ) : currentView === 'care' ? (
+          <PetCareSection
+            onBackToHome={() => navigateToView('home')}
+            onExploreAdoptions={() => navigateToView('adoptions')}
+            onExploreShelters={() => navigateToView('shelters')}
+          />
         ) : currentView === 'rescuer-panel' ? (
           <RescuerPanel onBackToHome={() => navigateToView('home')} />
         ) : currentView === 'citizen-moderation' ? (
@@ -463,7 +491,7 @@ export default function App() {
         ) : currentView === 'my-reports' ? (
           <MyReportsPanel
             onBackToHome={() => navigateToView('home')}
-            onOpenReportModal={() => setReportModalMode('lost')}
+            onOpenReportModal={() => handleOpenReportModal('lost')}
             onSelectReport={(r) => setSelectedReport(r)}
             onSearchAiMatches={ENABLE_AI_ASSISTANT_UI ? handleOpenAiSuggestions : undefined}
             onReportStatusChanged={(updatedReport) => {
@@ -506,7 +534,7 @@ export default function App() {
             />
 
             {/* Action Cards (Perdí / Encontré) */}
-            <ActionCards onTriggerReport={(kind) => setReportModalMode(kind)} />
+            <ActionCards onTriggerReport={(kind) => handleOpenReportModal(kind)} />
 
             {/* Quick Search */}
             <QuickSearch onSearch={handleQuickSearch} />
@@ -549,22 +577,13 @@ export default function App() {
               onViewAllAdoptions={() => navigateToView('adoptions')}
               onViewShelters={() => navigateToView('shelters')}
             />
-
-            {/* Alert Callout Banner */}
-            <AlertBanner
-              onRegisterAlerts={() =>
-                showToast(
-                  'Las alertas de proximidad geolocalizadas se notificarán dentro de la plataforma PETLINK y por correo registrado.'
-                )
-              }
-            />
           </>
         )}
       </main>
 
       {/* Footer */}
       <Footer
-        onOpenReportModal={() => setReportModalMode('lost')}
+        onOpenReportModal={() => handleOpenReportModal('lost')}
         onNotice={(msg) => showToast(msg)}
         onNavigate={navigateToView}
         onOpenInfoModal={(topic) => setLegalInfoTopic(topic)}

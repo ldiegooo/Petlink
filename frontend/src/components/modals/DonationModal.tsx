@@ -168,7 +168,7 @@ export const DonationModal = ({
         <div className="px-6 sm:px-7 pt-6 pb-4 border-b border-gray-100 bg-emerald-50/50">
           <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-200 mb-2">
             <ShieldCheck className="w-3.5 h-3.5" />
-            <span>Donación Segura vía Mercado Pago (RF-16, RNF-02)</span>
+            <span>Donación Segura vía Mercado Pago</span>
           </div>
           <h2
             id="donation-modal-title"
@@ -177,7 +177,7 @@ export const DonationModal = ({
             Apoyar a un refugio verificado
           </h2>
           <p className="text-xs text-gray-600 mt-1">
-            Solo los refugios formalmente <strong>APROBADOS</strong> por la Administración Central pueden recibir donaciones (RB-01).
+            Solo los refugios formalmente <strong>APROBADOS</strong> por la Administración Central pueden recibir donaciones.
           </p>
         </div>
 

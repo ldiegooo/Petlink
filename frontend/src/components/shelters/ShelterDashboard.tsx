@@ -313,7 +313,7 @@ export const ShelterDashboard = ({
             <div>
               <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-petlink-green-50 text-petlink-green-700 border border-petlink-green-200 mb-2">
                 <ShieldCheck className="w-3.5 h-3.5" />
-                <span>Gestión de Refugio Autorizado (RF-02, RF-04, RB-02)</span>
+                <span>Gestión de Refugio Autorizado</span>
               </div>
               <h1 className="text-3xl sm:text-4xl font-extrabold text-gray-900 tracking-tight">
                 Panel del Responsable de Refugio
@@ -554,7 +554,7 @@ export const ShelterDashboard = ({
                   Inventario de Mascotas Publicadas
                 </h3>
                 <p className="text-xs text-gray-500">
-                  Mascotas resguardadas con antecedentes médicos certificados para adopción pública (RF-04, RF-06).
+                  Mascotas resguardadas con antecedentes médicos certificados para adopción pública.
                 </p>
               </div>
 
@@ -675,7 +675,7 @@ export const ShelterDashboard = ({
           <div className="space-y-6">
             <div>
               <h3 className="text-lg font-bold text-gray-900">
-                Bandeja de Solicitudes de Afiliación (RF-28, RB-02)
+                Bandeja de Solicitudes de Afiliación
               </h3>
               <p className="text-xs text-gray-500">
                 Gestiona a rescatistas independientes verificados que desean afiliarse a tu refugio para coordinar rescates y seguimientos.
@@ -886,7 +886,7 @@ export const ShelterDashboard = ({
 
                 <div className="pt-3 border-t border-gray-200/80 text-[11px] text-gray-500">
                   <p>
-                    <strong>Gobernanza (RB-02):</strong> El Responsable Principal cuenta con facultades exclusivas para dar de alta fichas de adopción, aceptar rescatistas y coordinar adopciones responsables.
+                    <strong>Gobernanza:</strong> El Responsable Principal cuenta con facultades exclusivas para dar de alta fichas de adopción, aceptar rescatistas y coordinar adopciones responsables.
                   </p>
                 </div>
               </div>
@@ -958,7 +958,7 @@ export const ShelterDashboard = ({
                   : `Revocar afiliación de ${pendingAffiliationDecision.rescuerName}`}
               </h2>
               <p className="text-xs text-gray-600 mt-1">
-                Registra un motivo claro ({AFFILIATION_REASON_MIN} a {AFFILIATION_REASON_MAX} caracteres) para el historial de afiliación (RF-28).
+                Registra un motivo claro ({AFFILIATION_REASON_MIN} a {AFFILIATION_REASON_MAX} caracteres) para el historial de afiliación.
               </p>
             </div>
 

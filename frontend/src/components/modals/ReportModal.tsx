@@ -1,10 +1,29 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
-import { X, Upload, ShieldCheck, CheckCircle2, Heart, PawPrint, Eye, MapPin, AlertCircle } from 'lucide-react';
+import {
+  X,
+  Upload,
+  ShieldCheck,
+  CheckCircle2,
+  Heart,
+  PawPrint,
+  Eye,
+  MapPin,
+  AlertCircle,
+  Loader2,
+} from 'lucide-react';
 import { PetReport, ReportKind } from '../../types/report';
 import { createReport } from '../../services/reportsService';
 import { AuthRequiredError, describeApiError } from '../../services/api';
-import { deleteReportPhoto, uploadReportPhoto, validatePhoto } from '../../services/photoUploadService';
+import {
+  deleteReportPhoto,
+  uploadReportPhoto,
+  validatePhoto,
+} from '../../services/photoUploadService';
+import {
+  createDebouncedReverseGeocoder,
+  type DebouncedReverseGeocoder,
+} from '../../services/reverseGeocodingService';
 import { LocationPickerMap } from '../map/LocationPickerMap';
 import { DEFAULT_MAP_CENTER } from '../../utils/geoUtils';
 
@@ -29,6 +48,7 @@ export const ReportModal = ({
   onReportCreated,
   onAddReportLocally,
 }: ReportModalProps) => {
+  const [activeKind, setActiveKind] = useState<ReportKind>('lost');
   const [submitted, setSubmitted] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
@@ -42,22 +62,53 @@ export const ReportModal = ({
   const [traits, setTraits] = useState('');
   const [selectedCoords, setSelectedCoords] = useState<[number, number] | null>(null);
   const [isLocationConfirmed, setIsLocationConfirmed] = useState<boolean>(false);
+  const [isGeocoding, setIsGeocoding] = useState<boolean>(false);
+  const [geocodeError, setGeocodeError] = useState<string | null>(null);
+
+  const geocoderRef = useRef<DebouncedReverseGeocoder | null>(null);
+
+  useEffect(() => {
+    const geocoder = createDebouncedReverseGeocoder({
+      onLoadingChange: (loading) => setIsGeocoding(loading),
+      onSuccess: (resolvedAddress) => {
+        setGeocodeError(null);
+        setLocation(resolvedAddress);
+      },
+      onError: (message) => {
+        setGeocodeError(message);
+      },
+    });
+    geocoderRef.current = geocoder;
+    return () => {
+      geocoder.cancel();
+    };
+  }, []);
+
+  useEffect(() => {
+    if (mode) {
+      setActiveKind(mode);
+      setSubmitError(null);
+      setGeocodeError(null);
+    } else {
+      geocoderRef.current?.cancel();
+    }
+  }, [mode]);
 
   if (!mode) return null;
 
   const config = {
     lost: {
-      title: 'Reportar mascota perdida',
+      title: 'Publicar denuncia de mascota perdida',
       subtitle: 'Comparte los datos esenciales para que tu comunidad pueda identificarla.',
       badgeLabel: 'Mascota perdida',
       button: 'Publicar reporte de mascota perdida',
       successTitle: '¡Reporte de mascota perdida publicado!',
       successMessage:
-        'Tu reporte ya se encuentra activo y visible en el mapa comunitario y en la plataforma PETLINK para que vecinos, rescatistas y refugios puedan apoyar en su localización.',
+        'Tu publicación ya se encuentra activa y visible en el mapa comunitario y en la plataforma PETLINK para que vecinos, rescatistas y refugios puedan apoyar en su localización.',
       icon: <Heart className="w-4 h-4 text-emerald-600" />,
     },
     found: {
-      title: 'Reportar mascota encontrada',
+      title: 'Publicar denuncia de mascota encontrada',
       subtitle: 'Cuéntanos dónde fue vista y su condición actual para facilitar el reencuentro.',
       badgeLabel: 'Mascota encontrada',
       button: 'Publicar reporte de mascota encontrada',
@@ -76,7 +127,7 @@ export const ReportModal = ({
         'Tu observación fue registrada en PETLINK para aportar información clave a su familia y a la red comunitaria de búsqueda.',
       icon: <Eye className="w-4 h-4 text-emerald-600" />,
     },
-  }[mode];
+  }[activeKind];
 
   const clearPhoto = () => {
     if (photoPreview) URL.revokeObjectURL(photoPreview);
@@ -97,53 +148,12 @@ export const ReportModal = ({
     setPhotoPreview(URL.createObjectURL(file));
   };
 
-  const resolveApproximateAddress = async (lat: number, lng: number) => {
-    try {
-      const res = await fetch(
-        `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lng}&zoom=16&addressdetails=1`,
-        { headers: { 'Accept-Language': 'es' } }
-      );
-      if (!res.ok) throw new Error('Reverse geocode error');
-      const data = (await res.json()) as {
-        address?: {
-          neighbourhood?: string;
-          suburb?: string;
-          quarter?: string;
-          residential?: string;
-          road?: string;
-          city?: string;
-          town?: string;
-          municipality?: string;
-          state?: string;
-        };
-      };
-      const addr = data.address;
-      if (addr) {
-        const zone =
-          addr.neighbourhood ||
-          addr.suburb ||
-          addr.quarter ||
-          addr.residential ||
-          addr.road;
-        const city = addr.city || addr.town || addr.municipality || 'Morelia';
-        const state = addr.state || 'Michoacán';
-        const formatted = [zone, city, state].filter(Boolean).join(', ');
-        if (formatted) {
-          setLocation(formatted);
-          return;
-        }
-      }
-    } catch {
-      // Fallback silencioso a coordenadas aproximadas
-    }
-    setLocation(`Zona aprox. (${lat.toFixed(4)}, ${lng.toFixed(4)}), Morelia`);
-  };
-
   const handleCoordsChange = (coords: [number, number]) => {
     setSelectedCoords(coords);
     setIsLocationConfirmed(true);
     setSubmitError(null);
-    void resolveApproximateAddress(coords[0], coords[1]);
+    setGeocodeError(null);
+    geocoderRef.current?.request(coords[0], coords[1]);
   };
 
   const handleConfirmLocation = () => {
@@ -153,7 +163,18 @@ export const ReportModal = ({
     }
     setIsLocationConfirmed(true);
     setSubmitError(null);
-    void resolveApproximateAddress(selectedCoords[0], selectedCoords[1]);
+    if (!location.trim()) {
+      setGeocodeError(null);
+      geocoderRef.current?.request(selectedCoords[0], selectedCoords[1]);
+    }
+  };
+
+  const handleManualLocationChange = (value: string) => {
+    // Si el usuario edita manualmente la dirección, cancelamos cualquier autocompletado pendiente
+    // para no sobrescribir lo que está escribiendo, conservando intactas las coordenadas del mapa.
+    geocoderRef.current?.cancel();
+    setGeocodeError(null);
+    setLocation(value);
   };
 
   const handleSubmit = async (e: FormEvent) => {
@@ -173,13 +194,13 @@ export const ReportModal = ({
     setIsSubmitting(true);
 
     try {
-      if (mode === 'lost' || mode === 'found') {
+      if (activeKind === 'lost' || activeKind === 'found') {
         // 1) Subir la foto (si hay) a Supabase Storage con la sesión real del usuario
         const uploaded = photoFile ? await uploadReportPhoto(photoFile) : null;
 
         // 2) Publicar el reporte con las coordenadas confirmadas [longitud, latitud] (GeoJSON MongoDB)
         const created = await createReport({
-          tipoReporte: mode === 'lost' ? 'PERDIDA' : 'ENCONTRADA',
+          tipoReporte: activeKind === 'lost' ? 'PERDIDA' : 'ENCONTRADA',
           mascota: {
             nombre: name.trim() || undefined,
             especie: species,
@@ -205,7 +226,7 @@ export const ReportModal = ({
       } else if (onAddReportLocally) {
         onAddReportLocally({
           name,
-          kind: mode,
+          kind: activeKind,
           species,
           traits: traits.split(',').map((t) => t.trim()).filter(Boolean),
           location,
@@ -245,9 +266,13 @@ export const ReportModal = ({
   };
 
   const handleResetAndClose = () => {
+    geocoderRef.current?.cancel();
     setSubmitted(false);
     setSubmitError(null);
+    setGeocodeError(null);
+    setIsGeocoding(false);
     setName('');
+    setDateTime('');
     setLocation('');
     setTraits('');
     setSelectedCoords(null);
@@ -257,9 +282,7 @@ export const ReportModal = ({
   };
 
   return (
-    <div
-      className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-6 overflow-y-auto overscroll-contain"
-    >
+    <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-6 overflow-y-auto overscroll-contain">
       <div
         className="bg-white rounded-3xl max-w-2xl w-full max-h-[calc(100dvh-1.5rem)] sm:max-h-[90dvh] flex flex-col overflow-hidden shadow-2xl relative my-auto border border-gray-200"
         role="dialog"
@@ -268,6 +291,7 @@ export const ReportModal = ({
       >
         {/* Close Button */}
         <button
+          type="button"
           onClick={handleResetAndClose}
           className="absolute top-4 right-4 z-10 w-8 h-8 rounded-full bg-gray-100 hover:bg-gray-200 flex items-center justify-center text-gray-600 transition-colors"
           aria-label="Cerrar ventana"
@@ -293,6 +317,7 @@ export const ReportModal = ({
             </p>
             <div className="pt-4">
               <button
+                type="button"
                 onClick={handleResetAndClose}
                 className="w-full bg-petlink-green-600 hover:bg-petlink-green-700 text-white font-semibold py-3 rounded-xl transition-colors text-sm shadow-sm"
               >
@@ -317,6 +342,53 @@ export const ReportModal = ({
               <p className="text-xs sm:text-sm text-gray-500 mt-0.5">
                 {config.subtitle}
               </p>
+
+              {/* Selector de tipo de denuncia (Mascota perdida / Mascota encontrada) */}
+              {(activeKind === 'lost' || activeKind === 'found') && (
+                <div
+                  role="tablist"
+                  aria-label="Tipo de publicación"
+                  className="mt-3.5 grid grid-cols-2 gap-2 p-1 rounded-2xl bg-gray-100 border border-gray-200/80"
+                >
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={activeKind === 'lost'}
+                    onClick={() => setActiveKind('lost')}
+                    className={`inline-flex items-center justify-center gap-2 py-2 px-3 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer ${
+                      activeKind === 'lost'
+                        ? 'bg-white text-amber-900 shadow-xs border border-amber-200'
+                        : 'text-gray-600 hover:text-gray-900'
+                    }`}
+                  >
+                    <Heart
+                      className={`w-3.5 h-3.5 shrink-0 ${
+                        activeKind === 'lost' ? 'text-amber-600' : 'text-gray-400'
+                      }`}
+                    />
+                    <span>Mascota perdida</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={activeKind === 'found'}
+                    onClick={() => setActiveKind('found')}
+                    className={`inline-flex items-center justify-center gap-2 py-2 px-3 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer ${
+                      activeKind === 'found'
+                        ? 'bg-white text-emerald-900 shadow-xs border border-emerald-200'
+                        : 'text-gray-600 hover:text-gray-900'
+                    }`}
+                  >
+                    <PawPrint
+                      className={`w-3.5 h-3.5 shrink-0 ${
+                        activeKind === 'found' ? 'text-petlink-green-600' : 'text-gray-400'
+                      }`}
+                    />
+                    <span>Mascota encontrada</span>
+                  </button>
+                </div>
+              )}
             </div>
 
             {/* Contenido central desplazable */}
@@ -331,7 +403,7 @@ export const ReportModal = ({
                   value={name}
                   onChange={(e) => setName(e.target.value)}
                   placeholder={
-                    mode === 'lost'
+                    activeKind === 'lost'
                       ? 'Ej. Luna, labrador dorado'
                       : 'Ej. Gato café con collar azul'
                   }
@@ -369,24 +441,7 @@ export const ReportModal = ({
                 </div>
               </div>
 
-              <div>
-                <label className="block text-xs font-semibold text-gray-700 mb-1">
-                  Zona o referencia geográfica aproximada *
-                </label>
-                <input
-                  required
-                  type="text"
-                  value={location}
-                  onChange={(e) => setLocation(e.target.value)}
-                  placeholder="Ej. Centro Histórico, Morelia / Las Américas"
-                  className="w-full text-sm bg-gray-50 border border-gray-200 rounded-xl px-3.5 py-2.5 focus:bg-white focus:outline-none focus:border-petlink-green-600 focus:ring-1 focus:ring-petlink-green-600 transition-all"
-                />
-                <span className="text-[11px] text-gray-400 mt-1 block">
-                  Por seguridad y privacidad, no indiques números de puerta específicos ni domicilios particulares.
-                </span>
-              </div>
-
-              {/* Selector interactivo de ubicación en mapa (RF-13, RNF-11, RB-11) */}
+              {/* Selector interactivo de ubicación en mapa */}
               <div className="space-y-2 pt-1">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <label className="text-xs font-semibold text-gray-700 flex items-center gap-1.5">
@@ -396,7 +451,9 @@ export const ReportModal = ({
                   {isLocationConfirmed && selectedCoords ? (
                     <span className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-800 bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 rounded-full">
                       <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
-                      <span>Ubicación confirmada</span>
+                      <span>
+                        Coordenadas ({selectedCoords[0].toFixed(4)}, {selectedCoords[1].toFixed(4)})
+                      </span>
                     </span>
                   ) : selectedCoords ? (
                     <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-amber-800 bg-amber-50 border border-amber-200 px-2.5 py-0.5 rounded-full">
@@ -411,13 +468,19 @@ export const ReportModal = ({
                 </div>
 
                 <p className="text-[11px] text-gray-500">
-                  Selecciona dónde viste por última vez a tu mascota o dónde la encontraste. Puedes tocar el mapa, arrastrar el marcador o usar tu GPS como punto inicial.
+                  Selecciona dónde viste por última vez a tu mascota o dónde la encontraste. Puedes tocar el mapa, arrastrar el marcador o usar tu GPS; la dirección se completará automáticamente.
                 </p>
 
                 <LocationPickerMap
                   position={selectedCoords ?? DEFAULT_MAP_CENTER}
                   hasMarker={selectedCoords !== null}
-                  variant={mode === 'lost' ? 'lost' : mode === 'found' ? 'found' : 'sighting'}
+                  variant={
+                    activeKind === 'lost'
+                      ? 'lost'
+                      : activeKind === 'found'
+                      ? 'found'
+                      : 'sighting'
+                  }
                   allowFullscreen={true}
                   isConfirmed={isLocationConfirmed}
                   onConfirm={handleConfirmLocation}
@@ -459,6 +522,54 @@ export const ReportModal = ({
                     <span>{isLocationConfirmed ? 'Ubicación confirmada' : 'Confirmar ubicación'}</span>
                   </button>
                 </div>
+              </div>
+
+              {/* Campo de dirección autocompletado por geocodificación inversa y editable manualmente */}
+              <div>
+                <div className="flex flex-wrap items-center justify-between gap-2 mb-1">
+                  <label
+                    htmlFor="report-location-input"
+                    className="block text-xs font-semibold text-gray-700"
+                  >
+                    Dirección o referencia geográfica aproximada *
+                  </label>
+                  {isGeocoding && (
+                    <span
+                      role="status"
+                      aria-live="polite"
+                      className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-petlink-green-700"
+                    >
+                      <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" />
+                      <span>Obteniendo dirección...</span>
+                    </span>
+                  )}
+                </div>
+                <input
+                  id="report-location-input"
+                  required
+                  type="text"
+                  value={location}
+                  onChange={(e) => handleManualLocationChange(e.target.value)}
+                  placeholder={
+                    isGeocoding
+                      ? 'Consultando dirección aproximada en OpenStreetMap...'
+                      : 'Ej. Centro Histórico, Morelia / Las Américas'
+                  }
+                  className="w-full text-sm bg-gray-50 border border-gray-200 rounded-xl px-3.5 py-2.5 focus:bg-white focus:outline-none focus:border-petlink-green-600 focus:ring-1 focus:ring-petlink-green-600 transition-all"
+                />
+                {geocodeError ? (
+                  <p
+                    role="alert"
+                    className="mt-1.5 text-[11px] text-amber-800 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2 flex items-start gap-1.5"
+                  >
+                    <AlertCircle className="w-3.5 h-3.5 text-amber-600 shrink-0 mt-0.5" />
+                    <span>{geocodeError}</span>
+                  </p>
+                ) : (
+                  <span className="text-[11px] text-gray-400 mt-1 block">
+                    Se autocompleta al elegir un punto en el mapa y puedes editarla libremente. Por privacidad, evita incluir números de puerta exactos.
+                  </span>
+                )}
               </div>
 
               <div>

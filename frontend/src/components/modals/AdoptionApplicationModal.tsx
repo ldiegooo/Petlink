@@ -212,7 +212,7 @@ export const AdoptionApplicationModal = ({
         <div className="px-6 sm:px-7 pt-6 pb-4 border-b border-gray-100 bg-petlink-green-50/40">
           <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-petlink-green-100 text-petlink-green-800 border border-petlink-green-200 mb-2">
             <ShieldCheck className="w-3.5 h-3.5" />
-            <span>Solicitud Privada de Adopción Responsable (RF-08, RF-10)</span>
+            <span>Solicitud Privada de Adopción Responsable</span>
           </div>
           <h2
             id="adoption-application-modal-title"
@@ -221,7 +221,7 @@ export const AdoptionApplicationModal = ({
             Solicitar adopción de {pet.name}
           </h2>
           <p className="text-xs sm:text-sm text-gray-600 mt-1">
-            Refugio responsable: <strong>{pet.shelter?.name || pet.shelterName}</strong> · Tus datos se comparten de forma privada únicamente con el Responsable Principal del refugio (RNF-03).
+            Refugio responsable: <strong>{pet.shelter?.name || pet.shelterName}</strong> · Tus datos se comparten de forma privada únicamente con el Responsable Principal del refugio.
           </p>
         </div>
 
@@ -553,7 +553,7 @@ export const AdoptionApplicationModal = ({
                   className="mt-0.5 h-4 w-4 rounded border-emerald-400 text-petlink-green-600 focus:ring-petlink-green-500"
                 />
                 <span className="text-xs text-emerald-950 leading-relaxed">
-                  Acepto el <strong>compromiso de tenencia responsable</strong>: proporcionar alimento, resguardo digno, atención veterinaria oportuna, no abandonar ni transferir a la mascota sin aviso al refugio y colaborar con el seguimiento postadopción (RF-10, RF-12).
+                  Acepto el <strong>compromiso de tenencia responsable</strong>: proporcionar alimento, resguardo digno, atención veterinaria oportuna, no abandonar ni transferir a la mascota sin aviso al refugio y colaborar con el seguimiento postadopción.
                 </span>
               </label>
 

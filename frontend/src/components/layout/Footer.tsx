@@ -118,8 +118,21 @@ export const Footer = ({
                   onClick={onOpenReportModal}
                   className="hover:text-white transition-colors text-left"
                 >
-                  Reportar una mascota
+                  Publicar denuncia
                 </button>
+              </li>
+              <li>
+                <a
+                  href="/cuidados"
+                  onClick={(e) => {
+                    if (!onNavigate) return handleSectionLink(e, 'como-funciona');
+                    e.preventDefault();
+                    onNavigate('care');
+                  }}
+                  className="hover:text-white transition-colors"
+                >
+                  Cuidados
+                </a>
               </li>
               <li>
                 <a

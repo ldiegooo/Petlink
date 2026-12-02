@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Heart, Check, AlertTriangle, MapPin, Eye } from 'lucide-react';
+import { Check, AlertTriangle, MapPin, Eye } from 'lucide-react';
 import { PetReport } from '../../types/report';
 import { ValidatedMapSighting } from '../../types/sighting';
 import { INITIAL_REPORTS } from '../../data/initialReports';
@@ -51,21 +51,6 @@ export const Hero = ({
             <p className="text-base sm:text-lg text-gray-600 leading-relaxed max-w-xl">
               Conectamos a quienes buscan con quienes encuentran. Tu ayuda puede reunir a una mascota con su familia.
             </p>
-
-            {/* Trust badge */}
-            <div className="pt-2 flex items-center gap-4">
-              <div className="w-11 h-11 rounded-full bg-petlink-green-50 text-petlink-green-700 flex items-center justify-center shrink-0 border border-petlink-green-100">
-                <Heart className="w-5 h-5 fill-petlink-green-600 text-petlink-green-600" />
-              </div>
-              <div>
-                <p className="text-sm font-bold text-gray-900">
-                  Más de 2.400 historias de regreso
-                </p>
-                <p className="text-xs text-gray-500">
-                  Una comunidad que mira, comparte y ayuda.
-                </p>
-              </div>
-            </div>
           </div>
 
           {/* Right Column: Leaflet & OpenStreetMap Interactive Map Card */}
@@ -140,7 +125,7 @@ export const Hero = ({
                 </div>
                 <div className="flex items-center gap-1.5 text-white/70">
                   <span className="w-3 h-3 rounded-full border border-dashed border-emerald-300 inline-block"></span>
-                  <span>Zona aprox. (Privacidad RNF-11)</span>
+                  <span>Zona aprox. (Privacidad)</span>
                 </div>
               </div>
             </div>

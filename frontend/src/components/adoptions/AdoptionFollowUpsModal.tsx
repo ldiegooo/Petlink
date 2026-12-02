@@ -271,7 +271,7 @@ export const AdoptionFollowUpsModal = ({
         <div className="px-6 sm:px-7 pt-6 pb-4 border-b border-gray-100 bg-emerald-50/50">
           <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-200 mb-2">
             <ClipboardCheck className="w-3.5 h-3.5" />
-            <span>Seguimiento Postadopción (RF-12)</span>
+            <span>Seguimiento Postadopción</span>
           </div>
           <h2
             id="followups-modal-title"
@@ -419,7 +419,7 @@ export const AdoptionFollowUpsModal = ({
               <span>
                 {applicationStatus !== 'APROBADA'
                   ? 'El registro de seguimiento postadopción solo se habilita cuando la solicitud está APROBADA.'
-                  : 'El historial de seguimiento postadopción es registrado por el Responsable Principal del refugio o la Administración Central (RF-12). Aquí puedes consultar cada actualización.'}
+                  : 'El historial de seguimiento postadopción es registrado por el Responsable Principal del refugio o la Administración Central. Aquí puedes consultar cada actualización.'}
               </span>
             </div>
           )}

@@ -503,7 +503,7 @@ export const RescuerPanel = ({ onBackToHome }: RescuerPanelProps) => {
               <div className="pr-10">
                 <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-petlink-green-50 text-petlink-green-700 border border-petlink-green-200 mb-2">
                   <HeartHandshake className="w-3.5 h-3.5" />
-                  <span>Afiliación a Refugio Verificado (RF-28)</span>
+                  <span>Afiliación a Refugio Verificado</span>
                 </div>
                 <h3 className="text-2xl font-bold text-gray-900">
                   Solicitar afiliación

@@ -219,7 +219,7 @@ export const UnlawfulRemovalModal = ({
         <div className="px-6 sm:px-7 pt-6 pb-4 border-b border-gray-100 bg-indigo-50/50">
           <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-indigo-100 text-indigo-800 border border-indigo-200 mb-2">
             <Lock className="w-3.5 h-3.5" />
-            <span>Canal Confidencial · Retiro Indebido (RF-30, RB-26)</span>
+            <span>Canal Confidencial · Retiro Indebido</span>
           </div>
           <h2
             id="unlawful-removal-modal-title"
@@ -240,7 +240,7 @@ export const UnlawfulRemovalModal = ({
           <div className="p-3.5 rounded-2xl bg-indigo-50/70 border border-indigo-200 text-xs text-indigo-950 flex items-start gap-2.5">
             <Info className="w-4 h-4 text-indigo-700 shrink-0 mt-0.5" />
             <p className="leading-relaxed">
-              Conforme a <strong>RB-26</strong> y la <strong>Decisión Pendiente 2 del ERS 2.2</strong>, tras enviar la denuncia solo podrás consultar su estado general (<strong>RECIBIDA</strong>, <strong>PENDIENTE</strong> o <strong>EN_REVISION</strong>) y fechas, sin exponer datos de terceros ni emitir dictámenes legales definitivos.
+              Tras enviar la denuncia solo podrás consultar su estado general (<strong>RECIBIDA</strong>, <strong>PENDIENTE</strong> o <strong>EN_REVISION</strong>) y fechas, sin exponer datos de terceros ni emitir dictámenes legales definitivos.
             </p>
           </div>
 

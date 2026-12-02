@@ -158,10 +158,10 @@ export const AdminUnlawfulRemovalsTab = () => {
         <Info className="w-4 h-4 text-indigo-700 shrink-0 mt-0.5" />
         <div className="space-y-0.5">
           <p className="font-extrabold">
-            Alcance normativo y confidencialidad (RF-30, RB-26, Decisión Pendiente 2 ERS 2.2)
+            Alcance normativo y confidencialidad
           </p>
           <p className="leading-relaxed">
-            Esta bandeja confidencial es exclusiva de la Administración Central. Conforme a la Decisión Pendiente 2 del ERS 2.2, la plataforma registra únicamente la recepción (<strong>RECIBIDA</strong>) y revisión preliminar (<strong>PENDIENTE</strong> / <strong>EN_REVISION</strong>) sin emitir dictámenes definitivos ni sanciones automáticas.
+            Esta bandeja confidencial es exclusiva de la Administración Central. La plataforma registra únicamente la recepción (<strong>RECIBIDA</strong>) y revisión preliminar (<strong>PENDIENTE</strong> / <strong>EN_REVISION</strong>) sin emitir dictámenes definitivos ni sanciones automáticas.
           </p>
         </div>
       </div>
@@ -433,7 +433,7 @@ export const AdminUnlawfulRemovalsTab = () => {
               </h3>
               <p className="text-xs text-gray-600 mt-0.5">
                 Estado actual:{' '}
-                <strong>{STATUS_META[selectedRecord.estadoRevision].label}</strong> · Solo se permiten estados preliminares (ERS 2.2).
+                <strong>{STATUS_META[selectedRecord.estadoRevision].label}</strong> · Solo se permiten estados preliminares.
               </p>
             </div>
 
@@ -491,7 +491,7 @@ export const AdminUnlawfulRemovalsTab = () => {
                   disabled={isSubmitting}
                   value={observations}
                   onChange={(e) => setObservations(e.target.value)}
-                  placeholder="Notas internas de revisión (no se exponen al denunciante por RB-26)..."
+                  placeholder="Notas internas de revisión (no se exponen al denunciante)..."
                   className="w-full px-3 py-2 text-xs rounded-xl border border-gray-200 bg-gray-50 focus:bg-white focus:ring-2 focus:ring-indigo-500 focus:outline-none resize-y"
                 />
               </div>

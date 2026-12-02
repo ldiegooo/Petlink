@@ -207,7 +207,7 @@ export const AbuseReportModal = ({
         <div className="px-6 sm:px-7 pt-6 pb-4 border-b border-gray-100 bg-rose-50/50">
           <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-rose-100 text-rose-800 border border-rose-200 mb-2">
             <ShieldAlert className="w-3.5 h-3.5" />
-            <span>Denuncia de Maltrato Animal (RF-22)</span>
+            <span>Denuncia de Maltrato Animal</span>
           </div>
           <h2
             id="abuse-report-modal-title"

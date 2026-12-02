@@ -206,7 +206,7 @@ export const CitizenModerationPanel = ({
             <div>
               <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-rose-50 text-rose-800 border border-rose-200 mb-2">
                 <ShieldAlert className="w-3.5 h-3.5" />
-                <span>Protección y Denuncias Ciudadanas (RF-22, RF-30, RB-26)</span>
+                <span>Protección y Denuncias Ciudadanas</span>
               </div>
               <h1 className="text-3xl font-extrabold text-gray-900 tracking-tight">
                 Mis denuncias y reportes confidenciales
@@ -281,7 +281,7 @@ export const CitizenModerationPanel = ({
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <div>
                     <h2 className="text-lg font-bold text-gray-900">
-                      Mis denuncias de maltrato animal (RF-22)
+                      Mis denuncias de maltrato animal
                     </h2>
                     <p className="text-xs text-gray-500">
                       Reporta situaciones de riesgo o maltrato con ubicación y evidencia visual para atención administrativa.
@@ -470,13 +470,13 @@ export const CitizenModerationPanel = ({
                   <Info className="w-4 h-4 text-indigo-700 shrink-0 mt-0.5" />
                   <div className="space-y-1 leading-relaxed">
                     <p className="font-extrabold">
-                      Confidencialidad (RB-26) y alcance preliminar (Decisión Pendiente 2 ERS 2.2)
+                      Confidencialidad y alcance preliminar
                     </p>
                     <p>
-                      1. <strong>Confidencialidad (RB-26):</strong> el seguimiento ciudadano muestra únicamente el estado de recepción, el estado de revisión y las fechas para proteger la integridad del caso y los datos de terceros.
+                      1. <strong>Confidencialidad:</strong> el seguimiento ciudadano muestra únicamente el estado de recepción, el estado de revisión y las fechas para proteger la integridad del caso y los datos de terceros.
                     </p>
                     <p>
-                      2. <strong>Alcance (ERS 2.2 — Decisión Pendiente 2):</strong> PETLINK registra únicamente la recepción y la revisión preliminar (<strong>PENDIENTE</strong> / <strong>EN_REVISION</strong>), sin emitir dictámenes legales definitivos.
+                      2. <strong>Alcance preliminar:</strong> PETLINK registra únicamente la recepción y la revisión preliminar (<strong>PENDIENTE</strong> / <strong>EN_REVISION</strong>), sin emitir dictámenes legales definitivos.
                     </p>
                   </div>
                 </div>

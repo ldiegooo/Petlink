@@ -27,7 +27,7 @@ export const AdoptionsSection = ({
           <div className="space-y-1.5">
             <span className="text-[12px] font-bold tracking-wider text-petlink-green-600 uppercase flex items-center gap-1.5">
               <Sparkles className="w-3.5 h-3.5" />
-              <span>También hay nuevos comienzos (RF-05)</span>
+              <span>También hay nuevos comienzos</span>
             </span>
             <h2 className="text-3xl sm:text-4xl font-extrabold text-gray-900 tracking-tight">
               Un hogar cambia una vida.

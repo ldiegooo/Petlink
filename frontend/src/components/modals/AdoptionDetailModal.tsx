@@ -244,7 +244,7 @@ export const AdoptionDetailModal = ({
           <div className="space-y-3 pt-2 border-t border-gray-100">
             <h3 className="text-sm font-bold text-gray-900 flex items-center gap-2">
               <Sparkles className="w-4 h-4 text-petlink-green-600" />
-              <span>Conducta, Compatibilidad y Vivienda (RF-07)</span>
+              <span>Conducta, Compatibilidad y Vivienda</span>
             </h3>
 
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
@@ -379,7 +379,7 @@ export const AdoptionDetailModal = ({
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h3 className="text-sm font-bold text-gray-900 flex items-center gap-2">
                 <Stethoscope className="w-4 h-4 text-petlink-green-600" />
-                <span>Antecedentes Médicos y de Salud (RF-06)</span>
+                <span>Antecedentes Médicos y de Salud</span>
               </h3>
               {pet.medicalRecord?.updatedAt && (
                 <span className="text-[11px] text-gray-500 font-medium">

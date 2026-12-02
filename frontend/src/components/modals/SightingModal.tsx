@@ -131,7 +131,7 @@ export const SightingModal = ({
 
     if (!photoFile) {
       setSubmitError(
-        'Adjunta una fotografía del avistamiento como evidencia (RF-26).'
+        'Adjunta una fotografía del avistamiento como evidencia.'
       );
       return;
     }
@@ -244,7 +244,7 @@ export const SightingModal = ({
             <div className="p-4 bg-emerald-50 rounded-2xl border border-emerald-100 text-xs text-emerald-800 text-left space-y-1.5 max-w-md mx-auto">
               <div className="flex items-center gap-1.5 font-bold">
                 <ShieldCheck className="w-4 h-4 text-emerald-600" />
-                <span>Privacidad e Identidad Protegida (RF-26, RB-10)</span>
+                <span>Privacidad e Identidad Protegida</span>
               </div>
               <p className="text-emerald-700 leading-relaxed">
                 Tu identidad de informante permanece anónima en vistas públicas. Las coordenadas
@@ -269,7 +269,7 @@ export const SightingModal = ({
             <div>
               <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-blue-50 text-blue-700 border border-blue-200 mb-2">
                 <Eye className="w-3.5 h-3.5" />
-                <span>Avistamiento Comunitario (RF-26)</span>
+                <span>Avistamiento Comunitario</span>
               </div>
               <h2 className="text-2xl font-bold text-gray-900">
                 Reportar avistamiento de {report.name}
@@ -422,7 +422,7 @@ export const SightingModal = ({
             <div className="p-3 bg-gray-50 rounded-xl border border-gray-200 flex items-start gap-2.5 text-[11px] text-gray-600">
               <ShieldCheck className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
               <span>
-                <strong>Privacidad garantizada (RF-26, RB-10):</strong> Tu identidad permanece anónima para los usuarios generales. El servidor resguarda las coordenadas exactas para intervenciones de rescate y muestra una zona aproximada.
+                <strong>Privacidad garantizada:</strong> Tu identidad permanece anónima para los usuarios generales. El servidor resguarda las coordenadas exactas para intervenciones de rescate y muestra una zona aproximada.
               </span>
             </div>
 

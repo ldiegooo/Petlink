@@ -174,7 +174,7 @@ export const MyReportsPanel = ({
               className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-petlink-green-600 hover:bg-petlink-green-700 text-white font-bold text-xs sm:text-sm transition-colors shadow-sm shrink-0 cursor-pointer"
             >
               <Plus className="w-4 h-4" />
-              <span>Nuevo reporte</span>
+              <span>Publicar denuncia</span>
             </button>
           )}
         </div>
@@ -309,7 +309,7 @@ export const MyReportsPanel = ({
                     onClick={onOpenReportModal}
                     className="px-5 py-2.5 bg-petlink-green-600 hover:bg-petlink-green-700 text-white text-xs font-bold rounded-xl shadow-xs transition-colors"
                   >
-                    Publicar mi primer reporte
+                    Publicar denuncia
                   </button>
                 )}
               </div>
