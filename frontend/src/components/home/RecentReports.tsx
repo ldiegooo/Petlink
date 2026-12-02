@@ -1,4 +1,4 @@
-import { ArrowRight, ArrowUpRight, MapPin, Clock, Map, Target } from 'lucide-react';
+import { ArrowRight, ArrowUpRight, MapPin, Clock, Map, Target, Sparkles } from 'lucide-react';
 import { PetReport, FilterKind } from '../../types/report';
 
 interface RecentReportsProps {
@@ -9,6 +9,7 @@ interface RecentReportsProps {
   onViewAllReports: () => void;
   onExploreMap: () => void;
   onViewMyZone: () => void;
+  onOpenAiAssistant?: () => void;
 }
 
 export const RecentReports = ({
@@ -19,6 +20,7 @@ export const RecentReports = ({
   onViewAllReports,
   onExploreMap,
   onViewMyZone,
+  onOpenAiAssistant,
 }: RecentReportsProps) => {
   const filterOptions: FilterKind[] = ['Todos los reportes', 'Perdidos', 'Encontrados'];
 
@@ -66,14 +68,26 @@ export const RecentReports = ({
             ))}
           </div>
 
-          {/* Explore on Map */}
-          <button
-            onClick={onExploreMap}
-            className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-medium text-emerald-800 hover:text-emerald-900 transition-colors"
-          >
-            <Map className="w-4 h-4" />
-            <span>Explorar en el mapa</span>
-          </button>
+          {/* Explore on Map & AI Assisted Search */}
+          <div className="flex flex-wrap items-center gap-3">
+            {onOpenAiAssistant && (
+              <button
+                type="button"
+                onClick={onOpenAiAssistant}
+                className="inline-flex items-center gap-1.5 text-xs font-bold text-indigo-700 hover:text-indigo-800 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 px-3 py-1.5 rounded-full transition-colors"
+              >
+                <Sparkles className="w-3.5 h-3.5" />
+                <span>Búsqueda asistida con IA</span>
+              </button>
+            )}
+            <button
+              onClick={onExploreMap}
+              className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-medium text-emerald-800 hover:text-emerald-900 transition-colors"
+            >
+              <Map className="w-4 h-4" />
+              <span>Explorar en el mapa</span>
+            </button>
+          </div>
         </div>
 
         {/* Reports Grid */}

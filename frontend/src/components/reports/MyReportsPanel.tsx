@@ -11,17 +11,20 @@ import {
   MapPin,
   PawPrint,
   Plus,
+  Sparkles,
   X,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { PetReport, ReportCaseStatus, ReportPublicationStatus } from '../../types/report';
 import { fetchMyReports, updateMyReportStatus } from '../../services/reportsService';
+import { isReportEligibleForAi } from '../../services/aiService';
 
 interface MyReportsPanelProps {
   onBackToHome: () => void;
   onOpenReportModal: () => void;
   onSelectReport: (report: PetReport) => void;
   onReportStatusChanged?: (updatedReport: PetReport) => void;
+  onSearchAiMatches?: (report: PetReport) => void;
 }
 
 const CASE_STATUS_LABELS: Record<
@@ -73,6 +76,7 @@ export const MyReportsPanel = ({
   onOpenReportModal,
   onSelectReport,
   onReportStatusChanged,
+  onSearchAiMatches,
 }: MyReportsPanelProps) => {
   const { hasRealSession, loading: authLoading } = useAuth();
   const [myReports, setMyReports] = useState<PetReport[]>([]);
@@ -517,14 +521,29 @@ export const MyReportsPanel = ({
 
                         {/* Barra de botones del reporte */}
                         <div className="pt-2 border-t border-gray-100 flex flex-wrap items-center justify-between gap-2.5">
-                          <button
-                            type="button"
-                            onClick={() => onSelectReport(report)}
-                            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-gray-50 hover:bg-gray-100 text-gray-800 border border-gray-200 text-xs font-semibold transition-colors cursor-pointer"
-                          >
-                            <Eye className="w-3.5 h-3.5 text-petlink-green-600" />
-                            <span>Ver detalle y avistamientos</span>
-                          </button>
+                          <div className="flex flex-wrap items-center gap-2">
+                            <button
+                              type="button"
+                              onClick={() => onSelectReport(report)}
+                              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-gray-50 hover:bg-gray-100 text-gray-800 border border-gray-200 text-xs font-semibold transition-colors cursor-pointer"
+                            >
+                              <Eye className="w-3.5 h-3.5 text-petlink-green-600" />
+                              <span>Ver detalle y avistamientos</span>
+                            </button>
+
+                            {canManage &&
+                              onSearchAiMatches &&
+                              isReportEligibleForAi(report) && (
+                                <button
+                                  type="button"
+                                  onClick={() => onSearchAiMatches(report)}
+                                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-200 text-xs font-bold transition-colors cursor-pointer"
+                                >
+                                  <Sparkles className="w-3.5 h-3.5 text-indigo-600" />
+                                  <span>Sugerencias IA</span>
+                                </button>
+                              )}
+                          </div>
 
                           {canManage && !isConfirming && (
                             <button

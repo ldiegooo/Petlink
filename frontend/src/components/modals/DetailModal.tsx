@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
-import { X, MapPin, Clock, Info, Eye, CheckCircle2, XCircle } from 'lucide-react';
+import { X, MapPin, Clock, Info, Eye, CheckCircle2, XCircle, Sparkles } from 'lucide-react';
 import { PetReport } from '../../types/report';
 import { Sighting, SightingStatus } from '../../types/sighting';
 import { fetchSightingsByReport } from '../../services/sightingsService';
+import { isReportEligibleForAi } from '../../services/aiService';
 import { SightingModal } from './SightingModal';
 
 const SIGHTING_STATUS_BADGE: Record<
@@ -28,6 +29,7 @@ interface DetailModalProps {
   onClose: () => void;
   onHaveInfo?: (report: PetReport) => void;
   onSightingCreated?: (sighting: Sighting) => void;
+  onSearchAiMatches?: (report: PetReport) => void;
 }
 
 export const DetailModal = ({
@@ -35,6 +37,7 @@ export const DetailModal = ({
   onClose,
   onHaveInfo,
   onSightingCreated,
+  onSearchAiMatches,
 }: DetailModalProps) => {
   const [isSightingModalOpen, setIsSightingModalOpen] = useState(false);
   const [lastSightingMessage, setLastSightingMessage] = useState<string | null>(null);
@@ -237,8 +240,8 @@ export const DetailModal = ({
                   <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
                   <span>
                     {report.estadoCaso === 'REUNIDA_CON_SU_FAMILIA'
-                      ? 'Esta mascota ya se reunió con su familia. El reporte está cerrado.'
-                      : 'Este reporte se encuentra cerrado y no recibe nuevos avistamientos.'}
+                      ? 'Esta mascota ya se reunió con su familia. El reporte está cerrado y no admite nuevos avistamientos ni sugerencias de IA.'
+                      : 'Este reporte se encuentra cerrado y no recibe nuevos avistamientos ni sugerencias de IA.'}
                   </span>
                 </div>
               ) : (
@@ -251,6 +254,17 @@ export const DetailModal = ({
                     <Eye className="w-4 h-4" />
                     <span>Reportar avistamiento de {report.name}</span>
                   </button>
+
+                  {onSearchAiMatches && isReportEligibleForAi(report) && (
+                    <button
+                      type="button"
+                      onClick={() => onSearchAiMatches(report)}
+                      className="w-full bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-200 font-bold py-2.5 rounded-xl transition-colors flex items-center justify-center gap-2 text-xs"
+                    >
+                      <Sparkles className="w-4 h-4 text-indigo-600" />
+                      <span>Buscar coincidencias con IA (orientativo)</span>
+                    </button>
+                  )}
 
                   {onHaveInfo && (
                     <button
