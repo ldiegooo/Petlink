@@ -129,3 +129,98 @@ export interface QueryAdoptionsParams {
   page?: number;
   limit?: number;
 }
+
+/**
+ * Tipos de Solicitudes de Adopción y Seguimiento Postadopción (S4-09: RF-08 a RF-12, RB-05, RB-22).
+ * Alineados estrictamente con `backend/src/adoptions/adoptions.service.ts` y sus DTOs.
+ */
+export type AdoptionApplicationStatus =
+  | 'PENDIENTE'
+  | 'EN_REVISION'
+  | 'APROBADA'
+  | 'RECHAZADA'
+  | 'CANCELADA';
+
+export type ReviewableApplicationStatus =
+  | 'EN_REVISION'
+  | 'APROBADA'
+  | 'RECHAZADA'
+  | 'CANCELADA';
+
+export interface CreateAdoptionApplicationPayload {
+  housingType: string;
+  hasYard: boolean;
+  householdConditions: string;
+  petExperience: string;
+  commitmentStatement: string;
+}
+
+export interface ReviewAdoptionApplicationPayload {
+  status: ReviewableApplicationStatus;
+  reviewerNotes?: string;
+}
+
+export interface AdoptionFollowUp {
+  id: string;
+  applicationId: string;
+  authorId: string;
+  notes: string;
+  photoPaths: string[];
+  createdAt: string;
+}
+
+export interface CreateAdoptionFollowUpPayload {
+  notes: string;
+  photoPaths?: string[];
+}
+
+export interface AdoptionApplication {
+  id: string;
+  petId: string;
+  applicantId: string;
+  housingType: string;
+  hasYard: boolean;
+  householdConditions: string;
+  petExperience: string;
+  commitmentStatement: string;
+  status: AdoptionApplicationStatus;
+  reviewerNotes: string | null;
+  reviewedAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface MyAdoptionApplication extends AdoptionApplication {
+  pet: {
+    id: string;
+    name: string;
+    species: PetSpecies;
+    breed: string;
+    status: AdoptionPetStatus;
+    shelter: {
+      id: string;
+      name: string;
+      city: string;
+      state: string;
+    };
+  };
+}
+
+export interface ShelterAdoptionApplication extends AdoptionApplication {
+  pet: {
+    id: string;
+    name: string;
+    species: PetSpecies;
+    status: AdoptionPetStatus;
+  };
+  applicant: {
+    id: string;
+    email: string;
+    profile: {
+      firstName: string;
+      lastName: string;
+      phone: string | null;
+    } | null;
+  };
+  followUps: AdoptionFollowUp[];
+}

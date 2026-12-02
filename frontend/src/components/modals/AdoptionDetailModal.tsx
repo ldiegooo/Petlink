@@ -33,12 +33,15 @@ import {
   PetSpecies,
   TrainingLevel,
 } from '../../types/adoption';
+import type { DonationShelterTarget } from '../../types/donation';
+import { isValidUuidV4 } from '../../services/donationsService';
 
 interface AdoptionDetailModalProps {
   pet: AdoptionPet | null;
   isOpen: boolean;
   onClose: () => void;
   onApplyForAdoption?: (pet: AdoptionPet) => void;
+  onDonateToShelter?: (shelter: DonationShelterTarget) => void;
 }
 
 const SPECIES_LABELS: Record<PetSpecies, string> = {
@@ -75,6 +78,7 @@ export const AdoptionDetailModal = ({
   isOpen,
   onClose,
   onApplyForAdoption,
+  onDonateToShelter,
 }: AdoptionDetailModalProps) => {
   const [activePhotoIndex, setActivePhotoIndex] = useState(0);
 
@@ -530,18 +534,45 @@ export const AdoptionDetailModal = ({
             >
               Cerrar ficha
             </button>
-            <button
-              type="button"
-              onClick={() => {
-                if (onApplyForAdoption) {
-                  onApplyForAdoption(pet);
-                }
-              }}
-              className="w-full sm:w-auto px-7 py-3 bg-petlink-green-600 hover:bg-petlink-green-700 text-white font-bold text-xs rounded-xl transition-colors shadow-sm flex items-center justify-center gap-2"
-            >
-              <Heart className="w-4 h-4 fill-white text-white" />
-              <span>Solicitar adopción responsable</span>
-            </button>
+            {onDonateToShelter &&
+              isValidUuidV4(pet.shelter?.id || pet.shelterId || '') && (
+                <button
+                  type="button"
+                  onClick={() =>
+                    onDonateToShelter({
+                      id: pet.shelter?.id || pet.shelterId || '',
+                      name: pet.shelter?.name || pet.shelterName,
+                      city: pet.shelter?.city,
+                      state: pet.shelter?.state,
+                    })
+                  }
+                  className="w-full sm:w-auto px-5 py-3 rounded-xl border border-petlink-green-300 bg-petlink-green-50 hover:bg-petlink-green-100 text-petlink-green-800 font-bold text-xs transition-colors flex items-center justify-center gap-1.5"
+                >
+                  <Heart className="w-3.5 h-3.5 text-petlink-green-700" />
+                  <span>Apoyar a este refugio</span>
+                </button>
+              )}
+            {pet.status === 'DISPONIBLE' ? (
+              <button
+                type="button"
+                onClick={() => {
+                  if (onApplyForAdoption) {
+                    onApplyForAdoption(pet);
+                  }
+                }}
+                className="w-full sm:w-auto px-7 py-3 bg-petlink-green-600 hover:bg-petlink-green-700 text-white font-bold text-xs rounded-xl transition-colors shadow-sm flex items-center justify-center gap-2"
+              >
+                <Heart className="w-4 h-4 fill-white text-white" />
+                <span>Solicitar adopción responsable</span>
+              </button>
+            ) : (
+              <span
+                title={`No se aceptan nuevas solicitudes mientras la mascota esté en estado ${pet.status}.`}
+                className="w-full sm:w-auto px-5 py-3 bg-gray-100 text-gray-500 font-semibold text-xs rounded-xl border border-gray-200 text-center"
+              >
+                No disponible para nuevas solicitudes ({pet.status})
+              </span>
+            )}
           </div>
         </div>
       </div>

@@ -1,5 +1,6 @@
 import api from './api';
 import { supabase, isSupabaseConfigured } from './supabaseClient';
+import { createAdoptionApplicationsClient } from './adoptionApplicationsApi';
 import {
   AdoptionPet,
   AdoptionsMeta,
@@ -9,6 +10,17 @@ import {
   QueryAdoptionsParams,
 } from '../types/adoption';
 import { INITIAL_ADOPTIONS } from '../data/initialAdoptions';
+
+export {
+  ADOPTION_APPLICATION_LIMITS,
+  ADOPTION_PHOTO_PATH_REGEX,
+  ALLOWED_APPLICATION_TRANSITIONS,
+  AdoptionApiError,
+  createAdoptionApplicationsClient,
+  isValidAdoptionPhotoPath,
+  toAdoptionApiError,
+  validateFollowUpPhotoPaths,
+} from './adoptionApplicationsApi';
 
 export const ADOPTION_PHOTOS_BUCKET = 'adopciones-mascotas';
 
@@ -379,3 +391,19 @@ export async function fetchAdoptionPetById(petId: string): Promise<AdoptionPet |
   }
   return null;
 }
+
+// ─── Solicitudes de Adopción y Seguimiento Postadopción (S4-09) ──────────────
+
+const adoptionApplicationsClient = createAdoptionApplicationsClient(api);
+
+export const applyForAdoption = adoptionApplicationsClient.applyForAdoption;
+export const fetchMyAdoptionApplications =
+  adoptionApplicationsClient.fetchMyAdoptionApplications;
+export const fetchShelterApplications =
+  adoptionApplicationsClient.fetchShelterApplications;
+export const reviewAdoptionApplication =
+  adoptionApplicationsClient.reviewAdoptionApplication;
+export const createAdoptionFollowUp =
+  adoptionApplicationsClient.createAdoptionFollowUp;
+export const fetchAdoptionFollowUps =
+  adoptionApplicationsClient.fetchAdoptionFollowUps;

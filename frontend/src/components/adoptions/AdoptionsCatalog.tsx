@@ -30,10 +30,12 @@ import {
 } from '../../types/adoption';
 import { fetchAdoptionPets } from '../../services/adoptionsService';
 import { AdoptionDetailModal } from '../modals/AdoptionDetailModal';
+import type { DonationShelterTarget } from '../../types/donation';
 
 interface AdoptionsCatalogProps {
   onBackToHome: () => void;
   onApplyForAdoption?: (pet: AdoptionPet) => void;
+  onDonateToShelter?: (shelter: DonationShelterTarget) => void;
   extraPets?: AdoptionPet[];
 }
 
@@ -57,6 +59,7 @@ const SPECIES_LABELS: Record<PetSpecies, string> = {
 export const AdoptionsCatalog = ({
   onBackToHome,
   onApplyForAdoption,
+  onDonateToShelter,
   extraPets = [],
 }: AdoptionsCatalogProps) => {
   const [pets, setPets] = useState<AdoptionPet[]>([]);
@@ -679,7 +682,22 @@ export const AdoptionsCatalog = ({
         pet={selectedPet}
         isOpen={Boolean(selectedPet)}
         onClose={() => setSelectedPet(null)}
-        onApplyForAdoption={onApplyForAdoption}
+        onApplyForAdoption={
+          onApplyForAdoption
+            ? (pet) => {
+                setSelectedPet(null);
+                onApplyForAdoption(pet);
+              }
+            : undefined
+        }
+        onDonateToShelter={
+          onDonateToShelter
+            ? (shelter) => {
+                setSelectedPet(null);
+                onDonateToShelter(shelter);
+              }
+            : undefined
+        }
       />
     </div>
   );
