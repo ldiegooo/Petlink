@@ -1,12 +1,16 @@
 import { useState } from 'react';
-import { PawPrint, Menu, X, Plus, LogOut, User as UserIcon, Shield, Home, HeartHandshake, FileText } from 'lucide-react';
+import { PawPrint, Menu, X, Plus, LogOut, User as UserIcon, Shield, ShieldAlert, Home, Heart, HeartHandshake, FileText, Gift } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 
 export type AppView =
   | 'home'
   | 'adoptions'
+  | 'my-adoptions'
+  | 'my-donations'
+  | 'shelters'
   | 'shelter-dashboard'
   | 'rescuer-panel'
+  | 'citizen-moderation'
   | 'admin-panel'
   | 'my-reports';
 
@@ -29,7 +33,7 @@ export const Navbar = ({
   const navLinks = [
     { label: 'Buscar mascotas', href: '#reportes', view: 'home' as const },
     { label: 'Adopciones', href: '#adopciones', view: 'adoptions' as const },
-    { label: 'Refugios', href: '#refugios', view: 'shelter-dashboard' as const },
+    { label: 'Refugios', href: '#refugios', view: 'shelters' as const },
     { label: 'Cuidados', href: '#como-funciona', view: 'home' as const },
   ];
 
@@ -38,6 +42,9 @@ export const Navbar = ({
   const roleViews: { view: AppView; label: string; Icon: typeof Home }[] = profile
     ? [
         { view: 'my-reports', label: 'Mis reportes', Icon: FileText },
+        { view: 'my-adoptions', label: 'Mis adopciones', Icon: Heart },
+        { view: 'my-donations', label: 'Mis donaciones', Icon: Gift },
+        { view: 'citizen-moderation', label: 'Denuncias', Icon: ShieldAlert },
         { view: 'shelter-dashboard', label: 'Mi refugio', Icon: Home },
         {
           view: 'rescuer-panel',
@@ -98,7 +105,7 @@ export const Navbar = ({
                 href={link.href}
                 onClick={(e) => handleLinkClick(e, link)}
                 className={`text-sm font-medium whitespace-nowrap transition-colors ${
-                  currentView === link.view && (link.view === 'adoptions' || link.view === 'shelter-dashboard')
+                  currentView === link.view && (link.view === 'adoptions' || link.view === 'shelters')
                     ? 'text-petlink-green-700 font-bold border-b-2 border-petlink-green-600 pb-0.5'
                     : 'text-gray-700 hover:text-petlink-green-700'
                 }`}

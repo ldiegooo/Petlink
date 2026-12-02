@@ -1,7 +1,50 @@
 import axios, { AxiosInstance, InternalAxiosRequestConfig } from 'axios';
 import { supabase, isSupabaseConfigured } from './supabaseClient';
+import {
+  isSessionRevokedPayload,
+  SESSION_REVOKED_DEFAULT_MESSAGE,
+} from './sessionManager';
+import { resolveApiBaseUrl } from './apiConfig';
 
-const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:3000/api/v1';
+let API_BASE_URL = '';
+let apiConfigurationError: string | null = null;
+
+try {
+  API_BASE_URL = resolveApiBaseUrl({
+    rawApiUrl: import.meta.env?.VITE_API_URL,
+    isProd: Boolean(import.meta.env?.PROD),
+  });
+} catch (err) {
+  apiConfigurationError =
+    err instanceof Error
+      ? err.message
+      : 'Configuración inválida de VITE_API_URL para el entorno actual.';
+  console.error('PETLINK API Client:', apiConfigurationError);
+}
+
+type SessionRevokedListener = (message: string) => void;
+let sessionRevokedListener: SessionRevokedListener | null = null;
+
+/**
+ * Registra el manejador centralizado de `401 SESSION_REVOKED` (usado por AuthContext).
+ * Devuelve una función de limpieza para desuscribirse al desmontar.
+ */
+export function registerSessionRevokedHandler(
+  handler: SessionRevokedListener
+): () => void {
+  sessionRevokedListener = handler;
+  return () => {
+    if (sessionRevokedListener === handler) {
+      sessionRevokedListener = null;
+    }
+  };
+}
+
+/** Detecta si un error HTTP corresponde a `401 SESSION_REVOKED`. */
+export function isSessionRevokedError(err: unknown): boolean {
+  const response = (err as { response?: { status?: number; data?: unknown } })?.response;
+  return isSessionRevokedPayload(response?.status, response?.data);
+}
 
 export const api: AxiosInstance = axios.create({
   baseURL: API_BASE_URL,
@@ -29,9 +72,14 @@ export class AuthRequiredError extends Error {
   }
 }
 
-// Interceptor de peticiones: inyecta el token Bearer JWT solo si hay sesión real de Supabase
+// Interceptor de peticiones: bloquea peticiones si falta configuración en prod e inyecta el token Bearer JWT
 api.interceptors.request.use(
   async (config: InternalAxiosRequestConfig) => {
+    if (apiConfigurationError) {
+      const configErr = new Error(apiConfigurationError) as Error & { code?: string };
+      configErr.code = 'ERR_INVALID_API_CONFIG';
+      return Promise.reject(configErr);
+    }
     try {
       const token = await getAccessToken();
       if (token && config.headers) {
@@ -50,8 +98,12 @@ api.interceptors.response.use(
   (response) => response,
   (error) => {
     if (error.response) {
-      const { status } = error.response;
-      if (status === 401) {
+      const { status, data } = error.response;
+      if (isSessionRevokedPayload(status, data)) {
+        if (sessionRevokedListener) {
+          sessionRevokedListener(SESSION_REVOKED_DEFAULT_MESSAGE);
+        }
+      } else if (status === 401) {
         console.warn('PETLINK API Client: Petición no autorizada (401). El token puede haber expirado.');
       } else if (status === 403) {
         console.warn('PETLINK API Client: Acceso prohibido (403). Permisos insuficientes.');
@@ -67,11 +119,22 @@ api.interceptors.response.use(
  */
 export function describeApiError(err: unknown, fallback: string): string {
   const e = err as {
-    response?: { status?: number; data?: { message?: string | string[] } };
+    response?: {
+      status?: number;
+      headers?: Record<string, unknown>;
+      data?: { message?: string | string[]; retryAfterSeconds?: unknown };
+    };
     request?: unknown;
     code?: string;
+    message?: string;
   };
   if (!e?.response) {
+    if (e?.code === 'ERR_INVALID_API_CONFIG') {
+      return e.message || apiConfigurationError || fallback;
+    }
+    if (apiConfigurationError) {
+      return apiConfigurationError;
+    }
     if (e?.code === 'ECONNABORTED') {
       return 'El servidor de PETLINK tardó demasiado en responder. Intenta de nuevo.';
     }
@@ -79,6 +142,26 @@ export function describeApiError(err: unknown, fallback: string): string {
   }
   const msg = e.response.data?.message;
   const text = Array.isArray(msg) ? msg.join(', ') : msg;
+  if (e.response.status === 429) {
+    const bodyRetry = Number(e.response.data?.retryAfterSeconds);
+    const headers = e.response.headers;
+    const retryKey = headers
+      ? Object.keys(headers).find((k) => k.toLowerCase() === 'retry-after')
+      : undefined;
+    const headerRetry = retryKey ? Number(headers?.[retryKey]) : NaN;
+    const retrySeconds =
+      Number.isFinite(bodyRetry) && bodyRetry > 0
+        ? Math.ceil(bodyRetry)
+        : Number.isFinite(headerRetry) && headerRetry > 0
+        ? Math.ceil(headerRetry)
+        : null;
+    const retryHint = retrySeconds
+      ? ` Intenta nuevamente en ${retrySeconds} s.`
+      : '';
+    return text
+      ? `${text}${retryHint} (HTTP 429)`
+      : `Demasiadas solicitudes en poco tiempo.${retryHint} (HTTP 429)`;
+  }
   return text ? `${text} (HTTP ${e.response.status})` : `${fallback} (HTTP ${e.response.status})`;
 }
 

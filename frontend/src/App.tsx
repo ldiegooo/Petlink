@@ -12,25 +12,38 @@ import { ReportModal } from './components/modals/ReportModal';
 import { DetailModal } from './components/modals/DetailModal';
 import { AuthModal } from './components/modals/AuthModal';
 import { AdoptionDetailModal } from './components/modals/AdoptionDetailModal';
+import { AdoptionApplicationModal } from './components/modals/AdoptionApplicationModal';
+import { DonationModal } from './components/modals/DonationModal';
+import { AiMatchSuggestionsModal } from './components/ai/AiMatchSuggestionsModal';
 import { AdoptionsCatalog } from './components/adoptions/AdoptionsCatalog';
+import { MyAdoptionApplicationsPanel } from './components/adoptions/MyAdoptionApplicationsPanel';
+import { MyDonationsPanel } from './components/donations/MyDonationsPanel';
+import { PublicSheltersDirectory } from './components/shelters/PublicSheltersDirectory';
 import { ShelterDashboard } from './components/shelters/ShelterDashboard';
 import { RescuerPanel } from './components/rescuers/RescuerPanel';
+import { CitizenModerationPanel } from './components/moderation/CitizenModerationPanel';
 import { AdminPanel } from './components/admin/AdminPanel';
 import { MyReportsPanel } from './components/reports/MyReportsPanel';
 import { useAuth } from './context/AuthContext';
 
 import { PetReport, FilterKind, ReportKind } from './types/report';
 import { AdoptionPet } from './types/adoption';
+import type { DonationReturnOutcome, DonationShelterTarget } from './types/donation';
 import { ValidatedMapSighting } from './types/sighting';
 import { fetchReports } from './services/reportsService';
 import { fetchAdoptionPets } from './services/adoptionsService';
+import { parseDonationReturnParam } from './services/donationsService';
 import { fetchValidatedSightingsForMap } from './services/sightingsService';
 
 function getViewFromPathname(pathname: string): AppView {
   const normalized = pathname.toLowerCase().replace(/\/+$/, '') || '/';
   if (normalized === '/adopciones') return 'adoptions';
-  if (normalized === '/refugios') return 'shelter-dashboard';
+  if (normalized === '/mis-adopciones') return 'my-adoptions';
+  if (normalized === '/mis-donaciones') return 'my-donations';
+  if (normalized === '/refugios') return 'shelters';
+  if (normalized === '/mi-refugio') return 'shelter-dashboard';
   if (normalized === '/rescatistas') return 'rescuer-panel';
+  if (normalized === '/denuncias') return 'citizen-moderation';
   if (normalized === '/admin') return 'admin-panel';
   if (normalized === '/mis-reportes') return 'my-reports';
   return 'home';
@@ -38,8 +51,12 @@ function getViewFromPathname(pathname: string): AppView {
 
 function getPathnameFromView(view: AppView): string {
   if (view === 'adoptions') return '/adopciones';
-  if (view === 'shelter-dashboard') return '/refugios';
+  if (view === 'my-adoptions') return '/mis-adopciones';
+  if (view === 'my-donations') return '/mis-donaciones';
+  if (view === 'shelters') return '/refugios';
+  if (view === 'shelter-dashboard') return '/mi-refugio';
   if (view === 'rescuer-panel') return '/rescatistas';
+  if (view === 'citizen-moderation') return '/denuncias';
   if (view === 'admin-panel') return '/admin';
   if (view === 'my-reports') return '/mis-reportes';
   return '/';
@@ -54,6 +71,14 @@ export default function App() {
   const [adoptions, setAdoptions] = useState<AdoptionPet[]>([]);
   const [sessionPublishedPets, setSessionPublishedPets] = useState<AdoptionPet[]>([]);
   const [selectedAdoptionPet, setSelectedAdoptionPet] = useState<AdoptionPet | null>(null);
+  const [applicationPet, setApplicationPet] = useState<AdoptionPet | null>(null);
+  const [isDonationModalOpen, setIsDonationModalOpen] = useState<boolean>(false);
+  const [donationTargetShelter, setDonationTargetShelter] =
+    useState<DonationShelterTarget | null>(null);
+  const [donationReturnBanner, setDonationReturnBanner] =
+    useState<DonationReturnOutcome | null>(null);
+  const [isAiModalOpen, setIsAiModalOpen] = useState<boolean>(false);
+  const [aiSourceReport, setAiSourceReport] = useState<PetReport | null>(null);
 
   const [activeFilter, setActiveFilter] = useState<FilterKind>('Todos los reportes');
   const [searchLocation, setSearchLocation] = useState<string>('');
@@ -76,10 +101,26 @@ export default function App() {
     }
   }, []);
 
-  // Sincronización con los botones Atrás/Adelante del navegador (ruta /adopciones, /refugios, /)
+  // Sincronización con los botones Atrás/Adelante del navegador y lectura de retorno de Mercado Pago (?donation=...)
   useEffect(() => {
+    const consumeDonationReturn = () => {
+      if (typeof window === 'undefined') return;
+      const outcome = parseDonationReturnParam(window.location.search);
+      if (outcome) {
+        setDonationReturnBanner(outcome);
+        window.history.replaceState(
+          window.history.state,
+          '',
+          window.location.pathname
+        );
+      }
+    };
+
+    consumeDonationReturn();
+
     const handlePopState = () => {
       setCurrentView(getViewFromPathname(window.location.pathname));
+      consumeDonationReturn();
     };
     window.addEventListener('popstate', handlePopState);
     return () => window.removeEventListener('popstate', handlePopState);
@@ -133,18 +174,94 @@ export default function App() {
     };
   }, [sessionPublishedPets]);
 
-  const showToast = (msg: string) => {
+  const showToast = useCallback((msg: string) => {
     setToastMessage(msg);
     setTimeout(() => {
       setToastMessage(null);
     }, 4000);
-  };
+  }, []);
 
-  // Avisar si la cuenta no pudo darse de alta en el backend (registro incompleto)
-  const { backendSyncError } = useAuth();
+  // Avisar si la cuenta no pudo darse de alta en el backend o si la sesión fue desplazada por otro dispositivo
+  const { hasRealSession, backendSyncError, sessionRevokedMessage, clearSessionRevokedMessage } = useAuth();
+  const [authModalNotice, setAuthModalNotice] = useState<string | null>(null);
+
+  const handleOpenAdoptionApplication = useCallback(
+    (pet: AdoptionPet) => {
+      setSelectedAdoptionPet(null);
+      if (!hasRealSession) {
+        setAuthModalNotice(
+          `Inicia sesión con tu cuenta de PETLINK para enviar una solicitud de adopción para "${pet.name}".`
+        );
+        setIsAuthModalOpen(true);
+        return;
+      }
+      setApplicationPet(pet);
+    },
+    [hasRealSession]
+  );
+
+  const handleOpenDonationModal = useCallback(
+    (shelter?: DonationShelterTarget | null) => {
+      setSelectedAdoptionPet(null);
+      if (!hasRealSession) {
+        setAuthModalNotice(
+          shelter?.name
+            ? `Inicia sesión con tu cuenta de PETLINK para donar a "${shelter.name}" vía Mercado Pago.`
+            : 'Inicia sesión con tu cuenta de PETLINK para realizar una donación vía Mercado Pago.'
+        );
+        setIsAuthModalOpen(true);
+        return;
+      }
+      setDonationTargetShelter(shelter ?? null);
+      setIsDonationModalOpen(true);
+    },
+    [hasRealSession]
+  );
+
+  const handleOpenAiSuggestions = useCallback(
+    (report?: PetReport | null) => {
+      setSelectedReport(null);
+      if (!hasRealSession) {
+        setAuthModalNotice(
+          'Inicia sesión con tu cuenta de PETLINK para consultar sugerencias orientativas de coincidencias con IA.'
+        );
+        setIsAuthModalOpen(true);
+        return;
+      }
+      setAiSourceReport(report ?? null);
+      setIsAiModalOpen(true);
+    },
+    [hasRealSession]
+  );
+
   useEffect(() => {
     if (backendSyncError) showToast(backendSyncError);
-  }, [backendSyncError]);
+  }, [backendSyncError, showToast]);
+
+  useEffect(() => {
+    if (!sessionRevokedMessage) return;
+    showToast(sessionRevokedMessage);
+    setAuthModalNotice(sessionRevokedMessage);
+    setReportModalMode(null);
+    setApplicationPet(null);
+    setIsDonationModalOpen(false);
+    setDonationTargetShelter(null);
+    setIsAiModalOpen(false);
+    setAiSourceReport(null);
+    if (
+      currentView === 'admin-panel' ||
+      currentView === 'citizen-moderation' ||
+      currentView === 'shelter-dashboard' ||
+      currentView === 'rescuer-panel' ||
+      currentView === 'my-reports' ||
+      currentView === 'my-adoptions' ||
+      currentView === 'my-donations'
+    ) {
+      navigateToView('home');
+    }
+    setIsAuthModalOpen(true);
+    clearSessionRevokedMessage();
+  }, [sessionRevokedMessage, currentView, navigateToView, clearSessionRevokedMessage, showToast]);
 
   // Filtered reports calculation
   const filteredReports = useMemo(() => {
@@ -238,18 +355,104 @@ export default function App() {
 
       {/* Main Content */}
       <main className="flex-1">
+        {/* Banner de retorno desde Mercado Pago (?donation=success|pending|failure) */}
+        {donationReturnBanner && (
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-4">
+            <div
+              role="status"
+              className={`rounded-2xl border p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs sm:text-sm shadow-xs ${
+                donationReturnBanner === 'success'
+                  ? 'bg-emerald-50 border-emerald-200 text-emerald-950'
+                  : donationReturnBanner === 'pending'
+                  ? 'bg-amber-50 border-amber-200 text-amber-950'
+                  : 'bg-rose-50 border-rose-200 text-rose-950'
+              }`}
+            >
+              <div className="space-y-0.5">
+                <p className="font-extrabold">
+                  {donationReturnBanner === 'success'
+                    ? 'Pago reportado como aprobado por Mercado Pago'
+                    : donationReturnBanner === 'pending'
+                    ? 'Tu donación quedó pendiente de acreditación'
+                    : 'La donación no se completó o fue cancelada'}
+                </p>
+                <p className="text-xs opacity-90">
+                  {donationReturnBanner === 'success'
+                    ? 'El estado oficial se confirma automáticamente en el servidor de PETLINK mediante notificación verificada. Puedes consultar tu registro real en «Mis donaciones».'
+                    : donationReturnBanner === 'pending'
+                    ? 'Mercado Pago notificará automáticamente al servidor cuando el pago sea acreditado. Puedes revisar el estado actualizado en «Mis donaciones».'
+                    : 'No se realizó el cargo o el proceso fue cancelado en Mercado Pago. Puedes intentarlo nuevamente cuando lo desees.'}
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center gap-2 shrink-0">
+                {donationReturnBanner === 'failure' ? (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setDonationReturnBanner(null);
+                      handleOpenDonationModal(null);
+                    }}
+                    className="px-3.5 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold"
+                  >
+                    Reintentar donación
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setDonationReturnBanner(null);
+                      navigateToView('my-donations');
+                    }}
+                    className="px-3.5 py-2 rounded-xl bg-petlink-green-600 hover:bg-petlink-green-700 text-white text-xs font-bold"
+                  >
+                    Ir a Mis donaciones
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => setDonationReturnBanner(null)}
+                  className="px-2.5 py-2 rounded-xl border border-current/20 text-xs font-semibold hover:bg-black/5"
+                  aria-label="Cerrar aviso de donación"
+                >
+                  Cerrar
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+
         {currentView === 'adoptions' ? (
           <AdoptionsCatalog
             onBackToHome={() => navigateToView('home')}
             extraPets={sessionPublishedPets}
-            onApplyForAdoption={(pet) =>
-              showToast(
-                `Prototipo Sprint 4: La solicitud socioeconómica y seguimiento privado para adoptar a "${pet.name}" se habilitará en la siguiente fase.`
-              )
-            }
+            onApplyForAdoption={handleOpenAdoptionApplication}
+            onDonateToShelter={handleOpenDonationModal}
+          />
+        ) : currentView === 'my-adoptions' ? (
+          <MyAdoptionApplicationsPanel
+            onBackToHome={() => navigateToView('home')}
+            onExploreAdoptions={() => navigateToView('adoptions')}
+            onOpenAuthModal={() => setIsAuthModalOpen(true)}
+          />
+        ) : currentView === 'my-donations' ? (
+          <MyDonationsPanel
+            onBackToHome={() => navigateToView('home')}
+            onOpenNewDonation={() => handleOpenDonationModal(null)}
+            onOpenAuthModal={() => setIsAuthModalOpen(true)}
+          />
+        ) : currentView === 'shelters' ? (
+          <PublicSheltersDirectory
+            onBackToHome={() => navigateToView('home')}
+            onOpenShelterDashboard={() => navigateToView('shelter-dashboard')}
+            onDonateToShelter={handleOpenDonationModal}
           />
         ) : currentView === 'rescuer-panel' ? (
           <RescuerPanel onBackToHome={() => navigateToView('home')} />
+        ) : currentView === 'citizen-moderation' ? (
+          <CitizenModerationPanel
+            onBackToHome={() => navigateToView('home')}
+            onOpenAuthModal={() => setIsAuthModalOpen(true)}
+          />
         ) : currentView === 'admin-panel' ? (
           <AdminPanel onBackToHome={() => navigateToView('home')} />
         ) : currentView === 'my-reports' ? (
@@ -257,6 +460,7 @@ export default function App() {
             onBackToHome={() => navigateToView('home')}
             onOpenReportModal={() => setReportModalMode('lost')}
             onSelectReport={(r) => setSelectedReport(r)}
+            onSearchAiMatches={handleOpenAiSuggestions}
             onReportStatusChanged={(updatedReport) => {
               setReports((prev) => {
                 const exists = prev.some((r) => r.id === updatedReport.id);
@@ -324,6 +528,7 @@ export default function App() {
               onViewMyZone={() => {
                 showToast('Mostrando reportes ordenados por cercanía en esta demostración.');
               }}
+              onOpenAiAssistant={() => handleOpenAiSuggestions(null)}
             />
 
             {/* How It Works */}
@@ -334,7 +539,7 @@ export default function App() {
               adoptions={adoptions}
               onSelectPet={(pet: AdoptionPet) => setSelectedAdoptionPet(pet)}
               onViewAllAdoptions={() => navigateToView('adoptions')}
-              onViewShelters={() => navigateToView('shelter-dashboard')}
+              onViewShelters={() => navigateToView('shelters')}
             />
 
             {/* Alert Callout Banner */}
@@ -379,24 +584,78 @@ export default function App() {
             `¡Avistamiento registrado para ${selectedReport?.name || 'la mascota'}! Quedó en estado PENDIENTE de validación.`
           );
         }}
+        onSearchAiMatches={handleOpenAiSuggestions}
       />
 
       <AdoptionDetailModal
         pet={selectedAdoptionPet}
         isOpen={Boolean(selectedAdoptionPet)}
         onClose={() => setSelectedAdoptionPet(null)}
-        onApplyForAdoption={(pet) => {
-          showToast(
-            `Prototipo Sprint 4: La solicitud socioeconómica y seguimiento privado para adoptar a "${pet.name}" se habilitará en la siguiente fase.`
+        onApplyForAdoption={handleOpenAdoptionApplication}
+        onDonateToShelter={handleOpenDonationModal}
+      />
+
+      <AdoptionApplicationModal
+        pet={applicationPet}
+        isOpen={Boolean(applicationPet)}
+        onClose={() => setApplicationPet(null)}
+        onRequireAuth={() => {
+          setAuthModalNotice(
+            'Inicia sesión con tu cuenta de PETLINK para enviar tu solicitud de adopción.'
           );
-          setSelectedAdoptionPet(null);
+          setIsAuthModalOpen(true);
         }}
+        onApplicationSubmitted={(_created, pet) => {
+          showToast(
+            `Solicitud de adopción enviada para "${pet.name}". Puedes seguir su estado en «Mis adopciones».`
+          );
+        }}
+        onGoToMyApplications={() => navigateToView('my-adoptions')}
+      />
+
+      <DonationModal
+        isOpen={isDonationModalOpen}
+        initialShelter={donationTargetShelter}
+        onClose={() => {
+          setIsDonationModalOpen(false);
+          setDonationTargetShelter(null);
+        }}
+        onRequireAuth={() => {
+          setAuthModalNotice(
+            'Inicia sesión con tu cuenta de PETLINK para realizar una donación segura con Mercado Pago.'
+          );
+          setIsAuthModalOpen(true);
+        }}
+      />
+
+      <AiMatchSuggestionsModal
+        isOpen={isAiModalOpen}
+        sourceReport={aiSourceReport}
+        availableReports={reports}
+        onClose={() => {
+          setIsAiModalOpen(false);
+          setAiSourceReport(null);
+        }}
+        onRequireAuth={() => {
+          setAuthModalNotice(
+            'Inicia sesión con tu cuenta de PETLINK para consultar sugerencias orientativas de coincidencias con IA.'
+          );
+          setIsAuthModalOpen(true);
+        }}
+        onSelectMatchedReport={(matched) => setSelectedReport(matched)}
       />
 
       <AuthModal
         isOpen={isAuthModalOpen}
-        onClose={() => setIsAuthModalOpen(false)}
-        onSuccess={(msg) => showToast(msg)}
+        onClose={() => {
+          setIsAuthModalOpen(false);
+          setAuthModalNotice(null);
+        }}
+        onSuccess={(msg) => {
+          setAuthModalNotice(null);
+          showToast(msg);
+        }}
+        sessionNotice={authModalNotice}
       />
 
       {/* Ephemeral Toast Notification */}

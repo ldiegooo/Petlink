@@ -1,10 +1,16 @@
 import { useState, useEffect } from 'react';
 import type { FormEvent } from 'react';
-import { X, Upload, ShieldCheck, CheckCircle2, Eye, MapPin, Clock, AlertCircle } from 'lucide-react';
+import { X, Upload, ShieldCheck, CheckCircle2, Eye, MapPin, Clock, AlertCircle, Lock } from 'lucide-react';
+import { useAuth } from '../../context/AuthContext';
 import { PetReport } from '../../types/report';
 import { Sighting } from '../../types/sighting';
 import { createSighting } from '../../services/sightingsService';
-import { validatePhoto, uploadReportPhoto, deleteReportPhoto } from '../../services/photoUploadService';
+import {
+  REPORT_PHOTOS_BUCKET,
+  removeOwnObjects,
+  uploadReportPhoto,
+  validatePhoto,
+} from '../../services/photoUploadService';
 import { LocationPickerMap } from '../map/LocationPickerMap';
 import { DEFAULT_MAP_CENTER } from '../../utils/geoUtils';
 
@@ -21,6 +27,7 @@ export const SightingModal = ({
   onClose,
   onSightingCreated,
 }: SightingModalProps) => {
+  const { hasRealSession, loading: authLoading } = useAuth();
   const [photoFile, setPhotoFile] = useState<File | null>(null);
   const [photoPreview, setPhotoPreview] = useState<string | null>(null);
   const [photoError, setPhotoError] = useState<string | null>(null);
@@ -63,7 +70,26 @@ export const SightingModal = ({
     }
   }, [isOpen, report]);
 
+  useEffect(() => {
+    if (!isOpen) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && !isSubmitting) {
+        onClose();
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isOpen, isSubmitting, onClose]);
+
   if (!isOpen || !report) return null;
+
+  const isRealReportId = /^[0-9a-f]{24}$/i.test(report.id);
+  const maxDateTime = (() => {
+    const now = new Date();
+    return new Date(now.getTime() - now.getTimezoneOffset() * 60000)
+      .toISOString()
+      .slice(0, 16);
+  })();
 
   const clearPhoto = () => {
     if (photoPreview) URL.revokeObjectURL(photoPreview);
@@ -86,33 +112,54 @@ export const SightingModal = ({
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
+    if (isSubmitting) return;
     setSubmitError(null);
+
+    if (!hasRealSession) {
+      setSubmitError(
+        'Debes iniciar sesión con una cuenta real de PETLINK para publicar un avistamiento.'
+      );
+      return;
+    }
+
+    if (!isRealReportId) {
+      setSubmitError(
+        'Este reporte corresponde a una demostración local y no admite avistamientos reales en el servidor.'
+      );
+      return;
+    }
+
+    if (!photoFile) {
+      setSubmitError(
+        'Adjunta una fotografía del avistamiento como evidencia (RF-26).'
+      );
+      return;
+    }
 
     if (!observation.trim()) {
       setSubmitError('Por favor describe lo que observaste del animal.');
       return;
     }
 
+    const parsedDate = eventDate ? new Date(eventDate) : new Date();
+    if (Number.isNaN(parsedDate.getTime())) {
+      setSubmitError('La fecha y hora del avistamiento no son válidas.');
+      return;
+    }
+    if (parsedDate.getTime() > Date.now() + 5 * 60 * 1000) {
+      setSubmitError('La fecha del avistamiento no puede ser futura.');
+      return;
+    }
+
     setIsSubmitting(true);
+    let uploadedPath: string | null = null;
 
     try {
-      // 1) Subir la foto si fue seleccionada (usando Supabase Storage si hay sesión)
-      let uploadedUrl: string | null = null;
-      let uploadedPath: string | null = null;
+      // 1) Subir la fotografía real a Supabase Storage (sin fallbacks locales ni Unsplash)
+      const uploaded = await uploadReportPhoto(photoFile);
+      uploadedPath = uploaded.path;
 
-      if (photoFile) {
-        try {
-          const uploaded = await uploadReportPhoto(photoFile);
-          uploadedUrl = uploaded.url;
-          uploadedPath = uploaded.path;
-        } catch (uploadErr: unknown) {
-          console.warn('Subida en modo local/demo para avistamiento:', uploadErr);
-          // Si no hay sesión real de Supabase, generamos URL simulada para no bloquear la demo
-          uploadedUrl = photoPreview || 'https://images.unsplash.com/photo-1548767797-d8c844163c4c?auto=format&fit=crop&w=600&q=80';
-        }
-      }
-
-      // 2) Preparar payload conforme al esquema de 'avistamientos' (Petlink_Mongo.md, RF-26)
+      // 2) Enviar avistamiento al backend real (`POST /api/v1/sightings`)
       const sighting = await createSighting({
         reporteId: report.id,
         observacion: observation.trim(),
@@ -122,13 +169,8 @@ export const SightingModal = ({
           coordinates: [coords[1], coords[0]], // GeoJSON: [longitud, latitud]
           referencia: locationReference.trim() || undefined,
         },
-        eventDate: eventDate ? new Date(eventDate).toISOString() : new Date().toISOString(),
-        evidencia: uploadedUrl
-          ? [uploadedUrl]
-          : [report.imageUrl || 'https://images.unsplash.com/photo-1548767797-d8c844163c4c?auto=format&fit=crop&w=600&q=80'],
-      }).catch(async (err: unknown) => {
-        if (uploadedPath) await deleteReportPhoto(uploadedPath);
-        throw err;
+        eventDate: parsedDate.toISOString(),
+        evidencia: [uploaded.url],
       });
 
       if (onSightingCreated) {
@@ -137,7 +179,20 @@ export const SightingModal = ({
 
       setIsSuccess(true);
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'Error al registrar el avistamiento.';
+      if (uploadedPath) {
+        try {
+          await removeOwnObjects([`${REPORT_PHOTOS_BUCKET}/${uploadedPath}`]);
+        } catch (cleanupErr) {
+          console.warn(
+            'PETLINK: no se pudo limpiar la foto del avistamiento fallido:',
+            cleanupErr
+          );
+        }
+      }
+      const msg =
+        err instanceof Error
+          ? err.message
+          : 'No se pudo registrar el avistamiento en el servidor.';
       setSubmitError(msg);
     } finally {
       setIsSubmitting(false);
@@ -147,7 +202,9 @@ export const SightingModal = ({
   return (
     <div
       className="fixed inset-0 z-[60] bg-black/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-6 overflow-y-auto animate-in fade-in"
-      onClick={onClose}
+      onClick={() => {
+        if (!isSubmitting) onClose();
+      }}
     >
       <div
         className="bg-white rounded-3xl max-w-xl w-full max-h-[88vh] overflow-y-auto shadow-2xl relative my-auto"
@@ -157,8 +214,10 @@ export const SightingModal = ({
       >
         {/* Close Button */}
         <button
+          type="button"
+          disabled={isSubmitting}
           onClick={onClose}
-          className="absolute top-4 right-4 z-10 w-9 h-9 rounded-full bg-gray-100 hover:bg-gray-200 text-gray-700 flex items-center justify-center transition-colors"
+          className="absolute top-4 right-4 z-10 w-9 h-9 rounded-full bg-gray-100 hover:bg-gray-200 text-gray-700 flex items-center justify-center transition-colors disabled:opacity-40"
           aria-label="Cerrar modal"
         >
           <X className="w-4 h-4" />
@@ -238,8 +297,20 @@ export const SightingModal = ({
               </div>
             </div>
 
+            {!authLoading && !hasRealSession && (
+              <div
+                className="p-3.5 bg-amber-50 border border-amber-200 rounded-xl text-xs text-amber-900 flex items-start gap-2"
+                role="alert"
+              >
+                <Lock className="w-4 h-4 text-amber-700 shrink-0 mt-0.5" />
+                <span>
+                  <strong>Sesión requerida:</strong> inicia sesión con tu cuenta de PETLINK antes de enviar un avistamiento real.
+                </span>
+              </div>
+            )}
+
             {submitError && (
-              <div className="p-3 bg-red-50 border border-red-200 rounded-xl text-xs text-red-700 flex items-start gap-2">
+              <div className="p-3 bg-red-50 border border-red-200 rounded-xl text-xs text-red-700 flex items-start gap-2" role="alert">
                 <AlertCircle className="w-4 h-4 text-red-600 shrink-0 mt-0.5" />
                 <span>{submitError}</span>
               </div>
@@ -248,7 +319,7 @@ export const SightingModal = ({
             {/* 1. Subida de Foto de Evidencia */}
             <div className="space-y-1.5">
               <label className="block text-xs font-bold text-gray-900">
-                Fotografía del avistamiento (Evidencia)
+                Fotografía del avistamiento (Evidencia) *
               </label>
               <p className="text-[11px] text-gray-500">
                 Sube una imagen tomada en el lugar. Formatos válidos: JPG, PNG o WebP (máx. 5 MB).
@@ -324,6 +395,7 @@ export const SightingModal = ({
               </label>
               <input
                 type="datetime-local"
+                max={maxDateTime}
                 value={eventDate}
                 onChange={(e) => setEventDate(e.target.value)}
                 required

@@ -1,5 +1,7 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
+import type { FormEvent } from 'react';
 import {
+  AlertCircle,
   ArrowLeft,
   Home,
   ShieldCheck,
@@ -14,17 +16,26 @@ import {
   Phone,
   Mail,
   Globe,
+  ClipboardList,
+  Heart,
+  Loader2,
+  X,
 } from 'lucide-react';
 import { Shelter, ShelterAffiliation } from '../../types/shelter';
-import { AdoptionPet } from '../../types/adoption';
+import { AdoptionPet, ShelterAdoptionApplication } from '../../types/adoption';
+import type { ShelterDonation } from '../../types/donation';
 import {
   fetchMyShelters,
   fetchShelterAffiliations,
   reviewShelterAffiliation,
   fetchShelterAdoptionPets,
 } from '../../services/sheltersService';
+import { fetchShelterApplications } from '../../services/adoptionsService';
+import { fetchShelterDonations } from '../../services/donationsService';
 import { PublishAdoptionModal } from './PublishAdoptionModal';
 import { RegisterShelterModal } from './RegisterShelterModal';
+import { ShelterAdoptionApplicationsTab } from './ShelterAdoptionApplicationsTab';
+import { ShelterDonationsTab } from './ShelterDonationsTab';
 import { useAuth } from '../../context/AuthContext';
 
 interface ShelterDashboardProps {
@@ -42,12 +53,30 @@ export const ShelterDashboard = ({
   const [activeShelter, setActiveShelter] = useState<Shelter | null>(null);
   const [affiliations, setAffiliations] = useState<ShelterAffiliation[]>([]);
   const [pets, setPets] = useState<AdoptionPet[]>([]);
+  const [applications, setApplications] = useState<ShelterAdoptionApplication[]>([]);
+  const [isLoadingApplications, setIsLoadingApplications] = useState(false);
+  const [applicationsError, setApplicationsError] = useState<string | null>(null);
+  const [donations, setDonations] = useState<ShelterDonation[]>([]);
+  const [isLoadingDonations, setIsLoadingDonations] = useState(false);
+  const [donationsError, setDonationsError] = useState<string | null>(null);
 
-  const [activeTab, setActiveTab] = useState<'inventory' | 'affiliations' | 'profile'>('inventory');
+  const [activeTab, setActiveTab] = useState<
+    'inventory' | 'applications' | 'donations' | 'affiliations' | 'profile'
+  >('inventory');
 
   // Modales
   const [isPublishModalOpen, setIsPublishModalOpen] = useState(false);
   const [isRegisterModalOpen, setIsRegisterModalOpen] = useState(false);
+
+  // Modal controlado para rechazar o revocar afiliación (reemplaza window.prompt)
+  const [pendingAffiliationDecision, setPendingAffiliationDecision] = useState<{
+    affiliationId: string;
+    rescuerName: string;
+    action: 'RECHAZADA' | 'REVOCADA';
+  } | null>(null);
+  const [affiliationReason, setAffiliationReason] = useState('');
+  const [affiliationModalError, setAffiliationModalError] = useState<string | null>(null);
+  const [isSubmittingAffiliation, setIsSubmittingAffiliation] = useState(false);
 
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -78,24 +107,62 @@ export const ShelterDashboard = ({
     void load();
   }, [hasRealSession, authLoading]);
 
-  // Cargar afiliaciones e inventario del refugio activo
-  useEffect(() => {
+  // Cargar afiliaciones, inventario, solicitudes y donaciones del refugio activo
+  const loadShelterData = useCallback(async () => {
     if (!activeShelter) return;
-    const loadShelterData = async () => {
-      setDataError(null);
-      const [affils, shelterPets] = await Promise.allSettled([
+    setDataError(null);
+    setApplicationsError(null);
+    setDonationsError(null);
+    setIsLoadingApplications(true);
+    setIsLoadingDonations(true);
+
+    const [affils, shelterPets, shelterApps, shelterDonations] =
+      await Promise.allSettled([
         fetchShelterAffiliations(activeShelter.id),
         fetchShelterAdoptionPets(activeShelter.id),
+        fetchShelterApplications(activeShelter.id),
+        fetchShelterDonations(activeShelter.id),
       ]);
-      setAffiliations(affils.status === 'fulfilled' ? affils.value : []);
-      setPets(shelterPets.status === 'fulfilled' ? shelterPets.value : []);
-      const failed = [affils, shelterPets].find((r) => r.status === 'rejected') as
-        | PromiseRejectedResult
-        | undefined;
-      if (failed) setDataError(failed.reason instanceof Error ? failed.reason.message : String(failed.reason));
-    };
-    void loadShelterData();
+
+    setAffiliations(affils.status === 'fulfilled' ? affils.value : []);
+    setPets(shelterPets.status === 'fulfilled' ? shelterPets.value : []);
+    if (shelterApps.status === 'fulfilled') {
+      setApplications(shelterApps.value);
+    } else {
+      setApplications([]);
+      setApplicationsError(
+        shelterApps.reason instanceof Error
+          ? shelterApps.reason.message
+          : String(shelterApps.reason)
+      );
+    }
+    setIsLoadingApplications(false);
+
+    if (shelterDonations.status === 'fulfilled') {
+      setDonations(shelterDonations.value);
+    } else {
+      setDonations([]);
+      setDonationsError(
+        shelterDonations.reason instanceof Error
+          ? shelterDonations.reason.message
+          : String(shelterDonations.reason)
+      );
+    }
+    setIsLoadingDonations(false);
+
+    const failed = [affils, shelterPets].find((r) => r.status === 'rejected') as
+      | PromiseRejectedResult
+      | undefined;
+    if (failed) {
+      setDataError(
+        failed.reason instanceof Error ? failed.reason.message : String(failed.reason)
+      );
+    }
   }, [activeShelter]);
+
+  useEffect(() => {
+    void loadShelterData();
+  }, [loadShelterData]);
 
   const canPublish = activeShelter?.status === 'APROBADO';
   const openPublish = () => {
@@ -108,36 +175,107 @@ export const ShelterDashboard = ({
   };
   const lastVerification = activeShelter?.verifications?.[0];
 
-  const handleReviewAffiliation = async (
+  useEffect(() => {
+    if (!pendingAffiliationDecision) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && !isSubmittingAffiliation) {
+        setPendingAffiliationDecision(null);
+        setAffiliationReason('');
+        setAffiliationModalError(null);
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [pendingAffiliationDecision, isSubmittingAffiliation]);
+
+  const AFFILIATION_REASON_MIN = 10;
+  const AFFILIATION_REASON_MAX = 1000;
+
+  const openAffiliationDecisionModal = (
     affiliationId: string,
-    newStatus: 'APROBADA' | 'RECHAZADA' | 'REVOCADA'
+    rescuerName: string,
+    action: 'RECHAZADA' | 'REVOCADA'
   ) => {
-    if (!activeShelter) return;
+    setAffiliationModalError(null);
+    setAffiliationReason('');
+    setPendingAffiliationDecision({ affiliationId, rescuerName, action });
+  };
+
+  const handleApproveAffiliation = async (affiliationId: string) => {
+    if (!activeShelter || isSubmittingAffiliation) return;
+    setIsSubmittingAffiliation(true);
     try {
       const updated = await reviewShelterAffiliation(
         activeShelter.id,
         affiliationId,
-        newStatus,
-        newStatus === 'RECHAZADA' || newStatus === 'REVOCADA'
-          ? window.prompt('Motivo (se guarda en el historial de la afiliación):')?.trim() || undefined
-          : undefined
+        'APROBADA'
       );
 
       setAffiliations((prev) =>
         prev.map((a) => (a.id === affiliationId ? { ...a, status: updated.status } : a))
       );
 
+      setStatusMessage('Rescatista afiliado exitosamente al refugio.');
+      setTimeout(() => setStatusMessage(null), 4000);
+    } catch (err: unknown) {
+      setStatusMessage(err instanceof Error ? err.message : 'No se pudo actualizar la afiliación.');
+      setTimeout(() => setStatusMessage(null), 6000);
+    } finally {
+      setIsSubmittingAffiliation(false);
+    }
+  };
+
+  const handleConfirmAffiliationDecision = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!activeShelter || !pendingAffiliationDecision || isSubmittingAffiliation) return;
+
+    const trimmedReason = affiliationReason.trim();
+    if (trimmedReason.length < AFFILIATION_REASON_MIN) {
+      setAffiliationModalError(
+        `El motivo es obligatorio y debe tener al menos ${AFFILIATION_REASON_MIN} caracteres descriptivos.`
+      );
+      return;
+    }
+    if (trimmedReason.length > AFFILIATION_REASON_MAX) {
+      setAffiliationModalError(
+        `El motivo no debe exceder ${AFFILIATION_REASON_MAX} caracteres.`
+      );
+      return;
+    }
+
+    setIsSubmittingAffiliation(true);
+    setAffiliationModalError(null);
+    try {
+      const updated = await reviewShelterAffiliation(
+        activeShelter.id,
+        pendingAffiliationDecision.affiliationId,
+        pendingAffiliationDecision.action,
+        trimmedReason
+      );
+
+      setAffiliations((prev) =>
+        prev.map((a) =>
+          a.id === pendingAffiliationDecision.affiliationId
+            ? { ...a, status: updated.status }
+            : a
+        )
+      );
+
+      const actionDone = pendingAffiliationDecision.action;
+      setPendingAffiliationDecision(null);
+      setAffiliationReason('');
       setStatusMessage(
-        newStatus === 'APROBADA'
-          ? 'Rescatista afiliado exitosamente al refugio.'
-          : newStatus === 'RECHAZADA'
+        actionDone === 'RECHAZADA'
           ? 'Solicitud de afiliación rechazada.'
           : 'Afiliación revocada.'
       );
       setTimeout(() => setStatusMessage(null), 4000);
     } catch (err: unknown) {
-      setStatusMessage(err instanceof Error ? err.message : 'No se pudo actualizar la afiliación.');
-      setTimeout(() => setStatusMessage(null), 6000);
+      setAffiliationModalError(
+        err instanceof Error ? err.message : 'No se pudo actualizar la afiliación.'
+      );
+    } finally {
+      setIsSubmittingAffiliation(false);
     }
   };
 
@@ -340,7 +478,7 @@ export const ShelterDashboard = ({
         {activeShelter && (
           <>
         {/* Navigation Tabs */}
-        <div className="border-b border-gray-200 flex items-center gap-6 text-sm font-semibold">
+        <div className="border-b border-gray-200 flex flex-wrap items-center gap-x-6 gap-y-2 text-sm font-semibold">
           <button
             type="button"
             onClick={() => setActiveTab('inventory')}
@@ -352,6 +490,32 @@ export const ShelterDashboard = ({
           >
             <PawPrint className="w-4 h-4" />
             <span>Mascotas en Adopción ({pets.length})</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setActiveTab('applications')}
+            className={`pb-3 transition-colors flex items-center gap-2 ${
+              activeTab === 'applications'
+                ? 'text-petlink-green-700 border-b-2 border-petlink-green-600'
+                : 'text-gray-500 hover:text-gray-800'
+            }`}
+          >
+            <ClipboardList className="w-4 h-4" />
+            <span>Solicitudes de Adopción ({applications.length})</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setActiveTab('donations')}
+            className={`pb-3 transition-colors flex items-center gap-2 ${
+              activeTab === 'donations'
+                ? 'text-petlink-green-700 border-b-2 border-petlink-green-600'
+                : 'text-gray-500 hover:text-gray-800'
+            }`}
+          >
+            <Heart className="w-4 h-4" />
+            <span>Donaciones ({donations.length})</span>
           </button>
 
           <button
@@ -483,6 +647,29 @@ export const ShelterDashboard = ({
           </div>
         )}
 
+        {/* Tab 1b: Bandeja de Solicitudes de Adopción y Seguimiento (S4-09: RF-09, RF-11, RF-12, RB-05, RB-22) */}
+        {activeTab === 'applications' && activeShelter && (
+          <ShelterAdoptionApplicationsTab
+            shelterName={activeShelter.name}
+            shelterStatus={activeShelter.status}
+            applications={applications}
+            isLoading={isLoadingApplications}
+            error={applicationsError}
+            onReloadAll={loadShelterData}
+          />
+        )}
+
+        {/* Tab 1c: Donaciones recibidas vía Mercado Pago (S4-11: RF-16, RF-17) */}
+        {activeTab === 'donations' && activeShelter && (
+          <ShelterDonationsTab
+            shelterName={activeShelter.name}
+            donations={donations}
+            isLoading={isLoadingDonations}
+            error={donationsError}
+            onReload={loadShelterData}
+          />
+        )}
+
         {/* Tab 2: Bandeja de Rescatistas Afiliados (RF-28, RB-02, RB-04) */}
         {activeTab === 'affiliations' && (
           <div className="space-y-6">
@@ -508,6 +695,10 @@ export const ShelterDashboard = ({
                 {affiliations.map((affil) => {
                   const isPending = affil.status === 'PENDIENTE';
                   const isApproved = affil.status === 'APROBADA';
+                  const rescuerDisplayName =
+                    `${affil.rescuer?.profile?.firstName ?? ''} ${affil.rescuer?.profile?.lastName ?? ''}`.trim() ||
+                    affil.rescuer?.email ||
+                    'Rescatista';
 
                   return (
                     <div
@@ -562,16 +753,24 @@ export const ShelterDashboard = ({
                           <>
                             <button
                               type="button"
-                              onClick={() => handleReviewAffiliation(affil.id, 'APROBADA')}
-                              className="px-4 py-2 bg-petlink-green-600 hover:bg-petlink-green-700 text-white font-bold text-xs rounded-xl shadow-xs transition-colors flex items-center gap-1.5"
+                              disabled={isSubmittingAffiliation}
+                              onClick={() => void handleApproveAffiliation(affil.id)}
+                              className="px-4 py-2 bg-petlink-green-600 hover:bg-petlink-green-700 text-white font-bold text-xs rounded-xl shadow-xs transition-colors flex items-center gap-1.5 disabled:opacity-50"
                             >
                               <CheckCircle2 className="w-3.5 h-3.5" />
                               <span>Aprobar</span>
                             </button>
                             <button
                               type="button"
-                              onClick={() => handleReviewAffiliation(affil.id, 'RECHAZADA')}
-                              className="px-4 py-2 bg-gray-100 hover:bg-rose-50 text-rose-700 font-semibold text-xs rounded-xl border border-gray-200 transition-colors flex items-center gap-1.5"
+                              disabled={isSubmittingAffiliation}
+                              onClick={() =>
+                                openAffiliationDecisionModal(
+                                  affil.id,
+                                  rescuerDisplayName,
+                                  'RECHAZADA'
+                                )
+                              }
+                              className="px-4 py-2 bg-gray-100 hover:bg-rose-50 text-rose-700 font-semibold text-xs rounded-xl border border-gray-200 transition-colors flex items-center gap-1.5 disabled:opacity-50"
                             >
                               <XCircle className="w-3.5 h-3.5" />
                               <span>Rechazar</span>
@@ -582,8 +781,15 @@ export const ShelterDashboard = ({
                         {isApproved && (
                           <button
                             type="button"
-                            onClick={() => handleReviewAffiliation(affil.id, 'REVOCADA')}
-                            className="px-3.5 py-1.5 text-xs text-rose-600 hover:text-rose-700 font-semibold border border-rose-200 hover:bg-rose-50 rounded-xl transition-colors"
+                            disabled={isSubmittingAffiliation}
+                            onClick={() =>
+                              openAffiliationDecisionModal(
+                                affil.id,
+                                rescuerDisplayName,
+                                'REVOCADA'
+                              )
+                            }
+                            className="px-3.5 py-1.5 text-xs text-rose-600 hover:text-rose-700 font-semibold border border-rose-200 hover:bg-rose-50 rounded-xl transition-colors disabled:opacity-50"
                           >
                             Revocar afiliación
                           </button>
@@ -611,10 +817,27 @@ export const ShelterDashboard = ({
               </div>
 
               <div className="flex items-center gap-2">
-                <span className="text-xs font-bold px-3 py-1 bg-emerald-50 text-emerald-800 rounded-full border border-emerald-200 flex items-center gap-1.5">
-                  <ShieldCheck className="w-4 h-4 text-emerald-600" />
-                  <span>Verificación Administrativa Vigente</span>
-                </span>
+                {activeShelter.status === 'APROBADO' ? (
+                  <span className="text-xs font-bold px-3 py-1 bg-emerald-50 text-emerald-800 rounded-full border border-emerald-200 flex items-center gap-1.5">
+                    <ShieldCheck className="w-4 h-4 text-emerald-600" />
+                    <span>Refugio Verificado (APROBADO)</span>
+                  </span>
+                ) : activeShelter.status === 'PENDIENTE' ? (
+                  <span className="text-xs font-bold px-3 py-1 bg-amber-50 text-amber-800 rounded-full border border-amber-200 flex items-center gap-1.5">
+                    <Clock className="w-4 h-4 text-amber-600" />
+                    <span>Verificación Pendiente (PENDIENTE)</span>
+                  </span>
+                ) : activeShelter.status === 'SUSPENDIDO' ? (
+                  <span className="text-xs font-bold px-3 py-1 bg-rose-50 text-rose-800 rounded-full border border-rose-200 flex items-center gap-1.5">
+                    <XCircle className="w-4 h-4 text-rose-600" />
+                    <span>Refugio Suspendido (SUSPENDIDO)</span>
+                  </span>
+                ) : (
+                  <span className="text-xs font-bold px-3 py-1 bg-rose-50 text-rose-800 rounded-full border border-rose-200 flex items-center gap-1.5">
+                    <XCircle className="w-4 h-4 text-rose-600" />
+                    <span>Solicitud Rechazada (RECHAZADO)</span>
+                  </span>
+                )}
               </div>
             </div>
 
@@ -691,6 +914,141 @@ export const ShelterDashboard = ({
         onClose={() => setIsRegisterModalOpen(false)}
         onShelterRegistered={handleShelterRegistered}
       />
+
+      {/* Modal controlado para rechazar o revocar afiliación (reemplaza window.prompt) */}
+      {pendingAffiliationDecision && (
+        <div
+          className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex p-4 overflow-y-auto"
+          onClick={() => {
+            if (!isSubmittingAffiliation) {
+              setPendingAffiliationDecision(null);
+              setAffiliationReason('');
+              setAffiliationModalError(null);
+            }
+          }}
+        >
+          <div
+            className="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl m-auto space-y-4 relative"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="affiliation-decision-modal-title"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <button
+              type="button"
+              disabled={isSubmittingAffiliation}
+              onClick={() => {
+                setPendingAffiliationDecision(null);
+                setAffiliationReason('');
+                setAffiliationModalError(null);
+              }}
+              className="absolute top-4 right-4 w-8 h-8 rounded-full bg-gray-100 hover:bg-gray-200 flex items-center justify-center text-gray-700 disabled:opacity-40"
+              aria-label="Cerrar modal de motivo"
+            >
+              <X className="w-4 h-4" />
+            </button>
+
+            <div>
+              <h2
+                id="affiliation-decision-modal-title"
+                className="text-lg font-extrabold text-gray-900 pr-8"
+              >
+                {pendingAffiliationDecision.action === 'RECHAZADA'
+                  ? `Rechazar solicitud de ${pendingAffiliationDecision.rescuerName}`
+                  : `Revocar afiliación de ${pendingAffiliationDecision.rescuerName}`}
+              </h2>
+              <p className="text-xs text-gray-600 mt-1">
+                Registra un motivo claro ({AFFILIATION_REASON_MIN} a {AFFILIATION_REASON_MAX} caracteres) para el historial de afiliación (RF-28).
+              </p>
+            </div>
+
+            {affiliationModalError && (
+              <div
+                className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-800 flex items-start gap-2"
+                role="alert"
+              >
+                <AlertCircle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
+                <span>{affiliationModalError}</span>
+              </div>
+            )}
+
+            <form
+              onSubmit={handleConfirmAffiliationDecision}
+              className="space-y-4"
+              noValidate
+            >
+              <div className="space-y-1.5">
+                <div className="flex items-center justify-between gap-2">
+                  <label
+                    htmlFor="affiliation-decision-reason"
+                    className="text-xs font-bold text-gray-800"
+                  >
+                    Motivo *
+                  </label>
+                  <span
+                    className={`text-[11px] font-medium ${
+                      affiliationReason.trim().length < AFFILIATION_REASON_MIN
+                        ? 'text-amber-700'
+                        : 'text-gray-500'
+                    }`}
+                  >
+                    {affiliationReason.trim().length}/{AFFILIATION_REASON_MAX} (mín.{' '}
+                    {AFFILIATION_REASON_MIN})
+                  </span>
+                </div>
+                <textarea
+                  id="affiliation-decision-reason"
+                  rows={3}
+                  required
+                  minLength={AFFILIATION_REASON_MIN}
+                  maxLength={AFFILIATION_REASON_MAX}
+                  disabled={isSubmittingAffiliation}
+                  value={affiliationReason}
+                  onChange={(e) => setAffiliationReason(e.target.value)}
+                  placeholder="Describe claramente el motivo de esta resolución..."
+                  className="w-full px-3 py-2 text-xs rounded-xl border border-gray-200 bg-gray-50 focus:bg-white focus:ring-2 focus:ring-petlink-green-500 focus:outline-none resize-y"
+                />
+              </div>
+
+              <div className="flex justify-end gap-2 pt-2 border-t border-gray-100">
+                <button
+                  type="button"
+                  disabled={isSubmittingAffiliation}
+                  onClick={() => {
+                    setPendingAffiliationDecision(null);
+                    setAffiliationReason('');
+                    setAffiliationModalError(null);
+                  }}
+                  className="px-4 py-2 rounded-xl border border-gray-200 text-xs font-semibold text-gray-700 hover:bg-gray-50"
+                >
+                  Cancelar
+                </button>
+                <button
+                  type="submit"
+                  disabled={
+                    isSubmittingAffiliation ||
+                    affiliationReason.trim().length < AFFILIATION_REASON_MIN
+                  }
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold shadow-xs disabled:opacity-50"
+                >
+                  {isSubmittingAffiliation ? (
+                    <>
+                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                      <span>Guardando...</span>
+                    </>
+                  ) : (
+                    <span>
+                      {pendingAffiliationDecision.action === 'RECHAZADA'
+                        ? 'Confirmar rechazo'
+                        : 'Confirmar revocación'}
+                    </span>
+                  )}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </div>
   );
 };
