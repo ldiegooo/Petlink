@@ -192,7 +192,7 @@ export const AdoptionApplicationModal = ({
       }}
     >
       <div
-        className="bg-white rounded-3xl max-w-2xl w-full overflow-hidden shadow-2xl relative m-auto my-6"
+        className="bg-white rounded-3xl max-w-2xl w-full max-h-[90vh] overflow-y-auto shadow-2xl relative m-auto"
         role="dialog"
         aria-modal="true"
         aria-labelledby="adoption-application-modal-title"
@@ -225,7 +225,7 @@ export const AdoptionApplicationModal = ({
           </p>
         </div>
 
-        <div className="p-6 sm:p-7 max-h-[75vh] overflow-y-auto">
+        <div className="p-6 sm:p-7">
           {authLoading ? (
             <div className="py-12 text-center text-sm text-gray-500 flex items-center justify-center gap-2">
               <Loader2 className="w-4 h-4 animate-spin text-petlink-green-600" />
@@ -557,8 +557,8 @@ export const AdoptionApplicationModal = ({
                 </span>
               </label>
 
-              {/* Acciones */}
-              <div className="pt-2 flex flex-col-reverse sm:flex-row items-center justify-end gap-3 border-t border-gray-100">
+              {/* Acciones fijas en la parte inferior */}
+              <div className="sticky bottom-0 z-10 -mx-6 sm:-mx-7 px-6 sm:px-7 py-4 mt-4 flex flex-col-reverse sm:flex-row items-center justify-end gap-3 border-t border-gray-100 bg-white/95 backdrop-blur-xs">
                 <button
                   type="button"
                   disabled={isSubmitting}

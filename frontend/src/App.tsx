@@ -15,6 +15,10 @@ import { AdoptionDetailModal } from './components/modals/AdoptionDetailModal';
 import { AdoptionApplicationModal } from './components/modals/AdoptionApplicationModal';
 import { DonationModal } from './components/modals/DonationModal';
 import { AiMatchSuggestionsModal } from './components/ai/AiMatchSuggestionsModal';
+import { LegalInfoModal, LegalInfoTopic } from './components/modals/LegalInfoModal';
+
+// Desactivación temporal de accesos visibles a IA en la interfaz (sin eliminar la integración)
+const ENABLE_AI_ASSISTANT_UI = false;
 import { AdoptionsCatalog } from './components/adoptions/AdoptionsCatalog';
 import { MyAdoptionApplicationsPanel } from './components/adoptions/MyAdoptionApplicationsPanel';
 import { MyDonationsPanel } from './components/donations/MyDonationsPanel';
@@ -87,6 +91,7 @@ export default function App() {
   const [selectedReport, setSelectedReport] = useState<PetReport | null>(null);
   const [reportModalMode, setReportModalMode] = useState<ReportKind | null>(null);
   const [isAuthModalOpen, setIsAuthModalOpen] = useState<boolean>(false);
+  const [legalInfoTopic, setLegalInfoTopic] = useState<LegalInfoTopic | null>(null);
 
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
@@ -460,7 +465,7 @@ export default function App() {
             onBackToHome={() => navigateToView('home')}
             onOpenReportModal={() => setReportModalMode('lost')}
             onSelectReport={(r) => setSelectedReport(r)}
-            onSearchAiMatches={handleOpenAiSuggestions}
+            onSearchAiMatches={ENABLE_AI_ASSISTANT_UI ? handleOpenAiSuggestions : undefined}
             onReportStatusChanged={(updatedReport) => {
               setReports((prev) => {
                 const exists = prev.some((r) => r.id === updatedReport.id);
@@ -528,7 +533,9 @@ export default function App() {
               onViewMyZone={() => {
                 showToast('Mostrando reportes ordenados por cercanía en esta demostración.');
               }}
-              onOpenAiAssistant={() => handleOpenAiSuggestions(null)}
+              onOpenAiAssistant={
+                ENABLE_AI_ASSISTANT_UI ? () => handleOpenAiSuggestions(null) : undefined
+              }
             />
 
             {/* How It Works */}
@@ -538,6 +545,7 @@ export default function App() {
             <AdoptionsSection
               adoptions={adoptions}
               onSelectPet={(pet: AdoptionPet) => setSelectedAdoptionPet(pet)}
+              onApplyForAdoption={handleOpenAdoptionApplication}
               onViewAllAdoptions={() => navigateToView('adoptions')}
               onViewShelters={() => navigateToView('shelters')}
             />
@@ -559,6 +567,7 @@ export default function App() {
         onOpenReportModal={() => setReportModalMode('lost')}
         onNotice={(msg) => showToast(msg)}
         onNavigate={navigateToView}
+        onOpenInfoModal={(topic) => setLegalInfoTopic(topic)}
       />
 
       {/* Modals */}
@@ -584,7 +593,7 @@ export default function App() {
             `¡Avistamiento registrado para ${selectedReport?.name || 'la mascota'}! Quedó en estado PENDIENTE de validación.`
           );
         }}
-        onSearchAiMatches={handleOpenAiSuggestions}
+        onSearchAiMatches={ENABLE_AI_ASSISTANT_UI ? handleOpenAiSuggestions : undefined}
       />
 
       <AdoptionDetailModal
@@ -629,7 +638,7 @@ export default function App() {
       />
 
       <AiMatchSuggestionsModal
-        isOpen={isAiModalOpen}
+        isOpen={ENABLE_AI_ASSISTANT_UI && isAiModalOpen}
         sourceReport={aiSourceReport}
         availableReports={reports}
         onClose={() => {
@@ -643,6 +652,11 @@ export default function App() {
           setIsAuthModalOpen(true);
         }}
         onSelectMatchedReport={(matched) => setSelectedReport(matched)}
+      />
+
+      <LegalInfoModal
+        topic={legalInfoTopic}
+        onClose={() => setLegalInfoTopic(null)}
       />
 
       <AuthModal

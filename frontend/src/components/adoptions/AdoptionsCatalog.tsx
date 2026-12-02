@@ -631,16 +631,34 @@ export const AdoptionsCatalog = ({
                       </div>
                     </div>
 
-                    {/* Refugio y Botón Ficha Médica */}
+                    {/* Refugio y Botones de acción */}
                     <div className="pt-3 border-t border-gray-100 flex items-center justify-between gap-2">
-                      <div className="text-xs text-gray-500 flex items-center gap-1 truncate">
+                      <div className="text-xs text-gray-500 flex items-center gap-1 truncate min-w-0">
                         <MapPin className="w-3.5 h-3.5 text-gray-400 shrink-0" />
                         <span className="truncate">{pet.shelterName}</span>
                       </div>
 
-                      <span className="text-xs font-bold text-petlink-green-700 group-hover:underline flex items-center gap-1 shrink-0">
-                        <span>Ver ficha médica</span>
-                      </span>
+                      <div className="flex items-center gap-2 shrink-0">
+                        <span className="text-xs font-bold text-petlink-green-700 group-hover:underline">
+                          Ficha médica
+                        </span>
+                        {pet.status === 'DISPONIBLE' && onApplyForAdoption ? (
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              onApplyForAdoption(pet);
+                            }}
+                            className="px-3 py-1.5 rounded-xl bg-petlink-green-600 hover:bg-petlink-green-700 text-white text-xs font-bold transition-colors shadow-xs"
+                          >
+                            Adoptar
+                          </button>
+                        ) : (
+                          <span className="px-2.5 py-1 rounded-xl bg-gray-100 text-gray-500 text-[11px] font-semibold">
+                            {pet.status === 'DISPONIBLE' ? 'Disponible' : pet.status}
+                          </span>
+                        )}
+                      </div>
                     </div>
                   </div>
                 </div>

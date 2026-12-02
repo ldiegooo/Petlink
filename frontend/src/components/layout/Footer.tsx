@@ -1,14 +1,36 @@
 import type { MouseEvent } from 'react';
 import type { AppView } from './Navbar';
+import type { LegalInfoTopic } from '../modals/LegalInfoModal';
 import { PawPrint, Instagram, Facebook, Mail } from 'lucide-react';
 
 interface FooterProps {
   onOpenReportModal?: () => void;
   onNotice?: (msg: string) => void;
   onNavigate?: (view: AppView) => void;
+  onOpenInfoModal?: (topic: LegalInfoTopic) => void;
 }
 
-export const Footer = ({ onOpenReportModal, onNotice, onNavigate }: FooterProps) => {
+export const Footer = ({
+  onOpenReportModal,
+  onNotice,
+  onNavigate,
+  onOpenInfoModal,
+}: FooterProps) => {
+  const handleSectionLink = (e: MouseEvent, sectionId: string) => {
+    e.preventDefault();
+    if (onNavigate) {
+      onNavigate('home');
+    }
+    setTimeout(() => {
+      const target = document.getElementById(sectionId);
+      if (target) {
+        target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      } else {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+    }, 80);
+  };
+
   const handleGenericClick = (e: MouseEvent, title: string) => {
     e.preventDefault();
     if (onNotice) {
@@ -22,7 +44,11 @@ export const Footer = ({ onOpenReportModal, onNotice, onNavigate }: FooterProps)
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-10 lg:gap-8">
           {/* Brand Column */}
           <div className="lg:col-span-2 space-y-4">
-            <a href="#inicio" className="flex items-center gap-2.5">
+            <a
+              href="#inicio"
+              onClick={(e) => handleSectionLink(e, 'inicio')}
+              className="flex items-center gap-2.5"
+            >
               <div className="w-9 h-9 rounded-xl bg-petlink-green-600 text-white flex items-center justify-center shadow-sm">
                 <PawPrint className="w-5 h-5" />
               </div>
@@ -35,16 +61,18 @@ export const Footer = ({ onOpenReportModal, onNotice, onNavigate }: FooterProps)
             </p>
             <div className="flex items-center gap-3 pt-2">
               <a
-                href="#redes"
-                onClick={(e) => handleGenericClick(e, 'Instagram')}
+                href="https://www.instagram.com"
+                target="_blank"
+                rel="noopener noreferrer"
                 className="w-9 h-9 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-white transition-colors"
                 aria-label="Instagram"
               >
                 <Instagram className="w-4 h-4" />
               </a>
               <a
-                href="#redes"
-                onClick={(e) => handleGenericClick(e, 'Facebook')}
+                href="https://www.facebook.com"
+                target="_blank"
+                rel="noopener noreferrer"
                 className="w-9 h-9 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-white transition-colors"
                 aria-label="Facebook"
               >
@@ -67,17 +95,26 @@ export const Footer = ({ onOpenReportModal, onNotice, onNavigate }: FooterProps)
             </h4>
             <ul className="space-y-2 text-sm text-emerald-100/75">
               <li>
-                <a href="#reportes" className="hover:text-white transition-colors">
+                <a
+                  href="#reportes"
+                  onClick={(e) => handleSectionLink(e, 'reportes')}
+                  className="hover:text-white transition-colors"
+                >
                   Mascotas perdidas
                 </a>
               </li>
               <li>
-                <a href="#reportes" className="hover:text-white transition-colors">
+                <a
+                  href="#reportes"
+                  onClick={(e) => handleSectionLink(e, 'reportes')}
+                  className="hover:text-white transition-colors"
+                >
                   Mascotas encontradas
                 </a>
               </li>
               <li>
                 <button
+                  type="button"
                   onClick={onOpenReportModal}
                   className="hover:text-white transition-colors text-left"
                 >
@@ -86,8 +123,8 @@ export const Footer = ({ onOpenReportModal, onNotice, onNavigate }: FooterProps)
               </li>
               <li>
                 <a
-                  href="#consejos"
-                  onClick={(e) => handleGenericClick(e, 'Consejos de búsqueda')}
+                  href="#como-funciona"
+                  onClick={(e) => handleSectionLink(e, 'como-funciona')}
                   className="hover:text-white transition-colors"
                 >
                   Consejos de búsqueda
@@ -116,19 +153,31 @@ export const Footer = ({ onOpenReportModal, onNotice, onNavigate }: FooterProps)
             </h4>
             <ul className="space-y-2 text-sm text-emerald-100/75">
               <li>
-                <a href="#adopciones" className="hover:text-white transition-colors">
+                <a
+                  href="#adopciones"
+                  onClick={(e) => handleSectionLink(e, 'adopciones')}
+                  className="hover:text-white transition-colors"
+                >
                   En adopción
                 </a>
               </li>
               <li>
-                <a href="#refugios" className="hover:text-white transition-colors">
+                <a
+                  href="#refugios"
+                  onClick={(e) => handleSectionLink(e, 'refugios')}
+                  className="hover:text-white transition-colors"
+                >
                   Nuestra red de refugios
                 </a>
               </li>
               <li>
                 <a
-                  href="#adopcion-responsable"
-                  onClick={(e) => handleGenericClick(e, 'Adopción responsable')}
+                  href="/adopciones"
+                  onClick={(e) => {
+                    if (!onNavigate) return handleSectionLink(e, 'adopciones');
+                    e.preventDefault();
+                    onNavigate('adoptions');
+                  }}
                   className="hover:text-white transition-colors"
                 >
                   Adopción responsable
@@ -158,22 +207,25 @@ export const Footer = ({ onOpenReportModal, onNotice, onNavigate }: FooterProps)
             <ul className="space-y-2 text-sm text-emerald-100/75">
               <li>
                 <a
-                  href="#comunidad"
-                  onClick={(e) => handleGenericClick(e, 'Nuestra comunidad')}
+                  href="#inicio"
+                  onClick={(e) => handleSectionLink(e, 'inicio')}
                   className="hover:text-white transition-colors"
                 >
                   Nuestra comunidad
                 </a>
               </li>
               <li>
-                <a href="#como-funciona" className="hover:text-white transition-colors">
+                <a
+                  href="#como-funciona"
+                  onClick={(e) => handleSectionLink(e, 'como-funciona')}
+                  className="hover:text-white transition-colors"
+                >
                   Cómo funciona
                 </a>
               </li>
               <li>
                 <a
-                  href="#ayuda"
-                  onClick={(e) => handleGenericClick(e, 'Ayuda y contacto')}
+                  href="mailto:contacto@petlink.org"
                   className="hover:text-white transition-colors"
                 >
                   Ayuda y contacto
@@ -182,7 +234,14 @@ export const Footer = ({ onOpenReportModal, onNotice, onNavigate }: FooterProps)
               <li>
                 <a
                   href="#seguridad"
-                  onClick={(e) => handleGenericClick(e, 'Seguridad')}
+                  onClick={(e) => {
+                    e.preventDefault();
+                    if (onOpenInfoModal) {
+                      onOpenInfoModal('seguridad');
+                    } else {
+                      handleSectionLink(e, 'como-funciona');
+                    }
+                  }}
                   className="hover:text-white transition-colors"
                 >
                   Seguridad
@@ -198,24 +257,23 @@ export const Footer = ({ onOpenReportModal, onNotice, onNavigate }: FooterProps)
           <div className="flex items-center gap-6">
             <a
               href="#privacidad"
-              onClick={(e) => handleGenericClick(e, 'Privacidad')}
+              onClick={(e) => {
+                e.preventDefault();
+                if (onOpenInfoModal) onOpenInfoModal('privacidad');
+              }}
               className="hover:text-white transition-colors"
             >
               Privacidad
             </a>
             <a
               href="#terminos"
-              onClick={(e) => handleGenericClick(e, 'Términos de uso')}
+              onClick={(e) => {
+                e.preventDefault();
+                if (onOpenInfoModal) onOpenInfoModal('terminos');
+              }}
               className="hover:text-white transition-colors"
             >
               Términos de uso
-            </a>
-            <a
-              href="#cookies"
-              onClick={(e) => handleGenericClick(e, 'Cookies')}
-              className="hover:text-white transition-colors"
-            >
-              Cookies
             </a>
           </div>
         </div>

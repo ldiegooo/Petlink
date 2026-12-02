@@ -122,7 +122,7 @@ export const AdoptionDetailModal = ({
       onClick={onClose}
     >
       <div
-        className="bg-white rounded-3xl max-w-2xl w-full overflow-hidden shadow-2xl relative m-auto my-6"
+        className="bg-white rounded-3xl max-w-2xl w-full max-h-[90vh] overflow-y-auto shadow-2xl relative m-auto"
         role="dialog"
         aria-modal="true"
         aria-labelledby="adoption-modal-title"
@@ -139,7 +139,7 @@ export const AdoptionDetailModal = ({
         </button>
 
         {/* Hero Image / Gallery & Status */}
-        <div className="relative aspect-[16/9] w-full bg-gray-100">
+        <div className="relative aspect-[16/9] w-full bg-gray-100 shrink-0">
           {currentPhoto && (
             <img
               src={currentPhoto}
@@ -205,7 +205,7 @@ export const AdoptionDetailModal = ({
         )}
 
         {/* Content Body */}
-        <div className="p-6 sm:p-7 space-y-6 max-h-[75vh] overflow-y-auto">
+        <div className="p-6 sm:p-7 space-y-6">
           {/* Main Info */}
           <div>
             <div className="flex flex-wrap items-center justify-between gap-2">
@@ -376,10 +376,22 @@ export const AdoptionDetailModal = ({
 
           {/* 2. Antecedentes Médicos Legibles con Iconografía (RF-06, RNF-05) */}
           <div className="space-y-3 pt-2 border-t border-gray-100">
-            <h3 className="text-sm font-bold text-gray-900 flex items-center gap-2">
-              <Stethoscope className="w-4 h-4 text-petlink-green-600" />
-              <span>Antecedentes Médicos y de Salud (RF-06)</span>
-            </h3>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h3 className="text-sm font-bold text-gray-900 flex items-center gap-2">
+                <Stethoscope className="w-4 h-4 text-petlink-green-600" />
+                <span>Antecedentes Médicos y de Salud (RF-06)</span>
+              </h3>
+              {pet.medicalRecord?.updatedAt && (
+                <span className="text-[11px] text-gray-500 font-medium">
+                  Actualizado:{' '}
+                  {new Date(pet.medicalRecord.updatedAt).toLocaleDateString('es-MX', {
+                    year: 'numeric',
+                    month: 'short',
+                    day: 'numeric',
+                  })}
+                </span>
+              )}
+            </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               {/* Vacunación */}
@@ -400,7 +412,7 @@ export const AdoptionDetailModal = ({
                   )}
                 </div>
                 {pet.medicalRecord?.vaccinationDetails && (
-                  <p className="text-[11px] text-gray-500 mt-1 line-clamp-2">
+                  <p className="text-[11px] text-gray-600 mt-1 leading-relaxed break-words">
                     {pet.medicalRecord.vaccinationDetails}
                   </p>
                 )}
@@ -424,7 +436,7 @@ export const AdoptionDetailModal = ({
                   )}
                 </div>
                 {pet.medicalRecord?.dewormingDetails && (
-                  <p className="text-[11px] text-gray-500 mt-1 line-clamp-2">
+                  <p className="text-[11px] text-gray-600 mt-1 leading-relaxed break-words">
                     {pet.medicalRecord.dewormingDetails}
                   </p>
                 )}
@@ -524,56 +536,56 @@ export const AdoptionDetailModal = ({
               )}
             </div>
           </div>
+        </div>
 
-          {/* Botones de acción */}
-          <div className="pt-2 flex flex-col sm:flex-row items-center justify-end gap-3">
-            <button
-              type="button"
-              onClick={onClose}
-              className="w-full sm:w-auto px-5 py-3 rounded-xl border border-gray-200 text-xs font-semibold text-gray-700 hover:bg-gray-50 transition-colors"
-            >
-              Cerrar ficha
-            </button>
-            {onDonateToShelter &&
-              isValidUuidV4(pet.shelter?.id || pet.shelterId || '') && (
-                <button
-                  type="button"
-                  onClick={() =>
-                    onDonateToShelter({
-                      id: pet.shelter?.id || pet.shelterId || '',
-                      name: pet.shelter?.name || pet.shelterName,
-                      city: pet.shelter?.city,
-                      state: pet.shelter?.state,
-                    })
-                  }
-                  className="w-full sm:w-auto px-5 py-3 rounded-xl border border-petlink-green-300 bg-petlink-green-50 hover:bg-petlink-green-100 text-petlink-green-800 font-bold text-xs transition-colors flex items-center justify-center gap-1.5"
-                >
-                  <Heart className="w-3.5 h-3.5 text-petlink-green-700" />
-                  <span>Apoyar a este refugio</span>
-                </button>
-              )}
-            {pet.status === 'DISPONIBLE' ? (
+        {/* Botones de acción fijos al hacer scroll */}
+        <div className="sticky bottom-0 z-10 px-6 py-4 border-t border-gray-100 bg-white/95 backdrop-blur-xs flex flex-col sm:flex-row items-center justify-end gap-3">
+          <button
+            type="button"
+            onClick={onClose}
+            className="w-full sm:w-auto px-5 py-2.5 rounded-xl border border-gray-200 text-xs font-semibold text-gray-700 hover:bg-gray-50 transition-colors"
+          >
+            Cerrar ficha
+          </button>
+          {onDonateToShelter &&
+            isValidUuidV4(pet.shelter?.id || pet.shelterId || '') && (
               <button
                 type="button"
-                onClick={() => {
-                  if (onApplyForAdoption) {
-                    onApplyForAdoption(pet);
-                  }
-                }}
-                className="w-full sm:w-auto px-7 py-3 bg-petlink-green-600 hover:bg-petlink-green-700 text-white font-bold text-xs rounded-xl transition-colors shadow-sm flex items-center justify-center gap-2"
+                onClick={() =>
+                  onDonateToShelter({
+                    id: pet.shelter?.id || pet.shelterId || '',
+                    name: pet.shelter?.name || pet.shelterName,
+                    city: pet.shelter?.city,
+                    state: pet.shelter?.state,
+                  })
+                }
+                className="w-full sm:w-auto px-5 py-2.5 rounded-xl border border-petlink-green-300 bg-petlink-green-50 hover:bg-petlink-green-100 text-petlink-green-800 font-bold text-xs transition-colors flex items-center justify-center gap-1.5"
               >
-                <Heart className="w-4 h-4 fill-white text-white" />
-                <span>Solicitar adopción responsable</span>
+                <Heart className="w-3.5 h-3.5 text-petlink-green-700" />
+                <span>Apoyar a este refugio</span>
               </button>
-            ) : (
-              <span
-                title={`No se aceptan nuevas solicitudes mientras la mascota esté en estado ${pet.status}.`}
-                className="w-full sm:w-auto px-5 py-3 bg-gray-100 text-gray-500 font-semibold text-xs rounded-xl border border-gray-200 text-center"
-              >
-                No disponible para nuevas solicitudes ({pet.status})
-              </span>
             )}
-          </div>
+          {pet.status === 'DISPONIBLE' ? (
+            <button
+              type="button"
+              onClick={() => {
+                if (onApplyForAdoption) {
+                  onApplyForAdoption(pet);
+                }
+              }}
+              className="w-full sm:w-auto px-7 py-2.5 bg-petlink-green-600 hover:bg-petlink-green-700 text-white font-bold text-xs rounded-xl transition-colors shadow-sm flex items-center justify-center gap-2"
+            >
+              <Heart className="w-4 h-4 fill-white text-white" />
+              <span>Adoptar</span>
+            </button>
+          ) : (
+            <span
+              title={`No se aceptan nuevas solicitudes mientras la mascota esté en estado ${pet.status}.`}
+              className="w-full sm:w-auto px-5 py-2.5 bg-gray-100 text-gray-500 font-semibold text-xs rounded-xl border border-gray-200 text-center"
+            >
+              No disponible ({pet.status})
+            </span>
+          )}
         </div>
       </div>
     </div>

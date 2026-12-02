@@ -145,13 +145,10 @@ export const DonationModal = ({
 
   return (
     <div
-      className="fixed inset-0 z-[60] bg-black/60 backdrop-blur-xs flex p-3 sm:p-6 overflow-y-auto overscroll-contain animate-in fade-in"
-      onClick={() => {
-        if (!isSubmitting) onClose();
-      }}
+      className="fixed inset-0 z-[60] bg-black/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-6 overflow-y-auto overscroll-contain animate-in fade-in"
     >
       <div
-        className="bg-white rounded-3xl max-w-lg w-full overflow-hidden shadow-2xl relative m-auto my-6"
+        className="bg-white rounded-3xl max-w-2xl w-full max-h-[92vh] flex flex-col overflow-hidden shadow-2xl relative my-auto"
         role="dialog"
         aria-modal="true"
         aria-labelledby="donation-modal-title"
@@ -184,7 +181,7 @@ export const DonationModal = ({
           </p>
         </div>
 
-        <div className="p-6 sm:p-7 max-h-[75vh] overflow-y-auto">
+        <div className="p-6 sm:p-7 overflow-y-auto flex-1">
           {authLoading ? (
             <div className="py-10 text-center text-sm text-gray-500 flex items-center justify-center gap-2">
               <Loader2 className="w-4 h-4 animate-spin text-petlink-green-600" />
