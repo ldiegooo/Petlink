@@ -1,4 +1,12 @@
-import { IsOptional, IsString, IsInt, Min, Max, IsEnum } from 'class-validator';
+import {
+  IsOptional,
+  IsString,
+  IsInt,
+  Min,
+  Max,
+  MaxLength,
+  IsEnum,
+} from 'class-validator';
 import { Type } from 'class-transformer';
 
 export enum TipoReporteFiltro {
@@ -17,10 +25,12 @@ export class QueryReportsDto {
 
   @IsOptional()
   @IsString()
+  @MaxLength(80)
   especie?: string;
 
   @IsOptional()
   @IsString()
+  @MaxLength(200)
   texto?: string;
 
   @IsOptional()

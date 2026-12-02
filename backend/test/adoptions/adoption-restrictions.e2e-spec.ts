@@ -153,6 +153,7 @@ describe('TAREA-S3-13 (Bloque A): Restricciones de Publicación de Adopción por
     app.useGlobalPipes(
       new ValidationPipe({
         whitelist: true,
+        forbidNonWhitelisted: true,
         transform: true,
       }),
     );

@@ -104,7 +104,13 @@ describe('TAREA-S3-14 (ACT-F16-05): Privacidad en Consulta Pública de Avistamie
 
     app = moduleRef.createNestApplication();
     app.setGlobalPrefix('api/v1');
-    app.useGlobalPipes(new ValidationPipe({ whitelist: true, transform: true }));
+    app.useGlobalPipes(
+      new ValidationPipe({
+        whitelist: true,
+        forbidNonWhitelisted: true,
+        transform: true,
+      }),
+    );
     await app.init();
   });
 
@@ -426,47 +432,36 @@ describe('TAREA-S3-14 (ACT-F16-05): Privacidad en Consulta Pública de Avistamie
       expect(res.body).toHaveProperty('informante', 'Anónimo');
     });
 
-    it('SP-17 [RB-07]: El servidor genera `creadoEn` automáticamente (no lo acepta del cliente)', async () => {
+    it('SP-17 [RB-07]: El servidor rechaza con 400 Bad Request el intento de inyectar `creadoEn` desde el cliente', async () => {
       const payload = {
         ...validSightingPayload(),
-        // El cliente intenta inyectar una fecha pasada
+        // El cliente intenta inyectar una fecha pasada (propiedad prohibida por forbidNonWhitelisted)
         creadoEn: '2020-01-01T00:00:00.000Z',
       };
 
-      const res = await request(app.getHttpServer())
+      await request(app.getHttpServer())
         .post(SIGHTINGS_URL)
         .set(bearer(tokenUsuario))
         .send(payload)
-        .expect(201);
+        .expect(400);
 
-      // RB-07: creadoEn es generado por el servidor, nunca desde el cliente
-      expect(res.body).toHaveProperty('creadoEn');
-      const serverDate = new Date(res.body.creadoEn as string);
-      expect(serverDate.getFullYear()).toBeGreaterThanOrEqual(2026);
-      // La fecha de servidor debe ser reciente (± 5 segundos)
-      expect(Math.abs(Date.now() - serverDate.getTime())).toBeLessThan(5000);
+      expect(store.sightings).toHaveLength(0);
     });
 
-    it('SP-18 [RB-10]: El body no puede inyectar `informanteId` — el sistema usa el del token', async () => {
+    it('SP-18 [RB-10]: El body no puede inyectar `informanteId` — ValidationPipe lo rechaza con 400 Bad Request', async () => {
       const fakeInformanteId = 'fake-injected-id-00000000-0000-0000-0000-000000000000';
       const payload = {
         ...validSightingPayload(),
-        informanteId: fakeInformanteId,  // intento de inyección
+        informanteId: fakeInformanteId, // intento de inyección rechazado por forbidNonWhitelisted
       };
 
-      const res = await request(app.getHttpServer())
+      await request(app.getHttpServer())
         .post(SIGHTINGS_URL)
         .set(bearer(tokenUsuario))
         .send(payload)
-        .expect(201);
+        .expect(400);
 
-      // RB-10: el `informanteId` inyectado es descartado (whitelist: true en ValidationPipe)
-      expect(res.body).not.toHaveProperty('informanteId');
-
-      // Verificar en el store que el informanteId guardado es el del token, no el inyectado
-      expect(store.sightings).toHaveLength(1);
-      expect(store.sightings[0].informanteId).toBe(TEST_USERS.usuario.supabaseUid);
-      expect(store.sightings[0].informanteId).not.toBe(fakeInformanteId);
+      expect(store.sightings).toHaveLength(0);
     });
 
     it('SP-19 [RF-26]: Crear avistamiento con `reporteId` inexistente retorna 404 Not Found', async () => {

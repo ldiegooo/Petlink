@@ -24,7 +24,8 @@ describe('AbuseReportsService (TAREA-S4-05)', () => {
   const validAdminId = '99999999-9999-4999-8999-999999999999';
   const validReportId = new Types.ObjectId().toHexString();
   const testSupabaseUrl = 'https://petlinktest.supabase.co';
-  const validEvidenceUrl = `${testSupabaseUrl}/storage/v1/object/public/reportes-mascotas/${validUserId}/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa.jpg`;
+  const validAuthenticatedEvidenceUrl = `${testSupabaseUrl}/storage/v1/object/authenticated/evidencias-denuncias/${validUserId}/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa.jpg`;
+  const normalizedAuthenticatedPath = `evidencias-denuncias/${validUserId}/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa.jpg`;
   const validEvidenceObjectPath = `evidencias-denuncias/${validUserId}/bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb.pdf`;
 
   beforeEach(async () => {
@@ -78,7 +79,7 @@ describe('AbuseReportsService (TAREA-S4-05)', () => {
         type: 'Point',
         coordinates: [-101.1921, 19.7024],
       },
-      evidencias: [validEvidenceUrl, validEvidenceObjectPath],
+      evidencias: [validAuthenticatedEvidenceUrl, validEvidenceObjectPath],
     };
 
     const result = await service.create(dto, validUserId);
@@ -88,7 +89,7 @@ describe('AbuseReportsService (TAREA-S4-05)', () => {
     expect(result.usuarioId).toBe(validUserId);
     expect(result.estadoRevision).toBe(EstadoRevisionMaltrato.PENDIENTE);
     expect(result.evidencias).toEqual([
-      validEvidenceUrl,
+      normalizedAuthenticatedPath,
       validEvidenceObjectPath,
     ]);
     expect(result.creadoEn).toBeInstanceOf(Date);
@@ -99,9 +100,27 @@ describe('AbuseReportsService (TAREA-S4-05)', () => {
   it.each([
     ['URL externa arbitraria', ['https://evil.example.com/evidencia.jpg']],
     [
+      'URL pública en bucket público reportes-mascotas',
+      [
+        `${testSupabaseUrl}/storage/v1/object/public/reportes-mascotas/${validUserId}/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa.jpg`,
+      ],
+    ],
+    [
+      'URL pública hacia evidencias-denuncias',
+      [
+        `${testSupabaseUrl}/storage/v1/object/public/evidencias-denuncias/${validUserId}/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa.jpg`,
+      ],
+    ],
+    [
+      'ruta en bucket público reportes-mascotas',
+      [
+        `reportes-mascotas/${validUserId}/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa.jpg`,
+      ],
+    ],
+    [
       'Proyecto Supabase ajeno',
       [
-        `https://otro.supabase.co/storage/v1/object/public/reportes-mascotas/${validUserId}/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa.jpg`,
+        `https://otro.supabase.co/storage/v1/object/authenticated/evidencias-denuncias/${validUserId}/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa.jpg`,
       ],
     ],
     ['esquema malicioso javascript:', ['javascript:alert(1)']],
@@ -109,13 +128,13 @@ describe('AbuseReportsService (TAREA-S4-05)', () => {
     [
       'path traversal',
       [
-        `reportes-mascotas/${validUserId}/../${otherUserId}/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa.jpg`,
+        `evidencias-denuncias/${validUserId}/../${otherUserId}/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa.jpg`,
       ],
     ],
     [
       'carpeta de otro usuario',
       [
-        `reportes-mascotas/${otherUserId}/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa.jpg`,
+        `evidencias-denuncias/${otherUserId}/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa.jpg`,
       ],
     ],
     [

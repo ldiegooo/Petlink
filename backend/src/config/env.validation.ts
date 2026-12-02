@@ -10,6 +10,10 @@ import {
   Min,
   validateSync,
 } from 'class-validator';
+import {
+  parseFrontendOrigins,
+  parseValidatedHttpUrl,
+} from './http-security.util';
 
 export enum Environment {
   Development = 'development',
@@ -117,6 +121,19 @@ export class EnvironmentVariables {
   BACKUP_STORAGE_DIR?: string;
 }
 
+function describeReceivedState(property: string, rawValue: unknown): string {
+  if (SENSITIVE_VARIABLES.has(property)) {
+    return '[VALOR_CONFIDENCIAL_OCULTO]';
+  }
+  if (rawValue === undefined) {
+    return 'ausente/no definido';
+  }
+  if (rawValue === '') {
+    return 'cadena vacía';
+  }
+  return 'definido (valor omitido por seguridad)';
+}
+
 export function validate(
   config: Record<string, unknown>,
 ): EnvironmentVariables {
@@ -128,24 +145,76 @@ export function validate(
     skipMissingProperties: false,
   });
 
-  if (errors.length > 0) {
-    const errorDetails = errors
-      .map((err) => {
-        const constraints = err.constraints
-          ? Object.values(err.constraints).join('; ')
-          : 'Valor inválido';
-        const rawValue = config[err.property];
-        const isSensitive = SENSITIVE_VARIABLES.has(err.property);
-        const displayValue = isSensitive
-          ? '[VALOR_CONFIDENCIAL_OCULTO]'
-          : JSON.stringify(rawValue);
+  const formattedErrors: string[] = errors.map((err) => {
+    const constraints = err.constraints
+      ? Object.values(err.constraints).join('; ')
+      : 'Valor inválido';
+    const rawValue = config[err.property];
+    return `  - ${err.property}: ${constraints} (estado: ${describeReceivedState(err.property, rawValue)})`;
+  });
 
-        return `  - ${err.property}: ${constraints} (valor recibido: ${rawValue !== undefined ? displayValue : 'ausente/no definido'})`;
-      })
-      .join('\n');
+  const isProd = validatedConfig.NODE_ENV === Environment.Production;
 
+  if (isProd) {
+    const rawFrontend = config['FRONTEND_URL'];
+    const validProdFrontend =
+      typeof rawFrontend === 'string' &&
+      rawFrontend.trim() !== '' &&
+      parseFrontendOrigins(rawFrontend, {
+        requireHttps: true,
+        forbidLocalhost: true,
+      }) !== null;
+
+    if (!validProdFrontend) {
+      formattedErrors.push(
+        `  - FRONTEND_URL: En producción (NODE_ENV=production) es obligatoria y debe contener únicamente URLs HTTPS públicas válidas (sin localhost ni direcciones de loopback) (estado: ${describeReceivedState('FRONTEND_URL', rawFrontend)})`,
+      );
+    }
+
+    const rawBackend = config['BACKEND_URL'];
+    const validProdBackend =
+      typeof rawBackend === 'string' &&
+      rawBackend.trim() !== '' &&
+      parseValidatedHttpUrl(rawBackend, {
+        requireHttps: true,
+        forbidLocalhost: true,
+      }) !== null;
+
+    if (!validProdBackend) {
+      formattedErrors.push(
+        `  - BACKEND_URL: En producción (NODE_ENV=production) es obligatoria y debe ser una URL HTTPS pública válida (sin localhost ni direcciones de loopback) (estado: ${describeReceivedState('BACKEND_URL', rawBackend)})`,
+      );
+    }
+  } else {
+    // En desarrollo y pruebas se permite http://localhost, pero si se definen deben ser URLs HTTP/HTTPS válidas
+    if (
+      parseFrontendOrigins(validatedConfig.FRONTEND_URL, {
+        requireHttps: false,
+        forbidLocalhost: false,
+      }) === null
+    ) {
+      formattedErrors.push(
+        `  - FRONTEND_URL: Debe contener una o más URLs HTTP/HTTPS válidas separadas por coma (estado: ${describeReceivedState('FRONTEND_URL', config['FRONTEND_URL'])})`,
+      );
+    }
+
+    if (
+      validatedConfig.BACKEND_URL !== undefined &&
+      validatedConfig.BACKEND_URL.trim() !== '' &&
+      parseValidatedHttpUrl(validatedConfig.BACKEND_URL, {
+        requireHttps: false,
+        forbidLocalhost: false,
+      }) === null
+    ) {
+      formattedErrors.push(
+        `  - BACKEND_URL: Si se define en desarrollo/pruebas, debe ser una URL HTTP o HTTPS válida (estado: ${describeReceivedState('BACKEND_URL', config['BACKEND_URL'])})`,
+      );
+    }
+  }
+
+  if (formattedErrors.length > 0) {
     throw new Error(
-      `[ConfigValidationError] Error en la configuración de variables de entorno:\n${errorDetails}\nPor favor verifique su archivo .env o consulte .env.example.`,
+      `[ConfigValidationError] Error en la configuración de variables de entorno:\n${formattedErrors.join('\n')}\nPor favor verifique su archivo .env o consulte .env.example.`,
     );
   }
 

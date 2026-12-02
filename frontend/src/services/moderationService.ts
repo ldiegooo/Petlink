@@ -3,11 +3,13 @@ import { createModerationClient } from './moderationApi';
 
 export {
   ABUSE_REPORT_STATUSES,
+  MODERATION_EVIDENCES_BUCKET,
   MODERATION_EVIDENCE_BUCKETS,
   MODERATION_LIMITS,
   ModerationApiError,
   UNLAWFUL_REMOVAL_STATUSES,
   createModerationClient,
+  extractPrivateModerationEvidencePath,
   isPrivateModerationEvidencePath,
   isSafeEvidenceReference,
   isValidModerationObjectId,

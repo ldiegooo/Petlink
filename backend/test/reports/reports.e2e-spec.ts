@@ -584,6 +584,11 @@ describe('ReportsModule E2E — /api/v1/reports [TAREA-S2-14]', () => {
       expect(response.body).toBeDefined();
       expect(Array.isArray(response.body.data)).toBe(true);
       expect(response.body.data.length).toBe(3);
+      response.body.data.forEach((item: Record<string, unknown>) => {
+        expect(item).not.toHaveProperty('usuarioId');
+        expect(item).not.toHaveProperty('contactoReferencia');
+        expect(item).not.toHaveProperty('versionEsquema');
+      });
       expect(response.body.meta).toMatchObject({
         total: 3,
         page: 1,

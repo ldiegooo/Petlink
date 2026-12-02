@@ -19,10 +19,26 @@ import {
   ConfirmReunificationDto,
   LifecycleCheckDto,
 } from './dto/update-report-status.dto';
+import {
+  PublicReportResponseDto,
+  toPublicReportResponse,
+} from './dto/public-report-response.dto';
 import { UserCrossValidationService } from './services/user-cross-validation.service';
 import { TipoReporte } from './enums/report-type.enum';
 import { EstadoCaso } from './enums/case-status.enum';
 import { EstadoPublicacion } from './enums/publication-status.enum';
+import { GlobalRole } from '../generated/prisma/enums';
+
+export const MAX_ESPECIE_FILTER_LENGTH = 80;
+export const MAX_TEXTO_FILTER_LENGTH = 200;
+
+/**
+ * Escapa metacaracteres de expresiones regulares para construir búsquedas literales
+ * inmunes a errores de sintaxis (HTTP 500) y patrones con backtracking catastrófico (ReDoS).
+ */
+export function escapeRegExp(input: string): string {
+  return input.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
 
 @Injectable()
 export class ReportsService {
@@ -138,17 +154,26 @@ export class ReportsService {
       }
     }
 
-    // Filtro por especie
-    if (especie) {
-      filter['mascota.especie'] = { $regex: new RegExp(`^${especie.trim()}$`, 'i') };
+    // Filtro literal por especie (escapado contra inyección RegExp / ReDoS)
+    const normalizedEspecie =
+      typeof especie === 'string'
+        ? especie.trim().slice(0, MAX_ESPECIE_FILTER_LENGTH)
+        : '';
+    if (normalizedEspecie !== '') {
+      filter['mascota.especie'] = {
+        $regex: new RegExp(`^${escapeRegExp(normalizedEspecie)}$`, 'i'),
+      };
     }
 
-    // Búsqueda por texto descriptivo en descripción, ubicación/contacto, nombre o raza
-    if (texto && texto.trim() !== '') {
-      const searchRegex = new RegExp(texto.trim(), 'i');
+    // Búsqueda literal por texto descriptivo en campos públicos (sin exponer ni sondear contactoReferencia)
+    const normalizedTexto =
+      typeof texto === 'string'
+        ? texto.trim().slice(0, MAX_TEXTO_FILTER_LENGTH)
+        : '';
+    if (normalizedTexto !== '') {
+      const searchRegex = new RegExp(escapeRegExp(normalizedTexto), 'i');
       const textOr = [
         { descripcion: { $regex: searchRegex } },
-        { contactoReferencia: { $regex: searchRegex } },
         { 'mascota.nombre': { $regex: searchRegex } },
         { 'mascota.raza': { $regex: searchRegex } },
         { 'mascota.color': { $regex: searchRegex } },
@@ -174,10 +199,13 @@ export class ReportsService {
       this.reporteModel.countDocuments(filter).exec(),
     ]);
 
+    const publicItems: PublicReportResponseDto[] = items.map((doc) =>
+      toPublicReportResponse(doc),
+    );
     const totalPages = Math.ceil(total / limit);
 
     return {
-      data: items,
+      data: publicItems,
       meta: {
         total,
         page,
@@ -190,13 +218,48 @@ export class ReportsService {
   }
 
   /**
-   * Obtiene un reporte por su ID
+   * Obtiene un reporte completo por su ID para uso interno de servicios de backend.
    */
   async findById(id: string) {
     const reporte = await this.reporteModel.findById(id).lean().exec();
     if (!reporte) {
       throw new NotFoundException(`Reporte con id ${id} no encontrado.`);
     }
+    return reporte;
+  }
+
+  /**
+   * Consulta controlada del detalle completo de un reporte (incluyendo contacto y
+   * ubicación registrada) restringida estrictamente al propietario o ADMINISTRADOR.
+   */
+  async findAuthorizedById(
+    reportId: string,
+    requester: { sub: string; role: GlobalRole },
+  ) {
+    if (!requester?.sub) {
+      throw new UnauthorizedException('Identidad de usuario requerida');
+    }
+
+    if (!Types.ObjectId.isValid(reportId)) {
+      throw new BadRequestException(
+        'El id del reporte no es un ObjectId válido.',
+      );
+    }
+
+    const reporte = await this.reporteModel.findById(reportId).lean().exec();
+    if (!reporte) {
+      throw new NotFoundException(`Reporte con id ${reportId} no encontrado.`);
+    }
+
+    const isOwner = reporte.usuarioId === requester.sub;
+    const isAdmin = requester.role === GlobalRole.ADMINISTRADOR;
+
+    if (!isOwner && !isAdmin) {
+      throw new ForbiddenException(
+        'No tienes permiso para consultar los datos privados de este reporte.',
+      );
+    }
+
     return reporte;
   }
 

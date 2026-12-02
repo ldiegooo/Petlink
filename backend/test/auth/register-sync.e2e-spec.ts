@@ -47,9 +47,13 @@ describe('Registro: POST /api/v1/auth/sync', () => {
     }).compile();
     app = moduleRef.createNestApplication();
     app.setGlobalPrefix('api/v1');
-    // Igual que main.ts
+    // Igual que main.ts (createGlobalValidationPipe)
     app.useGlobalPipes(
-      new ValidationPipe({ whitelist: true, transform: true }),
+      new ValidationPipe({
+        whitelist: true,
+        forbidNonWhitelisted: true,
+        transform: true,
+      }),
     );
     await app.init();
   });
@@ -109,15 +113,22 @@ describe('Registro: POST /api/v1/auth/sync', () => {
     expect(prisma.user.create).toHaveBeenCalledTimes(1);
   });
 
-  it('REG-03: el cliente no puede asignarse rol privilegiado (body ni metadata)', async () => {
+  it('REG-03: el cliente no puede asignarse rol privilegiado (body rechazado con 400 y metadata ignorada)', async () => {
     const token = tokenFor(NEW_UID, {
       user_metadata: { rol: 'ADMINISTRADOR', rol_solicitado: 'RESCATISTA' },
       app_role: 'ADMINISTRADOR',
     });
-    const res = await request(app.getHttpServer())
+    await request(app.getHttpServer())
       .post(SYNC)
       .set(bearer(token))
       .send({ role: 'ADMINISTRADOR', isActive: true, firstName: 'Eve' })
+      .expect(400);
+    expect(prisma.user.create).not.toHaveBeenCalled();
+
+    const res = await request(app.getHttpServer())
+      .post(SYNC)
+      .set(bearer(token))
+      .send({ firstName: 'Eve' })
       .expect(200);
     expect(res.body.user.role).toBe('USUARIO');
     const createArgs = prisma.user.create.mock.calls[0][0];

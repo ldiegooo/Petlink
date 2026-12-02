@@ -191,6 +191,85 @@ describe('DonationsService (TAREA-S4-01 & TAREA-S4-02)', () => {
         },
       });
     });
+
+    it.each([
+      [
+        'BACKEND_URL ausente en producción (evita notification_url undefined)',
+        {
+          NODE_ENV: 'production',
+          FRONTEND_URL: 'https://petlink.vercel.app',
+          BACKEND_URL: '',
+        },
+      ],
+      [
+        'BACKEND_URL sin HTTPS en producción',
+        {
+          NODE_ENV: 'production',
+          FRONTEND_URL: 'https://petlink.vercel.app',
+          BACKEND_URL: 'http://api.petlink.example.com',
+        },
+      ],
+      [
+        'BACKEND_URL apuntando a localhost en producción',
+        {
+          NODE_ENV: 'production',
+          FRONTEND_URL: 'https://petlink.vercel.app',
+          BACKEND_URL: 'https://localhost:3000',
+        },
+      ],
+      [
+        'BACKEND_URL malformada en desarrollo',
+        {
+          NODE_ENV: 'development',
+          FRONTEND_URL: 'http://localhost:5173',
+          BACKEND_URL: 'no-es-una-url-valida',
+        },
+      ],
+      [
+        'BACKEND_URL ausente en desarrollo al intentar generar preferencia',
+        {
+          NODE_ENV: 'development',
+          FRONTEND_URL: 'http://localhost:5173',
+          BACKEND_URL: '',
+        },
+      ],
+    ])(
+      'impide crear preferencia de Mercado Pago cuando %s',
+      async (_label, customEnv) => {
+        prismaMock.shelter.findUnique.mockResolvedValue({
+          id: SHELTER_ID,
+          name: 'Refugio Morelia Aprobado',
+          status: 'APROBADO',
+        });
+
+        const localConfig = {
+          get: jest.fn((key: string, defaultVal?: unknown) => {
+            const merged: Record<string, string> = {
+              API_PREFIX: 'api/v1',
+              ...customEnv,
+            };
+            return key in merged ? merged[key] : defaultVal;
+          }),
+        } as unknown as ConfigService;
+
+        const isolatedService = new DonationsService(
+          prismaMock as unknown as PrismaService,
+          localConfig,
+          mpClientMock as unknown as MercadoPagoClient,
+        );
+
+        await expect(
+          isolatedService.createCheckout(
+            { shelterId: SHELTER_ID, amount: 150 },
+            DONOR_USER,
+          ),
+        ).rejects.toThrow(ServiceUnavailableException);
+
+        // Falla antes de persistir una donación PENDIENTE o invocar el SDK con notification_url inválida
+        expect(prismaMock.donation.create).not.toHaveBeenCalled();
+        expect(mpClientMock.createPreference).not.toHaveBeenCalled();
+      },
+    );
   });
 
   describe('handleWebhook (RF-17, RB-06)', () => {

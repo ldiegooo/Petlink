@@ -304,6 +304,7 @@ describe('TAREA-S3-13 (Bloque B): Contrato de las 3 Modalidades de Rescate (RF-2
     app.useGlobalPipes(
       new ValidationPipe({
         whitelist: true,
+        forbidNonWhitelisted: true,
         transform: true,
       }),
     );

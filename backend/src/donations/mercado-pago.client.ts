@@ -8,7 +8,7 @@ export interface CreateMpPreferenceInput {
   amount: number;
   donorEmail: string;
   frontendUrl: string;
-  notificationUrl?: string;
+  notificationUrl: string;
 }
 
 export interface MpPreferenceResult {
@@ -51,6 +51,26 @@ export class MercadoPagoClient {
   async createPreference(
     input: CreateMpPreferenceInput,
   ): Promise<MpPreferenceResult> {
+    const normalizedNotificationUrl = input.notificationUrl?.trim();
+    if (!normalizedNotificationUrl) {
+      throw new ServiceUnavailableException(
+        'notification_url es obligatoria para crear una preferencia de Mercado Pago.',
+      );
+    }
+    try {
+      const parsedWebhook = new URL(normalizedNotificationUrl);
+      if (
+        parsedWebhook.protocol !== 'https:' &&
+        parsedWebhook.protocol !== 'http:'
+      ) {
+        throw new Error('Esquema no permitido');
+      }
+    } catch {
+      throw new ServiceUnavailableException(
+        'notification_url tiene un formato inválido para Mercado Pago.',
+      );
+    }
+
     const client = this.buildConfig();
     const preference = new Preference(client);
 
@@ -78,9 +98,7 @@ export class MercadoPagoClient {
           failure: `${normalizedFrontend}/adopciones?donation=failure`,
         },
         ...(isHttpsFrontend ? { auto_return: 'approved' as const } : {}),
-        ...(input.notificationUrl
-          ? { notification_url: input.notificationUrl }
-          : {}),
+        notification_url: normalizedNotificationUrl,
       },
     });
 

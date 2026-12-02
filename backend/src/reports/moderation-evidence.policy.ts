@@ -3,17 +3,16 @@ import {
   SupabaseJwtVerifier,
   isValidUuid,
 } from '../auth/supabase-jwt.verifier';
-import { REPORT_PHOTOS_BUCKET } from './report-photos.policy';
 
 /**
- * Buckets permitidos de Supabase Storage para evidencias de denuncias de maltrato
- * y retiros indebidos:
- * - `reportes-mascotas`: bucket existente en `backend/supabase/storage_fotos_reportes.sql`.
- * - `evidencias-denuncias`: bucket privado dedicado (requiere provisión SQL manual en Supabase).
+ * Bucket privado dedicado de Supabase Storage para evidencias confidenciales
+ * de denuncias de maltrato animal y retiros indebidos (RB-26).
+ * Provisionado en `backend/supabase/storage_evidencias_denuncias.sql` (`public = false`).
  */
+export const MODERATION_EVIDENCES_BUCKET = 'evidencias-denuncias';
+
 export const MODERATION_EVIDENCE_BUCKETS = [
-  REPORT_PHOTOS_BUCKET,
-  'evidencias-denuncias',
+  MODERATION_EVIDENCES_BUCKET,
 ] as const;
 
 export const MIN_MODERATION_EVIDENCES = 1;
@@ -23,17 +22,19 @@ const EVIDENCE_FILE_REGEX =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.(jpg|jpeg|png|webp|pdf)$/i;
 
 /**
- * Valida que todas las evidencias de una denuncia pertenezcan exclusivamente a
- * Supabase Storage de PETLINK dentro de la carpeta del usuario autenticado (`<supabaseUid>`).
+ * Valida que todas las evidencias de una denuncia pertenezcan exclusivamente al
+ * bucket privado `evidencias-denuncias` de Supabase Storage de PETLINK dentro de
+ * la carpeta del usuario autenticado (`<supabaseUid>`) y normaliza el resultado
+ * a rutas canónicas de almacenamiento (`evidencias-denuncias/<supabaseUid>/<uuid>.<ext>`).
  *
- * Formatos permitidos:
- * 1. Ruta de objeto: `<bucket>/<supabaseUid>/<uuid>.(jpg|jpeg|png|webp|pdf)`
- * 2. URL de Supabase Storage del proyecto configurado (`SUPABASE_URL`):
- *    `<SUPABASE_ORIGIN>/storage/v1/object/(public|authenticated)/<bucket>/<supabaseUid>/<uuid>.(jpg|jpeg|png|webp|pdf)`
+ * Formatos aceptados en entrada:
+ * 1. Ruta canónica de almacenamiento: `evidencias-denuncias/<supabaseUid>/<uuid>.(jpg|jpeg|png|webp|pdf)`
+ * 2. Ruta autenticada equivalente del proyecto configurado (`SUPABASE_URL`):
+ *    `<SUPABASE_ORIGIN>/storage/v1/object/authenticated/evidencias-denuncias/<supabaseUid>/<uuid>.(jpg|jpeg|png|webp|pdf)`
  *
- * Rechaza esquemas peligrosos (`javascript:`, `data:`, `file:`), URLs externas,
- * proyectos Supabase ajenos, buckets no autorizados, carpetas de otros usuarios,
- * traversal de rutas (`..`, `\`), query/fragmentos y duplicados.
+ * Rechaza estrictamente URLs públicas (`/storage/v1/object/public/`), buckets públicos
+ * como `reportes-mascotas`, esquemas peligrosos (`javascript:`, `data:`, `file:`),
+ * dominios externos, carpetas de otros usuarios, traversal (`..`, `\`), query/fragmentos y duplicados.
  */
 export function assertOwnedModerationEvidences(
   evidencias: unknown,
@@ -46,7 +47,7 @@ export function assertOwnedModerationEvidences(
 
   if (!Array.isArray(evidencias)) {
     throw new BadRequestException(
-      'Las evidencias deben enviarse como un arreglo de rutas o URLs válidas de PETLINK.',
+      'Las evidencias deben enviarse como un arreglo de rutas privadas válidas de PETLINK.',
     );
   }
 
@@ -80,21 +81,21 @@ export function assertOwnedModerationEvidences(
       /[\u0000-\u001F\u007F]/.test(trimmed)
     ) {
       throw new BadRequestException(
-        'Cada evidencia debe ser una ruta o URL segura de Supabase Storage de PETLINK sin caracteres inválidos ni traversal.',
+        'Cada evidencia debe ser una ruta segura del bucket privado evidencias-denuncias sin caracteres inválidos ni traversal.',
       );
     }
 
-    const objectPath = extractAllowedObjectPath(trimmed, allowedOrigin);
+    const objectPath = extractAllowedPrivateObjectPath(trimmed, allowedOrigin);
     if (!objectPath) {
       throw new BadRequestException(
-        'Las evidencias deben subirse a Supabase Storage de PETLINK dentro de la carpeta del usuario autenticado (buckets permitidos: reportes-mascotas, evidencias-denuncias).',
+        'Las evidencias confidenciales no pueden usar URLs públicas; deben almacenarse en el bucket privado evidencias-denuncias dentro de la carpeta del usuario autenticado.',
       );
     }
 
     const segments = objectPath.split('/');
     if (segments.length !== 3) {
       throw new BadRequestException(
-        'Formato de ruta de evidencia inválido. Esperado: <bucket>/<uid>/<uuid>.<ext>.',
+        'Formato de ruta de evidencia inválido. Esperado: evidencias-denuncias/<uid>/<uuid>.<ext>.',
       );
     }
 
@@ -105,7 +106,7 @@ export function assertOwnedModerationEvidences(
       !EVIDENCE_FILE_REGEX.test(fileName)
     ) {
       throw new BadRequestException(
-        'Las evidencias deben pertenecer a su propia carpeta en un bucket autorizado de PETLINK y tener extensión jpg, jpeg, png, webp o pdf.',
+        'Las evidencias deben pertenecer a su propia carpeta en el bucket privado evidencias-denuncias y tener extensión jpg, jpeg, png, webp o pdf.',
       );
     }
 
@@ -116,33 +117,28 @@ export function assertOwnedModerationEvidences(
       );
     }
     seen.add(canonicalKey);
-    normalized.push(trimmed);
+    normalized.push(objectPath);
   }
 
   return normalized;
 }
 
-function extractAllowedObjectPath(
+function extractAllowedPrivateObjectPath(
   candidate: string,
   allowedOrigin: string | null,
 ): string | null {
   if (/^[a-z][a-z0-9+.-]*:/i.test(candidate)) {
-    // Es una URL con esquema: solo se acepta el origen oficial de Supabase Storage del proyecto
+    // Nunca aceptar `/storage/v1/object/public/` para evidencias confidenciales
     if (!allowedOrigin) {
       return null;
     }
-    const publicPrefix = `${allowedOrigin}/storage/v1/object/public/`;
     const authPrefix = `${allowedOrigin}/storage/v1/object/authenticated/`;
-
-    if (candidate.startsWith(publicPrefix)) {
-      return candidate.slice(publicPrefix.length);
-    }
     if (candidate.startsWith(authPrefix)) {
       return candidate.slice(authPrefix.length);
     }
     return null;
   }
 
-  // Ruta relativa de objeto (`<bucket>/<uid>/<archivo>`)
+  // Ruta relativa canónica de almacenamiento (`evidencias-denuncias/<uid>/<archivo>`)
   return candidate;
 }

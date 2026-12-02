@@ -8,7 +8,7 @@ import {
 
 export interface BackendReport {
   _id: string;
-  usuarioId: string;
+  usuarioId?: string;
   tipoReporte: 'PERDIDA' | 'ENCONTRADA';
   mascota: {
     nombre?: string;
@@ -22,7 +22,11 @@ export interface BackendReport {
     fotos?: string[];
   };
   fechaEvento: string;
-  ubicacion: {
+  ubicacion?: {
+    type: 'Point';
+    coordinates: number[];
+  };
+  ubicacionAproximada?: {
     type: 'Point';
     coordinates: number[];
   };
@@ -90,13 +94,14 @@ export function mapBackendReportToFrontend(item: BackendReport): PetReport {
       : 'https://images.unsplash.com/photo-1552053831-71594a27632d?auto=format&fit=crop&w=800&q=80';
 
   let coordinates: { lat: number; lng: number } | undefined;
+  const geoSource = item.ubicacionAproximada ?? item.ubicacion;
   if (
-    item.ubicacion &&
-    Array.isArray(item.ubicacion.coordinates) &&
-    item.ubicacion.coordinates.length >= 2
+    geoSource &&
+    Array.isArray(geoSource.coordinates) &&
+    geoSource.coordinates.length >= 2
   ) {
-    const lng = item.ubicacion.coordinates[0];
-    const lat = item.ubicacion.coordinates[1];
+    const lng = geoSource.coordinates[0];
+    const lat = geoSource.coordinates[1];
     if (typeof lat === 'number' && typeof lng === 'number' && !isNaN(lat) && !isNaN(lng)) {
       coordinates = { lat, lng };
     }

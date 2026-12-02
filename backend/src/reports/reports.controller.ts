@@ -77,6 +77,19 @@ export class ReportsController {
   }
 
   /**
+   * Consulta controlada del detalle completo de un reporte (datos de contacto y
+   * coordenadas registradas) exclusivamente para el propietario o ADMINISTRADOR.
+   */
+  @Get(':id/detail')
+  @UseGuards(JwtAuthGuard)
+  async findAuthorizedDetail(
+    @Param('id') reportId: string,
+    @CurrentUser() user: AuthenticatedUser,
+  ) {
+    return this.reportsService.findAuthorizedById(reportId, user);
+  }
+
+  /**
    * Actualiza el estado de un reporte propio (PATCH /api/v1/reports/:id/status).
    * - Reporte PERDIDA: permite al propietario marcarlo como REUNIDA_CON_SU_FAMILIA.
    * - Reporte ENCONTRADA: permite al propietario cerrar el caso (CERRADO_POR_USUARIO / REUNIDA_CON_SU_FAMILIA).

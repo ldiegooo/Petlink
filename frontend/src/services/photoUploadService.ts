@@ -75,6 +75,7 @@ export async function deleteReportPhoto(path: string): Promise<void> {
 export const SHELTER_EVIDENCES_BUCKET = 'evidencias-refugios';
 export const RESCUERS_INE_BUCKET = 'rescuers-ine';
 export const ADOPTION_PHOTOS_BUCKET = 'adopciones-mascotas';
+export const MODERATION_EVIDENCES_BUCKET = 'evidencias-denuncias';
 
 const DOCUMENT_TYPES: Record<string, string> = {
   'application/pdf': 'pdf',
@@ -98,8 +99,12 @@ export function validateDocument(file: File): string | null {
 
 function describeStorageError(message: string, bucket: string): Error {
   if (/bucket not found/i.test(message)) {
+    const sqlHint =
+      bucket === MODERATION_EVIDENCES_BUCKET
+        ? 'storage_evidencias_denuncias.sql'
+        : 'storage_refugios_rescatistas_adopciones.sql';
     return new Error(
-      `El almacenamiento "${bucket}" no está configurado en Supabase. Ejecuta storage_refugios_rescatistas_adopciones.sql.`
+      `El almacenamiento "${bucket}" no está configurado en Supabase. Ejecuta ${sqlHint}.`
     );
   }
   if (/row-level security|unauthorized|not authorized/i.test(message)) {
@@ -146,17 +151,14 @@ export function uploadAdoptionPhoto(file: File): Promise<string> {
 }
 
 /**
- * Sube una evidencia visual de denuncia (maltrato o retiro indebido) al bucket
- * autorizado `reportes-mascotas` (ver `backend/src/reports/moderation-evidence.policy.ts`).
+ * Sube una evidencia confidencial de denuncia (maltrato o retiro indebido) al bucket
+ * privado `evidencias-denuncias` (`backend/supabase/storage_evidencias_denuncias.sql`
+ * y `backend/src/reports/moderation-evidence.policy.ts`).
  *
  * - Valida MIME (jpeg/png/webp) y tamaño máximo (5 MB) antes de subir.
- * - Se usa `reportes-mascotas` porque es el único bucket autorizado por la política
- *   que está provisionado en `backend/supabase/*.sql`; `evidencias-denuncias` no tiene
- *   script de creación ni políticas RLS en el repositorio.
- * - Si se indica `userId`, exige que coincida con la sesión real de Supabase para
- *   que la ruta quede en la carpeta del denunciante (el backend lo vuelve a verificar).
- * - Retorna la ruta `<bucket>/<uid>/<uuid>.(jpg|png|webp)` aceptada por el backend
- *   y reutilizable con `removeOwnObjects` si falla el guardado de la denuncia.
+ * - Jamás genera ni expone URLs públicas: retorna únicamente la ruta de objeto
+ *   `evidencias-denuncias/<uid>/<uuid>.(jpg|png|webp)` dentro de la carpeta del denunciante.
+ * - Si se indica `userId`, exige que coincida con la sesión real de Supabase.
  */
 export async function uploadModerationEvidence(
   file: File,
@@ -177,7 +179,7 @@ export async function uploadModerationEvidence(
     }
   }
 
-  const path = await uploadToOwnFolder(REPORT_PHOTOS_BUCKET, file, ALLOWED_TYPES);
+  const path = await uploadToOwnFolder(MODERATION_EVIDENCES_BUCKET, file, ALLOWED_TYPES);
   return { path };
 }
 
@@ -194,16 +196,36 @@ export async function removeOwnObjects(bucketPrefixedPaths: string[]): Promise<v
   }
 }
 
+export const SIGNED_EVIDENCE_URL_TTL_SECONDS = 60;
+
 /**
- * URL firmada temporal (60 s) para ver un archivo privado. Funciona para el
- * dueño del archivo o para un ADMINISTRADOR (política petlink_s3_select_privados).
+ * Genera una URL firmada temporal de corta duración (60 s) para consultar un archivo
+ * privado cuando existe sesión autorizada (propietario o ADMINISTRADOR activo según RLS).
  */
 export async function getPrivateFileUrl(bucketPrefixedPath: string): Promise<string> {
-  const [bucket, ...rest] = bucketPrefixedPath.split('/');
-  const { data, error } = await supabase.storage.from(bucket).createSignedUrl(rest.join('/'), 60);
+  const trimmed = typeof bucketPrefixedPath === 'string' ? bucketPrefixedPath.trim() : '';
+  if (!trimmed || trimmed.includes('..') || trimmed.includes('\\') || /^[a-z]+:/i.test(trimmed)) {
+    throw new Error('Ruta de almacenamiento privado inválida.');
+  }
+
+  const [bucket, ...rest] = trimmed.split('/');
+  const objectKey = rest.join('/');
+  if (!bucket || !objectKey) {
+    throw new Error('Ruta de almacenamiento privado incompleta.');
+  }
+
+  if (!isSupabaseConfigured()) throw new AuthRequiredError();
+  const { data: sessionData } = await supabase.auth.getSession();
+  if (!sessionData.session?.access_token) {
+    throw new AuthRequiredError();
+  }
+
+  const { data, error } = await supabase.storage
+    .from(bucket)
+    .createSignedUrl(objectKey, SIGNED_EVIDENCE_URL_TTL_SECONDS);
   if (error || !data?.signedUrl) {
     throw new Error(
-      `No se pudo abrir el archivo${error ? `: ${error.message}` : ''}. Verifica que tu cuenta sea administradora.`
+      `No se pudo abrir el archivo${error ? `: ${error.message}` : ''}. Verifica que tu cuenta tenga autorización.`
     );
   }
   return data.signedUrl;

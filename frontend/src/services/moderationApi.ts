@@ -31,9 +31,10 @@ export const MODERATION_LIMITS = {
   maxEvidences: 5,
 } as const;
 
+export const MODERATION_EVIDENCES_BUCKET = 'evidencias-denuncias';
+
 export const MODERATION_EVIDENCE_BUCKETS = [
-  'reportes-mascotas',
-  'evidencias-denuncias',
+  MODERATION_EVIDENCES_BUCKET,
 ] as const;
 
 export const ABUSE_REPORT_STATUSES: readonly AbuseReportReviewStatus[] = [
@@ -139,15 +140,11 @@ function extractEvidenceObjectPath(
   let isFullUrl = false;
 
   if (/^[a-z][a-z0-9+.-]*:/i.test(trimmed)) {
-    // URL con esquema: solo se permite origen HTTPS oficial de Supabase Storage del proyecto
+    // Nunca se aceptan URLs públicas (`/storage/v1/object/public/`) para evidencias privadas
     if (!allowedOrigin) return null;
-    const publicPrefix = `${allowedOrigin}/storage/v1/object/public/`;
     const authPrefix = `${allowedOrigin}/storage/v1/object/authenticated/`;
 
-    if (trimmed.startsWith(publicPrefix)) {
-      objectPath = trimmed.slice(publicPrefix.length);
-      isFullUrl = true;
-    } else if (trimmed.startsWith(authPrefix)) {
+    if (trimmed.startsWith(authPrefix)) {
       objectPath = trimmed.slice(authPrefix.length);
       isFullUrl = true;
     } else {
@@ -176,7 +173,7 @@ function extractEvidenceObjectPath(
 
 /**
  * Valida que una referencia de evidencia cumpla `backend/src/reports/moderation-evidence.policy.ts`.
- * Rechaza esquemas peligrosos (`javascript:`, `data:`, `file:`), dominios externos,
+ * Rechaza esquemas peligrosos (`javascript:`, `data:`, `file:`), URLs públicas, dominios externos,
  * buckets no autorizados y traversal de rutas.
  */
 export function isSafeEvidenceReference(
@@ -189,35 +186,40 @@ export function isSafeEvidenceReference(
 }
 
 /**
- * Resuelve de forma segura una evidencia para su visualización en el panel admin.
- * Devuelve `null` ante cualquier URL externa, esquema inseguro o formato no autorizado.
+ * Extrae la ruta canónica privada `evidencias-denuncias/<uid>/<uuid>.<ext>` para solicitar
+ * una URL firmada temporal de corta duración (60 s) cuando el usuario está autorizado.
  */
-export function resolveSafeEvidenceUrl(
+export function extractPrivateModerationEvidencePath(
   value: string,
   supabaseUrl?: string
 ): string | null {
   if (typeof value !== 'string') return null;
   const origin = normalizeSupabaseOrigin(supabaseUrl);
   const parsed = extractEvidenceObjectPath(value, origin);
-  if (!parsed) return null;
-
-  if (parsed.isFullUrl) {
-    return value.trim();
-  }
-  if (!origin) return null;
-
-  const visibility =
-    parsed.bucket === 'reportes-mascotas' ? 'public' : 'authenticated';
-  return `${origin}/storage/v1/object/${visibility}/${parsed.objectPath}`;
-}
-
-export function isPrivateModerationEvidencePath(value: string): boolean {
-  if (typeof value !== 'string') return false;
-  return value.trim().startsWith('evidencias-denuncias/');
+  return parsed ? parsed.objectPath : null;
 }
 
 /**
- * Valida 1..5 evidencias únicas conforme a `moderation-evidence.policy.ts`.
+ * Las evidencias confidenciales de denuncias nunca deben exponerse ni abrirse mediante
+ * URLs públicas o estáticas; siempre requieren URLs firmadas de corta duración (`getPrivateFileUrl`).
+ */
+export function resolveSafeEvidenceUrl(
+  _value: string,
+  _supabaseUrl?: string
+): string | null {
+  return null;
+}
+
+export function isPrivateModerationEvidencePath(
+  value: string,
+  supabaseUrl?: string
+): boolean {
+  return extractPrivateModerationEvidencePath(value, supabaseUrl) !== null;
+}
+
+/**
+ * Valida 1..5 evidencias únicas conforme a `moderation-evidence.policy.ts` y normaliza
+ * a rutas canónicas de almacenamiento privado (`evidencias-denuncias/<uid>/<uuid>.<ext>`).
  * Si se indica `ownerUid`, exige además que todas estén en la carpeta de ese usuario.
  */
 export function validateModerationEvidences(
@@ -255,7 +257,7 @@ export function validateModerationEvidences(
     const parsed = extractEvidenceObjectPath(item, origin, ownerUid);
     if (!parsed) {
       throw new ModerationApiError(
-        'Cada evidencia debe pertenecer a tu carpeta en un bucket autorizado de PETLINK (reportes-mascotas o evidencias-denuncias) en formato seguro.',
+        'Cada evidencia debe almacenarse en tu carpeta privada del bucket evidencias-denuncias sin utilizar URLs públicas.',
         400
       );
     }
@@ -267,7 +269,7 @@ export function validateModerationEvidences(
       );
     }
     seen.add(key);
-    normalized.push(item.trim());
+    normalized.push(parsed.objectPath);
   }
 
   return normalized;

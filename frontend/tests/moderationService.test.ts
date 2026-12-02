@@ -2,11 +2,13 @@ import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   ABUSE_REPORT_STATUSES,
+  MODERATION_EVIDENCES_BUCKET,
   MODERATION_EVIDENCE_BUCKETS,
   MODERATION_LIMITS,
   ModerationApiError,
   UNLAWFUL_REMOVAL_STATUSES,
   createModerationClient,
+  extractPrivateModerationEvidencePath,
   isPrivateModerationEvidencePath,
   isSafeEvidenceReference,
   isValidModerationObjectId,
@@ -71,7 +73,7 @@ function makeAxiosError(status: number, message?: string | string[]) {
 
 describe('S4-10 Moderación Administrativa y Denuncias Ciudadanas API Client', () => {
   it('1. endpoints ciudadanos de maltrato: POST /reports/abuse y GET /reports/abuse/mine', async () => {
-    const validEvidencePath = `reportes-mascotas/${USER_UID}/${FILE_UUID_1}.jpg`;
+    const validEvidencePath = `evidencias-denuncias/${USER_UID}/${FILE_UUID_1}.jpg`;
     const fakeCreated = {
       _id: REPORT_OBJECT_ID,
       usuarioId: USER_UID,
@@ -134,7 +136,8 @@ describe('S4-10 Moderación Administrativa y Denuncias Ciudadanas API Client', (
   });
 
   it('2. endpoints ciudadanos confidenciales de retiro indebido: POST, GET mine y GET :id/status (RB-26)', async () => {
-    const validEvidenceUrl = `${SUPABASE_URL}/storage/v1/object/public/reportes-mascotas/${USER_UID}/${FILE_UUID_2}.webp`;
+    const validEvidenceUrl = `${SUPABASE_URL}/storage/v1/object/authenticated/evidencias-denuncias/${USER_UID}/${FILE_UUID_2}.webp`;
+    const canonicalPrivatePath = `evidencias-denuncias/${USER_UID}/${FILE_UUID_2}.webp`;
     const confidentialStatus = {
       _id: REMOVAL_OBJECT_ID,
       id: REMOVAL_OBJECT_ID,
@@ -188,7 +191,7 @@ describe('S4-10 Moderación Administrativa y Denuncias Ciudadanas API Client', (
         coordinates: [-101.18, 19.71],
         referencia: 'Parque Bosque Cuauhtémoc',
       },
-      evidencias: [validEvidenceUrl],
+      evidencias: [canonicalPrivatePath],
     });
     assert.equal(created.estadoRecepcion, 'RECIBIDA');
 
@@ -279,16 +282,14 @@ describe('S4-10 Moderación Administrativa y Denuncias Ciudadanas API Client', (
     });
   });
 
-  it('4. validación de evidencias: acepta 1..5 válidas y rechaza 0, >5, externas, peligrosas, traversal, ajenas y duplicadas', () => {
-    assert.deepEqual(MODERATION_EVIDENCE_BUCKETS, [
-      'reportes-mascotas',
-      'evidencias-denuncias',
-    ]);
+  it('4. validación de evidencias: exige bucket privado evidencias-denuncias y rechaza URLs públicas, reportes-mascotas, externas, peligrosas, traversal, ajenas y duplicadas', () => {
+    assert.equal(MODERATION_EVIDENCES_BUCKET, 'evidencias-denuncias');
+    assert.deepEqual(MODERATION_EVIDENCE_BUCKETS, ['evidencias-denuncias']);
     assert.equal(MODERATION_LIMITS.minEvidences, 1);
     assert.equal(MODERATION_LIMITS.maxEvidences, 5);
 
     const validPaths = [
-      `reportes-mascotas/${USER_UID}/${FILE_UUID_1}.jpg`,
+      `evidencias-denuncias/${USER_UID}/${FILE_UUID_1}.jpg`,
       `evidencias-denuncias/${USER_UID}/${FILE_UUID_2}.pdf`,
     ];
     assert.deepEqual(
@@ -305,24 +306,27 @@ describe('S4-10 Moderación Administrativa y Denuncias Ciudadanas API Client', (
     // >5 evidencias
     const sixPaths = Array.from({ length: 6 }, (_, idx) => {
       const hex = String(idx + 1).padStart(12, '0');
-      return `reportes-mascotas/${USER_UID}/22222222-2222-4222-8222-${hex}.png`;
+      return `evidencias-denuncias/${USER_UID}/22222222-2222-4222-8222-${hex}.png`;
     });
     assert.throws(
       () => validateModerationEvidences(sixPaths, SUPABASE_URL, USER_UID),
       (err: unknown) => err instanceof ModerationApiError && err.status === 400
     );
 
-    // URLs externas, esquemas peligrosos, traversal, bucket no autorizado y carpeta ajena
+    // Rechaza bucket público reportes-mascotas, URLs /object/public/, URLs externas, esquemas peligrosos, traversal y carpeta ajena
     const badInputs = [
+      `reportes-mascotas/${USER_UID}/${FILE_UUID_1}.jpg`,
+      `${SUPABASE_URL}/storage/v1/object/public/reportes-mascotas/${USER_UID}/${FILE_UUID_1}.jpg`,
+      `${SUPABASE_URL}/storage/v1/object/public/evidencias-denuncias/${USER_UID}/${FILE_UUID_1}.jpg`,
       'https://evil.example.com/photo.jpg',
-      'https://other-project.supabase.co/storage/v1/object/public/reportes-mascotas/' +
+      'https://other-project.supabase.co/storage/v1/object/authenticated/evidencias-denuncias/' +
         `${USER_UID}/${FILE_UUID_1}.jpg`,
       'javascript:alert(1)',
       'data:image/png;base64,iVBORw0KGgo=',
       'file:///etc/passwd',
-      `reportes-mascotas/${USER_UID}/../${OTHER_UID}/${FILE_UUID_1}.jpg`,
+      `evidencias-denuncias/${USER_UID}/../${OTHER_UID}/${FILE_UUID_1}.jpg`,
       `adopciones-mascotas/${USER_UID}/${FILE_UUID_1}.jpg`,
-      `reportes-mascotas/${OTHER_UID}/${FILE_UUID_1}.jpg`,
+      `evidencias-denuncias/${OTHER_UID}/${FILE_UUID_1}.jpg`,
     ];
 
     for (const bad of badInputs) {
@@ -337,8 +341,8 @@ describe('S4-10 Moderación Administrativa y Denuncias Ciudadanas API Client', (
       () =>
         validateModerationEvidences(
           [
-            `reportes-mascotas/${USER_UID}/${FILE_UUID_1}.jpg`,
-            `reportes-mascotas/${USER_UID}/${FILE_UUID_1}.JPG`,
+            `evidencias-denuncias/${USER_UID}/${FILE_UUID_1}.jpg`,
+            `evidencias-denuncias/${USER_UID}/${FILE_UUID_1}.JPG`,
           ],
           SUPABASE_URL,
           USER_UID
@@ -421,33 +425,41 @@ describe('S4-10 Moderación Administrativa y Denuncias Ciudadanas API Client', (
     assert.equal(calls.length, 0);
   });
 
-  it('6. seguridad de lectura de evidencias y rollback automático en submitWithUploadedEvidences', async () => {
-    const publicPath = `reportes-mascotas/${USER_UID}/${FILE_UUID_1}.jpg`;
+  it('6. seguridad de lectura privada de evidencias (sin URLs públicas) y rollback automático en submitWithUploadedEvidences', async () => {
+    const legacyPublicBucketPath = `reportes-mascotas/${USER_UID}/${FILE_UUID_1}.jpg`;
     const privatePath = `evidencias-denuncias/${USER_UID}/${FILE_UUID_2}.pdf`;
+    const authenticatedPrivateUrl = `${SUPABASE_URL}/storage/v1/object/authenticated/${privatePath}`;
 
     assert.equal(isValidModerationObjectId(REPORT_OBJECT_ID), true);
     assert.equal(isValidModerationObjectId('no-es-object-id'), false);
-    assert.equal(isPrivateModerationEvidencePath(privatePath), true);
-    assert.equal(isPrivateModerationEvidencePath(publicPath), false);
+    assert.equal(isPrivateModerationEvidencePath(privatePath, SUPABASE_URL), true);
+    assert.equal(
+      isPrivateModerationEvidencePath(authenticatedPrivateUrl, SUPABASE_URL),
+      true
+    );
+    assert.equal(
+      isPrivateModerationEvidencePath(legacyPublicBucketPath, SUPABASE_URL),
+      false
+    );
+    assert.equal(
+      extractPrivateModerationEvidencePath(authenticatedPrivateUrl, SUPABASE_URL),
+      privatePath
+    );
 
-    assert.equal(isSafeEvidenceReference(publicPath, SUPABASE_URL), true);
+    assert.equal(isSafeEvidenceReference(legacyPublicBucketPath, SUPABASE_URL), false);
     assert.equal(isSafeEvidenceReference(privatePath, SUPABASE_URL), true);
-    assert.equal(
-      resolveSafeEvidenceUrl(publicPath, SUPABASE_URL),
-      `${SUPABASE_URL}/storage/v1/object/public/${publicPath}`
-    );
-    assert.equal(
-      resolveSafeEvidenceUrl(privatePath, SUPABASE_URL),
-      `${SUPABASE_URL}/storage/v1/object/authenticated/${privatePath}`
-    );
+    // Nunca se construyen URLs públicas o estáticas para evidencias confidenciales
+    assert.equal(resolveSafeEvidenceUrl(legacyPublicBucketPath, SUPABASE_URL), null);
+    assert.equal(resolveSafeEvidenceUrl(privatePath, SUPABASE_URL), null);
 
-    // Rechaza esquemas inseguros y orígenes externos
+    // Rechaza esquemas inseguros, URLs /public/ y orígenes externos
     for (const unsafe of [
       'javascript:alert(1)',
       'data:text/html,<script>alert(1)</script>',
       'file:///c:/windows/win.ini',
       'https://cdn.otro-sitio.com/evidencia.jpg',
-      `reportes-mascotas/${USER_UID}/../${OTHER_UID}/${FILE_UUID_1}.jpg`,
+      `${SUPABASE_URL}/storage/v1/object/public/${privatePath}`,
+      `evidencias-denuncias/${USER_UID}/../${OTHER_UID}/${FILE_UUID_1}.jpg`,
     ]) {
       assert.equal(isSafeEvidenceReference(unsafe, SUPABASE_URL), false);
       assert.equal(resolveSafeEvidenceUrl(unsafe, SUPABASE_URL), null);
@@ -463,7 +475,7 @@ describe('S4-10 Moderación Administrativa y Denuncias Ciudadanas API Client', (
           upload: async (f) => {
             uploadIndex += 1;
             if (uploadIndex === 2) throw new Error('Error al subir archivo 2');
-            return { path: `reportes-mascotas/${USER_UID}/${f}.jpg` };
+            return { path: `evidencias-denuncias/${USER_UID}/${f}.jpg` };
           },
           cleanup: async (paths) => {
             cleanedOnUploadFail.push(paths);
@@ -473,7 +485,7 @@ describe('S4-10 Moderación Administrativa y Denuncias Ciudadanas API Client', (
       /Error al subir archivo 2/
     );
     assert.deepEqual(cleanedOnUploadFail, [
-      [`reportes-mascotas/${USER_UID}/f1.jpg`],
+      [`evidencias-denuncias/${USER_UID}/f1.jpg`],
     ]);
 
     // Rollback cuando falla el POST tras subir todas las evidencias
@@ -483,7 +495,7 @@ describe('S4-10 Moderación Administrativa y Denuncias Ciudadanas API Client', (
         submitWithUploadedEvidences({
           files: ['a', 'b'],
           upload: async (f) => ({
-            path: `reportes-mascotas/${USER_UID}/${f}.jpg`,
+            path: `evidencias-denuncias/${USER_UID}/${f}.jpg`,
           }),
           cleanup: async (paths) => {
             cleanedOnSubmitFail.push(paths);
@@ -496,8 +508,8 @@ describe('S4-10 Moderación Administrativa y Denuncias Ciudadanas API Client', (
     );
     assert.deepEqual(cleanedOnSubmitFail, [
       [
-        `reportes-mascotas/${USER_UID}/a.jpg`,
-        `reportes-mascotas/${USER_UID}/b.jpg`,
+        `evidencias-denuncias/${USER_UID}/a.jpg`,
+        `evidencias-denuncias/${USER_UID}/b.jpg`,
       ],
     ]);
   });

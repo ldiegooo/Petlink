@@ -30,7 +30,7 @@ describe('UnlawfulRemovalsService (TAREA-S4-06)', () => {
   const docId = new Types.ObjectId().toHexString();
   const testSupabaseUrl = 'https://petlinktest.supabase.co';
   const validEvidenceUrl = `${testSupabaseUrl}/storage/v1/object/authenticated/evidencias-denuncias/${reporterId}/cccccccc-cccc-4ccc-8ccc-cccccccccccc.png`;
-  const validEvidencePath = `reportes-mascotas/${reporterId}/dddddddd-dddd-4ddd-8ddd-dddddddddddd.jpg`;
+  const validEvidencePath = `evidencias-denuncias/${reporterId}/dddddddd-dddd-4ddd-8ddd-dddddddddddd.jpg`;
 
   beforeEach(async () => {
     mockSave = jest.fn();
@@ -109,6 +109,12 @@ describe('UnlawfulRemovalsService (TAREA-S4-06)', () => {
     for (const badEvidences of [
       ['javascript:alert(1)'],
       ['https://evil.example.com/retiro1.jpg'],
+      [
+        `reportes-mascotas/${reporterId}/dddddddd-dddd-4ddd-8ddd-dddddddddddd.jpg`,
+      ],
+      [
+        `${testSupabaseUrl}/storage/v1/object/public/evidencias-denuncias/${reporterId}/cccccccc-cccc-4ccc-8ccc-cccccccccccc.png`,
+      ],
       [
         `evidencias-denuncias/${otherUserId}/cccccccc-cccc-4ccc-8ccc-cccccccccccc.png`,
       ],

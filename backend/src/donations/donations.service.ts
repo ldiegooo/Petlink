@@ -19,6 +19,7 @@ import type { AuthenticatedUser } from '../auth/jwt-auth.guard';
 import type { DonationStatus } from '../generated/prisma/client';
 import type { CreateDonationCheckoutDto } from './dto/create-donation-checkout.dto';
 import { MercadoPagoClient } from './mercado-pago.client';
+import { resolveMercadoPagoUrls } from '../config/http-security.util';
 
 const UUID_REGEX =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -118,6 +119,24 @@ export class DonationsService {
       );
     }
 
+    const isProd =
+      this.configService.get<string>('NODE_ENV', 'development') ===
+      'production';
+    const rawFrontendUrl = this.configService.get<string>(
+      'FRONTEND_URL',
+      isProd ? '' : 'http://localhost:5173',
+    );
+    const rawBackendUrl = this.configService.get<string>('BACKEND_URL');
+    const apiPrefix = this.configService.get<string>('API_PREFIX', 'api/v1');
+
+    // Validar FRONTEND_URL y BACKEND_URL antes de crear el registro para nunca emitir notification_url indefinida o inválida
+    const { frontendOrigin, notificationUrl } = resolveMercadoPagoUrls({
+      rawFrontendUrl,
+      rawBackendUrl,
+      apiPrefix,
+      isProd,
+    });
+
     const roundedAmount = Math.round(dto.amount * 100) / 100;
 
     const donation = await this.prisma.donation.create({
@@ -131,29 +150,16 @@ export class DonationsService {
       },
     });
 
-    const frontendUrl = this.configService.get<string>(
-      'FRONTEND_URL',
-      'http://localhost:5173',
-    );
-    const backendUrl = this.configService.get<string>('BACKEND_URL')?.trim();
-    const apiPrefix = this.configService.get<string>('API_PREFIX', 'api/v1');
-    const notificationUrl = backendUrl
-      ? `${backendUrl.replace(/\/+$/, '')}/${apiPrefix}/donations/webhook`
-      : undefined;
-
     try {
       const preference = await this.mercadoPagoClient.createPreference({
         donationId: donation.id,
         shelterName: shelter.name,
         amount: roundedAmount,
         donorEmail: user.email,
-        frontendUrl,
+        frontendUrl: frontendOrigin,
         notificationUrl,
       });
 
-      const isProd =
-        this.configService.get<string>('NODE_ENV', 'development') ===
-        'production';
       const checkoutUrl = isProd
         ? preference.initPoint || preference.sandboxInitPoint
         : preference.sandboxInitPoint || preference.initPoint;

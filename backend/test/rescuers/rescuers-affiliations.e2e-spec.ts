@@ -125,7 +125,11 @@ describe('Solicitudes de RESCATISTA y Afiliaciones a Refugios (TAREA-S3-02)', ()
     app = moduleRef.createNestApplication();
     app.setGlobalPrefix('api/v1');
     app.useGlobalPipes(
-      new ValidationPipe({ whitelist: true, transform: true }),
+      new ValidationPipe({
+        whitelist: true,
+        forbidNonWhitelisted: true,
+        transform: true,
+      }),
     );
     await app.init();
   });

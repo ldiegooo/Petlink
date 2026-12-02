@@ -58,7 +58,11 @@ describe('Control de sesión única por usuario (E2E — Sprint 4 Bloque 2)', ()
     app = moduleRef.createNestApplication();
     app.setGlobalPrefix('api/v1');
     app.useGlobalPipes(
-      new ValidationPipe({ whitelist: true, transform: true }),
+      new ValidationPipe({
+        whitelist: true,
+        forbidNonWhitelisted: true,
+        transform: true,
+      }),
     );
     await app.init();
   });
@@ -67,10 +71,20 @@ describe('Control de sesión única por usuario (E2E — Sprint 4 Bloque 2)', ()
     await app.close();
   });
 
-  it('SS-01: una sesión válida puede reclamar la sesión de un usuario', async () => {
+  it('SS-01: una sesión válida puede reclamar la sesión de un usuario y se rechaza sessionId inyectado en el body', async () => {
     const tokenA = generateSupabaseToken(TEST_USERS.usuario.supabaseUid, {
       claims: { session_id: SESSION_A },
     });
+
+    await request(app.getHttpServer())
+      .post(SYNC)
+      .set(bearer(tokenA))
+      .send({
+        authEvent: 'SIGNED_IN',
+        deviceLabel: 'Chrome 131 · Windows',
+        sessionId: SESSION_B,
+      })
+      .expect(400);
 
     const syncRes = await request(app.getHttpServer())
       .post(SYNC)
@@ -78,7 +92,6 @@ describe('Control de sesión única por usuario (E2E — Sprint 4 Bloque 2)', ()
       .send({
         authEvent: 'SIGNED_IN',
         deviceLabel: 'Chrome 131 · Windows',
-        sessionId: SESSION_B, // debe ignorarse (whitelist)
       })
       .expect(200);
 

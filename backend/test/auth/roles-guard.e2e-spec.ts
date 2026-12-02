@@ -53,7 +53,13 @@ describe('TC-ROLE — Verificación de roles y Guard de autorización (403) [TAR
 
     app = moduleFixture.createNestApplication();
     app.setGlobalPrefix('api/v1');
-    app.useGlobalPipes(new ValidationPipe({ whitelist: true }));
+    app.useGlobalPipes(
+      new ValidationPipe({
+        whitelist: true,
+        forbidNonWhitelisted: true,
+        transform: true,
+      }),
+    );
     await app.init();
 
     // Generar tokens con IDs sintéticos de prueba

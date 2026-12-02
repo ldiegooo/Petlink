@@ -7,13 +7,14 @@ import {
   UnauthorizedException,
 } from '@nestjs/common';
 import { Types } from 'mongoose';
-import { ReportsService } from './reports.service';
+import { ReportsService, escapeRegExp } from './reports.service';
 import { ReporteMascota } from './schemas/reporte-mascota.schema';
 import { UserCrossValidationService } from './services/user-cross-validation.service';
 import { TipoReporte } from './enums/report-type.enum';
 import { EstadoCaso } from './enums/case-status.enum';
 import { EstadoPublicacion } from './enums/publication-status.enum';
 import { CreateReportDto } from './dto/create-report.dto';
+import { GlobalRole } from '../generated/prisma/enums';
 
 describe('ReportsService (Unit Tests)', () => {
   let service: ReportsService;
@@ -139,30 +140,78 @@ describe('ReportsService (Unit Tests)', () => {
     });
   });
 
-  describe('TAREA-S2-07: findAll()', () => {
-    it('debe consultar reportes activos con paginación', async () => {
-      const mockReports = [
+  describe('TAREA-S2-07 & P0 Privacidad/RegExp: findAll() y findAuthorizedById()', () => {
+    it('debe minimizar datos públicos, excluir PII/identificadores internos y redondear coordenadas GPS', async () => {
+      const fecha = new Date('2026-11-30T14:00:00.000Z');
+      const rawMongoDocs = [
         {
           _id: 'rep-1',
+          usuarioId: '11111111-1111-4111-8111-111111111101',
+          contactoReferencia: '443-555-0199 / correo-privado@example.com',
           tipoReporte: TipoReporte.PERDIDA,
-          mascota: { especie: 'Canino', nombre: 'Max' },
-          creadoEn: new Date(),
+          mascota: {
+            especie: 'Canino',
+            nombre: 'Max',
+            raza: 'Labrador',
+            color: 'Dorado',
+            campoInternoNoDeclarado: 'secreto',
+          },
+          fechaEvento: fecha,
+          ubicacion: {
+            type: 'Point',
+            coordinates: [-101.192345, 19.706789],
+            referencia: 'Calle Privada #123 Interior 4',
+          },
+          estadoCaso: EstadoCaso.PERDIDA,
+          estadoPublicacion: EstadoPublicacion.ACTIVO,
+          descripcion: 'Extraviado con collar azul · Zona: Centro Histórico',
+          verificacionReunificacion: { notasInternas: 'Nota interna' },
+          versionEsquema: 1,
+          __v: 0,
+          creadoEn: fecha,
+          actualizadoEn: fecha,
         },
       ];
 
-      (MockReporteModel.exec as jest.Mock).mockResolvedValue(mockReports);
+      (MockReporteModel.exec as jest.Mock).mockResolvedValue(rawMongoDocs);
 
       const result = await service.findAll({ page: 1, limit: 10 });
 
       expect(result).toBeDefined();
-      expect(result.data).toEqual(mockReports);
+      expect(result.data).toHaveLength(1);
+      const publicItem = result.data[0] as Record<string, any>;
+
+      // Exclusión estricta de campos sensibles e internos
+      expect(publicItem).not.toHaveProperty('usuarioId');
+      expect(publicItem).not.toHaveProperty('contactoReferencia');
+      expect(publicItem).not.toHaveProperty('versionEsquema');
+      expect(publicItem).not.toHaveProperty('__v');
+      expect(publicItem).not.toHaveProperty('verificacionReunificacion');
+      expect(publicItem.mascota).not.toHaveProperty('campoInternoNoDeclarado');
+      expect(publicItem.ubicacion).not.toHaveProperty('referencia');
+
+      // Coordenadas aproximadas (~1.1 km, 2 decimales), nunca coordenadas exactas
+      expect(publicItem.ubicacion).toEqual({
+        type: 'Point',
+        coordinates: [-101.19, 19.71],
+      });
+      expect(publicItem.ubicacionAproximada).toEqual({
+        type: 'Point',
+        coordinates: [-101.19, 19.71],
+      });
+      expect(publicItem.mascota).toEqual({
+        especie: 'Canino',
+        nombre: 'Max',
+        raza: 'Labrador',
+        color: 'Dorado',
+      });
       expect(result.meta.total).toBe(1);
       expect(result.meta.page).toBe(1);
       expect(result.meta.limit).toBe(10);
       expect(result.meta.totalPages).toBe(1);
     });
 
-    it('debe aplicar filtros por tipo, especie y texto de búsqueda', async () => {
+    it('debe aplicar filtros por tipo, especie y texto sin exponer contactoReferencia a sondeo por regex', async () => {
       (MockReporteModel.exec as jest.Mock).mockResolvedValue([]);
 
       await service.findAll({
@@ -181,6 +230,92 @@ describe('ReportsService (Unit Tests)', () => {
           $or: expect.any(Array),
         }),
       );
+
+      const appliedFilter = (MockReporteModel.find as jest.Mock).mock.calls[0][0];
+      const searchedFields = (appliedFilter.$or as Array<Record<string, unknown>>).map(
+        (clause) => Object.keys(clause)[0],
+      );
+      expect(searchedFields).not.toContain('contactoReferencia');
+    });
+
+    it('debe escapar caracteres especiales de RegExp, ignorar cadenas vacías y resistir entradas maliciosas (ReDoS)', async () => {
+      (MockReporteModel.exec as jest.Mock).mockResolvedValue([]);
+
+      // 1. Metacaracteres inválidos que sin escape provocarían SyntaxError (HTTP 500)
+      await expect(
+        service.findAll({
+          especie: 'Canino[([*',
+          texto: 'collar (rojo)+ $? \\ ^ {1,99999} [unclosed',
+        }),
+      ).resolves.toBeDefined();
+
+      const specialCallFilter = (MockReporteModel.find as jest.Mock).mock.calls[0][0];
+      const especieRegex: RegExp = specialCallFilter['mascota.especie'].$regex;
+      const textoRegex: RegExp = specialCallFilter.$or[0].descripcion.$regex;
+
+      expect(especieRegex.test('Canino[([*')).toBe(true);
+      expect(especieRegex.test('CaninoX')).toBe(false);
+      expect(textoRegex.test('Perro con collar (rojo)+ $? \\ ^ {1,99999} [unclosed visto')).toBe(
+        true,
+      );
+
+      // 2. Entradas vacías o de solo espacios no deben agregar cláusulas regex
+      jest.clearAllMocks();
+      (MockReporteModel.exec as jest.Mock).mockResolvedValue([]);
+      await service.findAll({ especie: '   ', texto: '    ' });
+      const blankCallFilter = (MockReporteModel.find as jest.Mock).mock.calls[0][0];
+      expect(blankCallFilter['mascota.especie']).toBeUndefined();
+      expect(blankCallFilter.$or).toBeUndefined();
+
+      // 3. Patrón clásico de ReDoS evaluado como literal en tiempo lineal (< 50 ms)
+      const maliciousPattern = '(a+)+$';
+      const escaped = escapeRegExp(maliciousPattern);
+      const safeRegex = new RegExp(escaped, 'i');
+      const adversarialTarget = `${'a'.repeat(5000)}!`;
+      const startMs = Date.now();
+      expect(safeRegex.test(adversarialTarget)).toBe(false);
+      expect(safeRegex.test('texto literal (a+)+$ seguro')).toBe(true);
+      expect(Date.now() - startMs).toBeLessThan(50);
+    });
+
+    it('findAuthorizedById() preserva acceso completo para propietario y ADMINISTRADOR y rechaza terceros con 403', async () => {
+      const reportObjectId = new Types.ObjectId().toHexString();
+      const ownerSub = '11111111-1111-4111-8111-111111111101';
+      const adminSub = '99999999-9999-4999-8999-999999999999';
+      const strangerSub = '22222222-2222-4222-8222-222222222202';
+
+      const fullDoc = {
+        _id: reportObjectId,
+        usuarioId: ownerSub,
+        contactoReferencia: '443-111-2233',
+        ubicacion: { type: 'Point', coordinates: [-101.192345, 19.706789] },
+      };
+
+      MockReporteModel.findById.mockReturnValue({
+        lean: () => ({
+          exec: jest.fn().mockResolvedValue(fullDoc),
+        }),
+      });
+
+      const ownerView = await service.findAuthorizedById(reportObjectId, {
+        sub: ownerSub,
+        role: GlobalRole.USUARIO,
+      });
+      expect(ownerView.contactoReferencia).toBe('443-111-2233');
+      expect(ownerView.ubicacion.coordinates).toEqual([-101.192345, 19.706789]);
+
+      const adminView = await service.findAuthorizedById(reportObjectId, {
+        sub: adminSub,
+        role: GlobalRole.ADMINISTRADOR,
+      });
+      expect(adminView.contactoReferencia).toBe('443-111-2233');
+
+      await expect(
+        service.findAuthorizedById(reportObjectId, {
+          sub: strangerSub,
+          role: GlobalRole.RESCATISTA,
+        }),
+      ).rejects.toThrow(ForbiddenException);
     });
   });
 

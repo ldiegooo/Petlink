@@ -23,10 +23,9 @@ import {
   MODERATION_LIMITS,
   MODERATION_SUPABASE_URL,
   UNLAWFUL_REMOVAL_STATUSES,
+  extractPrivateModerationEvidencePath,
   fetchAdminUnlawfulRemovals,
-  isPrivateModerationEvidencePath,
   isSafeEvidenceReference,
-  resolveSafeEvidenceUrl,
   reviewAdminUnlawfulRemoval,
 } from '../../services/moderationService';
 import { getPrivateFileUrl } from '../../services/photoUploadService';
@@ -95,25 +94,20 @@ export const AdminUnlawfulRemovalsTab = () => {
 
   const handleOpenEvidence = async (rawEvidence: string) => {
     setError(null);
-    if (!isSafeEvidenceReference(rawEvidence, MODERATION_SUPABASE_URL)) {
+    const privatePath = extractPrivateModerationEvidencePath(
+      rawEvidence,
+      MODERATION_SUPABASE_URL
+    );
+    if (!privatePath) {
       setError(
-        'Evidencia bloqueada por política de seguridad: la referencia no pertenece a un almacenamiento autorizado de PETLINK.'
+        'Evidencia bloqueada por política de seguridad: solo se permiten rutas privadas autorizadas en evidencias-denuncias.'
       );
       return;
     }
 
     try {
-      if (isPrivateModerationEvidencePath(rawEvidence)) {
-        const signed = await getPrivateFileUrl(rawEvidence.trim());
-        window.open(signed, '_blank', 'noopener,noreferrer');
-        return;
-      }
-      const safeUrl = resolveSafeEvidenceUrl(rawEvidence, MODERATION_SUPABASE_URL);
-      if (!safeUrl) {
-        setError('No se pudo resolver una URL segura para esta evidencia.');
-        return;
-      }
-      window.open(safeUrl, '_blank', 'noopener,noreferrer');
+      const signed = await getPrivateFileUrl(privatePath);
+      window.open(signed, '_blank', 'noopener,noreferrer');
     } catch (err) {
       setError(
         err instanceof Error ? err.message : 'No se pudo abrir el archivo de evidencia.'
@@ -350,11 +344,6 @@ export const AdminUnlawfulRemovalsTab = () => {
                   <div className="flex flex-wrap items-center gap-2.5">
                     {(record.evidencias ?? []).map((ev, i) => {
                       const safe = isSafeEvidenceReference(ev, MODERATION_SUPABASE_URL);
-                      const isPrivate = isPrivateModerationEvidencePath(ev);
-                      const safePublicUrl =
-                        safe && !isPrivate
-                          ? resolveSafeEvidenceUrl(ev, MODERATION_SUPABASE_URL)
-                          : null;
 
                       if (!safe) {
                         return (
@@ -363,27 +352,20 @@ export const AdminUnlawfulRemovalsTab = () => {
                             className="inline-flex items-center gap-1 text-[11px] font-semibold text-rose-700 bg-rose-50 border border-rose-200 rounded-lg px-2.5 py-1"
                           >
                             <AlertTriangle className="w-3.5 h-3.5" />
-                            <span>Evidencia {i + 1} bloqueada (origen no autorizado)</span>
+                            <span>Evidencia {i + 1} bloqueada (origen no privado/no autorizado)</span>
                           </span>
                         );
                       }
 
                       return (
                         <div key={`${ev}-${i}`} className="flex items-center gap-2">
-                          {safePublicUrl && !/\.pdf$/i.test(ev) && (
-                            <img
-                              src={safePublicUrl}
-                              alt={`Evidencia de retiro indebido ${i + 1}`}
-                              className="w-16 h-12 object-cover rounded-lg border border-gray-200 bg-gray-100"
-                            />
-                          )}
                           <button
                             type="button"
                             onClick={() => void handleOpenEvidence(ev)}
                             className="inline-flex items-center gap-1 text-xs font-semibold text-petlink-green-700 border border-petlink-green-200 rounded-lg px-2.5 py-1.5 hover:bg-petlink-green-50"
                           >
                             <ImageIcon className="w-3.5 h-3.5" />
-                            <span>Abrir evidencia {i + 1}</span>
+                            <span>Abrir evidencia privada {i + 1}</span>
                           </button>
                         </div>
                       );
