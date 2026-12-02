@@ -1,17 +1,29 @@
 import { useCallback, useEffect, useState } from 'react';
+import type { FormEvent } from 'react';
 import {
+  AlertCircle,
   ArrowLeft,
   Building,
   CheckCircle2,
   Clock,
   Eye,
   FileText,
+  HardDrive,
   Image as ImageIcon,
+  Loader2,
   MapPin,
   Shield,
+  ShieldAlert,
   UserCheck,
+  UserX,
+  Users,
+  X,
   XCircle,
 } from 'lucide-react';
+import { AdminBackupsTab } from './AdminBackupsTab';
+import { AdminUsersTab } from './AdminUsersTab';
+import { AdminAbuseReportsTab } from './AdminAbuseReportsTab';
+import { AdminUnlawfulRemovalsTab } from './AdminUnlawfulRemovalsTab';
 import { useAuth } from '../../context/AuthContext';
 import type {
   AdminShelter,
@@ -67,23 +79,32 @@ const ACTION_LABEL: Record<string, string> = {
 
 const needsReason = (status: string) => status !== 'APROBADO' && status !== 'APROBADA';
 
-const askReason = (action: string): string | null | undefined => {
-  if (!needsReason(action)) return undefined;
-  const reason = window.prompt(`Motivo para "${ACTION_LABEL[action]}" (mínimo 10 caracteres):`);
-  if (reason === null) return null; // cancelado
-  return reason.trim();
-};
+type AdminTabKey =
+  | 'shelters'
+  | 'rescuers'
+  | 'sightings'
+  | 'abuse'
+  | 'unlawful'
+  | 'users'
+  | 'backups';
+
+type PendingDecisionModalState =
+  | { kind: 'shelter'; id: string; subjectName: string; action: AdminShelterDecision }
+  | { kind: 'rescuer'; id: string; subjectName: string; action: AdminRescuerDecision };
+
+const ADMIN_REASON_MIN = 10;
+const ADMIN_REASON_MAX = 1000;
 
 /**
- * Panel de la Administración Central (RF-03, RF-25, RB-01, RB-20).
+ * Panel de la Administración Central (RF-03, RF-23, RF-25, RF-30, RB-01, RB-20, RB-26).
  * Solo se muestra a ADMINISTRADOR, pero la autorización real la aplica el
  * backend (RolesGuard): una cuenta sin el rol recibe 403 en cada endpoint.
  */
 export const AdminPanel = ({ onBackToHome }: AdminPanelProps) => {
-  const { profile } = useAuth();
-  const isAdmin = profile?.rol === 'ADMINISTRADOR';
+  const { profile, loading: authLoading, hasRealSession } = useAuth();
+  const isAdmin = hasRealSession && profile?.rol === 'ADMINISTRADOR';
 
-  const [tab, setTab] = useState<'shelters' | 'rescuers' | 'sightings'>('shelters');
+  const [tab, setTab] = useState<AdminTabKey>('shelters');
   const [shelterFilter, setShelterFilter] = useState<ShelterStatus | ''>('PENDIENTE');
   const [rescuerFilter, setRescuerFilter] = useState<RescuerRequestStatus | ''>('PENDIENTE');
   const [sightingFilter, setSightingFilter] = useState<SightingStatus | ''>('PENDIENTE');
@@ -91,12 +112,29 @@ export const AdminPanel = ({ onBackToHome }: AdminPanelProps) => {
   const [requests, setRequests] = useState<RescuerRequest[]>([]);
   const [sightings, setSightings] = useState<AdminSighting[]>([]);
   const [sightingNotes, setSightingNotes] = useState<Record<string, string>>({});
+  // Inicia en true para no mostrar «No hay registros...» antes de la primera petición HTTP.
+  const [isLoadingTab, setIsLoadingTab] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
 
+  // Modal controlado que reemplaza window.prompt() en acciones de refugios y rescatistas
+  const [pendingDecision, setPendingDecision] =
+    useState<PendingDecisionModalState | null>(null);
+  const [decisionReason, setDecisionReason] = useState('');
+  const [decisionModalError, setDecisionModalError] = useState<string | null>(null);
+
   const load = useCallback(async () => {
-    if (!isAdmin) return;
+    if (
+      !isAdmin ||
+      tab === 'users' ||
+      tab === 'backups' ||
+      tab === 'abuse' ||
+      tab === 'unlawful'
+    ) {
+      return;
+    }
+    setIsLoadingTab(true);
     setError(null);
     try {
       if (tab === 'shelters') {
@@ -108,6 +146,8 @@ export const AdminPanel = ({ onBackToHome }: AdminPanelProps) => {
       }
     } catch (err) {
       setError(err instanceof Error ? err.message : 'No se pudo cargar la información.');
+    } finally {
+      setIsLoadingTab(false);
     }
   }, [isAdmin, tab, shelterFilter, rescuerFilter, sightingFilter]);
 
@@ -138,6 +178,78 @@ export const AdminPanel = ({ onBackToHome }: AdminPanelProps) => {
     }
   };
 
+  const openDecisionModal = (state: PendingDecisionModalState) => {
+    setPendingDecision(state);
+    setDecisionReason('');
+    setDecisionModalError(null);
+  };
+
+  const handleConfirmDecisionModal = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!pendingDecision || busyId) return;
+
+    const trimmed = decisionReason.trim();
+    const requiresReason = needsReason(pendingDecision.action);
+
+    if (requiresReason && trimmed.length < ADMIN_REASON_MIN) {
+      setDecisionModalError(
+        `El motivo es obligatorio y debe tener al menos ${ADMIN_REASON_MIN} caracteres descriptivos.`
+      );
+      return;
+    }
+    if (trimmed.length > ADMIN_REASON_MAX) {
+      setDecisionModalError(
+        `El motivo no puede exceder ${ADMIN_REASON_MAX} caracteres.`
+      );
+      return;
+    }
+
+    setBusyId(pendingDecision.id);
+    setDecisionModalError(null);
+    setError(null);
+    try {
+      if (pendingDecision.kind === 'shelter') {
+        await verifyShelter(
+          pendingDecision.id,
+          pendingDecision.action,
+          trimmed || undefined
+        );
+        setNotice(
+          `Refugio "${pendingDecision.subjectName}": ${pendingDecision.action}.`
+        );
+      } else {
+        await reviewRescuerRequest(
+          pendingDecision.id,
+          pendingDecision.action,
+          trimmed || undefined
+        );
+        setNotice(
+          `Solicitud de ${pendingDecision.subjectName}: ${pendingDecision.action}.`
+        );
+      }
+      setPendingDecision(null);
+      setDecisionReason('');
+      await load();
+    } catch (err) {
+      setDecisionModalError(
+        err instanceof Error ? err.message : 'La operación no se pudo completar.'
+      );
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  if (authLoading) {
+    return (
+      <div className="max-w-3xl mx-auto px-4 py-16 text-center space-y-3">
+        <Loader2 className="w-8 h-8 text-petlink-green-600 animate-spin mx-auto" />
+        <p className="text-sm font-medium text-gray-600">
+          Verificando permisos de administrador...
+        </p>
+      </div>
+    );
+  }
+
   if (!isAdmin) {
     return (
       <div className="max-w-3xl mx-auto px-4 py-16 text-center space-y-3">
@@ -151,10 +263,19 @@ export const AdminPanel = ({ onBackToHome }: AdminPanelProps) => {
     );
   }
 
-  const tabBtn = (key: 'shelters' | 'rescuers' | 'sightings', label: string, Icon: typeof Building) => (
+  const tabBtn = (
+    key: AdminTabKey,
+    label: string,
+    Icon: typeof Building
+  ) => (
     <button
       type="button"
-      onClick={() => setTab(key)}
+      onClick={() => {
+        if (key !== tab && (key === 'shelters' || key === 'rescuers' || key === 'sightings')) {
+          setIsLoadingTab(true);
+        }
+        setTab(key);
+      }}
       className={`pb-3 flex items-center gap-2 whitespace-nowrap ${
         tab === key ? 'text-petlink-green-700 border-b-2 border-petlink-green-600' : 'text-gray-500 hover:text-gray-800'
       }`}
@@ -200,6 +321,10 @@ export const AdminPanel = ({ onBackToHome }: AdminPanelProps) => {
           {tabBtn('shelters', 'Refugios', Building)}
           {tabBtn('rescuers', 'Solicitudes de rescatista', UserCheck)}
           {tabBtn('sightings', 'Avistamientos', Eye)}
+          {tabBtn('abuse', 'Maltrato', ShieldAlert)}
+          {tabBtn('unlawful', 'Retiros indebidos', UserX)}
+          {tabBtn('users', 'Usuarios', Users)}
+          {tabBtn('backups', 'Respaldos', HardDrive)}
         </div>
 
         {notice && (
@@ -227,7 +352,12 @@ export const AdminPanel = ({ onBackToHome }: AdminPanelProps) => {
                 <option value="">Todos</option>
               </select>
             </label>
-            {shelters.length === 0 ? (
+            {isLoadingTab ? (
+              <div className="bg-white border border-gray-200 rounded-2xl p-8 text-center text-sm text-gray-500 flex items-center justify-center gap-2">
+                <Loader2 className="w-4 h-4 animate-spin text-petlink-green-600" />
+                <span>Cargando refugios...</span>
+              </div>
+            ) : shelters.length === 0 ? (
               <p className="text-sm text-gray-500 bg-white border border-gray-200 rounded-2xl p-6">No hay refugios en este estado.</p>
             ) : (
               shelters.map((s) => (
@@ -272,9 +402,16 @@ export const AdminPanel = ({ onBackToHome }: AdminPanelProps) => {
                         type="button"
                         disabled={busyId === s.id}
                         onClick={() => {
-                          const reason = askReason(action);
-                          if (reason === null) return;
-                          void run(s.id, () => verifyShelter(s.id, action, reason), `Refugio "${s.name}": ${action}.`);
+                          if (needsReason(action)) {
+                            openDecisionModal({
+                              kind: 'shelter',
+                              id: s.id,
+                              subjectName: s.name,
+                              action,
+                            });
+                            return;
+                          }
+                          void run(s.id, () => verifyShelter(s.id, action), `Refugio "${s.name}": ${action}.`);
                         }}
                         className={`px-3 py-1.5 text-xs font-bold rounded-lg disabled:opacity-50 ${
                           action === 'APROBADO'
@@ -309,7 +446,12 @@ export const AdminPanel = ({ onBackToHome }: AdminPanelProps) => {
                 <option value="">Todas</option>
               </select>
             </label>
-            {requests.length === 0 ? (
+            {isLoadingTab ? (
+              <div className="bg-white border border-gray-200 rounded-2xl p-8 text-center text-sm text-gray-500 flex items-center justify-center gap-2">
+                <Loader2 className="w-4 h-4 animate-spin text-petlink-green-600" />
+                <span>Cargando solicitudes de rescatista...</span>
+              </div>
+            ) : requests.length === 0 ? (
               <p className="text-sm text-gray-500 bg-white border border-gray-200 rounded-2xl p-6">No hay solicitudes en este estado.</p>
             ) : (
               requests.map((r) => (
@@ -346,9 +488,19 @@ export const AdminPanel = ({ onBackToHome }: AdminPanelProps) => {
                         type="button"
                         disabled={busyId === r.id}
                         onClick={() => {
-                          const reason = askReason(action);
-                          if (reason === null) return;
-                          void run(r.id, () => reviewRescuerRequest(r.id, action, reason), `Solicitud: ${action}.`);
+                          const applicantName = r.user?.profile
+                            ? `${r.user.profile.firstName} ${r.user.profile.lastName}`
+                            : r.user?.email ?? 'solicitante';
+                          if (needsReason(action)) {
+                            openDecisionModal({
+                              kind: 'rescuer',
+                              id: r.id,
+                              subjectName: applicantName,
+                              action,
+                            });
+                            return;
+                          }
+                          void run(r.id, () => reviewRescuerRequest(r.id, action), `Solicitud: ${action}.`);
                         }}
                         className={`px-3 py-1.5 text-xs font-bold rounded-lg disabled:opacity-50 ${
                           action === 'APROBADA'
@@ -387,7 +539,12 @@ export const AdminPanel = ({ onBackToHome }: AdminPanelProps) => {
               </span>
             </div>
 
-            {sightings.length === 0 ? (
+            {isLoadingTab ? (
+              <div className="bg-white border border-gray-200 rounded-2xl p-8 text-center text-sm text-gray-500 flex items-center justify-center gap-2">
+                <Loader2 className="w-4 h-4 animate-spin text-petlink-green-600" />
+                <span>Cargando avistamientos...</span>
+              </div>
+            ) : sightings.length === 0 ? (
               <p className="text-sm text-gray-500 bg-white border border-gray-200 rounded-2xl p-6">
                 No hay avistamientos registrados en este estado.
               </p>
@@ -571,7 +728,125 @@ export const AdminPanel = ({ onBackToHome }: AdminPanelProps) => {
             )}
           </section>
         )}
+
+        {tab === 'abuse' && <AdminAbuseReportsTab />}
+        {tab === 'unlawful' && <AdminUnlawfulRemovalsTab />}
+        {tab === 'users' && <AdminUsersTab />}
+        {tab === 'backups' && <AdminBackupsTab />}
       </div>
+
+      {/* Modal controlado de motivo administrativo (reemplaza window.prompt) */}
+      {pendingDecision && (
+        <div
+          className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex p-4 overflow-y-auto"
+          onClick={() => {
+            if (!busyId) setPendingDecision(null);
+          }}
+        >
+          <div
+            className="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl m-auto space-y-4 relative"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="admin-decision-modal-title"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <button
+              type="button"
+              disabled={Boolean(busyId)}
+              onClick={() => setPendingDecision(null)}
+              className="absolute top-4 right-4 w-8 h-8 rounded-full bg-gray-100 hover:bg-gray-200 flex items-center justify-center text-gray-700"
+              aria-label="Cerrar confirmación administrativa"
+            >
+              <X className="w-4 h-4" />
+            </button>
+
+            <div>
+              <h2
+                id="admin-decision-modal-title"
+                className="text-lg font-extrabold text-gray-900 pr-8"
+              >
+                {ACTION_LABEL[pendingDecision.action]}:{' '}
+                {pendingDecision.subjectName}
+              </h2>
+              <p className="text-xs text-gray-600 mt-1">
+                Registra un motivo descriptivo (mínimo {ADMIN_REASON_MIN} caracteres, máximo {ADMIN_REASON_MAX}) para conservar trazabilidad administrativa.
+              </p>
+            </div>
+
+            {decisionModalError && (
+              <div
+                className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-800 flex items-start gap-2"
+                role="alert"
+              >
+                <AlertCircle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
+                <span>{decisionModalError}</span>
+              </div>
+            )}
+
+            <form onSubmit={handleConfirmDecisionModal} className="space-y-4" noValidate>
+              <div className="space-y-1.5">
+                <div className="flex items-center justify-between gap-2">
+                  <label
+                    htmlFor="admin-decision-reason"
+                    className="text-xs font-bold text-gray-800"
+                  >
+                    Motivo de la resolución *
+                  </label>
+                  <span
+                    className={`text-[11px] font-medium ${
+                      decisionReason.trim().length < ADMIN_REASON_MIN
+                        ? 'text-amber-700'
+                        : 'text-gray-500'
+                    }`}
+                  >
+                    {decisionReason.trim().length}/{ADMIN_REASON_MAX} (mín. {ADMIN_REASON_MIN})
+                  </span>
+                </div>
+                <textarea
+                  id="admin-decision-reason"
+                  rows={3}
+                  required
+                  minLength={ADMIN_REASON_MIN}
+                  maxLength={ADMIN_REASON_MAX}
+                  disabled={Boolean(busyId)}
+                  value={decisionReason}
+                  onChange={(e) => setDecisionReason(e.target.value)}
+                  placeholder="Describe claramente el motivo de esta decisión administrativa..."
+                  className="w-full px-3 py-2 text-xs rounded-xl border border-gray-200 bg-gray-50 focus:bg-white focus:ring-2 focus:ring-petlink-green-500 focus:outline-none resize-y"
+                />
+              </div>
+
+              <div className="flex justify-end gap-2 pt-2 border-t border-gray-100">
+                <button
+                  type="button"
+                  disabled={Boolean(busyId)}
+                  onClick={() => setPendingDecision(null)}
+                  className="px-4 py-2 rounded-xl border border-gray-200 text-xs font-semibold text-gray-700 hover:bg-gray-50"
+                >
+                  Cancelar
+                </button>
+                <button
+                  type="submit"
+                  disabled={
+                    Boolean(busyId) ||
+                    decisionReason.trim().length < ADMIN_REASON_MIN
+                  }
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold shadow-xs disabled:opacity-50"
+                >
+                  {busyId ? (
+                    <>
+                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                      <span>Guardando...</span>
+                    </>
+                  ) : (
+                    <span>Confirmar {ACTION_LABEL[pendingDecision.action].toLowerCase()}</span>
+                  )}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

@@ -6,9 +6,15 @@ interface AuthModalProps {
   isOpen: boolean;
   onClose: () => void;
   onSuccess?: (msg: string) => void;
+  sessionNotice?: string | null;
 }
 
-export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, onSuccess }) => {
+export const AuthModal: React.FC<AuthModalProps> = ({
+  isOpen,
+  onClose,
+  onSuccess,
+  sessionNotice,
+}) => {
   const { signIn, signUp, isConfigured } = useAuth();
 
   const [activeTab, setActiveTab] = useState<'login' | 'register'>('login');
@@ -197,8 +203,17 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, onSuccess
           </button>
         </div>
 
-        {/* Feedback visual de errores o éxito */}
-        <div className="px-6 pt-4">
+        {/* Feedback visual de errores, sesión revocada o éxito */}
+        <div className="px-6 pt-4 space-y-2">
+          {sessionNotice && !errorMessage && !successInfo && (
+            <div
+              role="alert"
+              className="bg-amber-50 border border-amber-200 text-amber-900 text-xs rounded-xl p-3 flex items-start gap-2 animate-in fade-in"
+            >
+              <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-amber-600" />
+              <span>{sessionNotice}</span>
+            </div>
+          )}
           {errorMessage && (
             <div className="bg-red-50 border border-red-200 text-red-700 text-xs rounded-xl p-3 flex items-start gap-2 animate-in fade-in">
               <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-red-500" />

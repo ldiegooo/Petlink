@@ -1,8 +1,12 @@
 import React, { createContext, useContext, useEffect, useState, useMemo, useCallback, useRef } from 'react';
 import { User, Session } from '@supabase/supabase-js';
 import { supabase, isSupabaseConfigured } from '../services/supabaseClient';
-import { syncUserWithBackend } from '../services/authService';
-import { describeApiError } from '../services/api';
+import { logoutFromBackend, syncUserWithBackend } from '../services/authService';
+import { describeApiError, registerSessionRevokedHandler } from '../services/api';
+import {
+  buildSafeDeviceLabel,
+  SingleSessionCoordinator,
+} from '../services/sessionManager';
 
 export type RolUsuario = 'USUARIO' | 'RESCATISTA' | 'ADMINISTRADOR';
 
@@ -30,8 +34,11 @@ interface AuthContextType {
   isConfigured: boolean;
   /** true solo cuando existe una sesión real de Supabase (con access token verificable). */
   hasRealSession: boolean;
-  /** Error al dar de alta la cuenta en el backend de PETLINK (null si todo bien). */
+  /** Error al dar de alta o validar la cuenta en el backend de PETLINK (null si todo bien). */
   backendSyncError: string | null;
+  /** Aviso de expulsión cuando otra sesión desplazó a este dispositivo (`401 SESSION_REVOKED`). */
+  sessionRevokedMessage: string | null;
+  clearSessionRevokedMessage: () => void;
   signIn: (email: string, password: string) => Promise<{ error?: string }>;
   signUp: (params: SignUpParams) => Promise<{ error?: string; message?: string }>;
   signOut: () => Promise<void>;
@@ -57,41 +64,17 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [loading, setLoading] = useState<boolean>(true);
 
   const [backendSyncError, setBackendSyncError] = useState<string | null>(null);
-  const syncedUidRef = useRef<string | null>(null);
+  const [sessionRevokedMessage, setSessionRevokedMessage] = useState<string | null>(null);
 
+  const sessionRef = useRef<Session | null>(null);
   const configured = useMemo(() => isSupabaseConfigured(), []);
 
-  /**
-   * Alta en public.users tras registrarse/iniciar sesión. Sin esto, la cuenta
-   * existe en Supabase Auth pero el backend responde 403 "Usuario no registrado".
-   * Se difiere con setTimeout para no llamar a Supabase dentro de onAuthStateChange.
-   */
-  const syncBackendUser = useCallback((currentSession: Session | null) => {
-    if (!currentSession) {
-      syncedUidRef.current = null;
-      return;
-    }
-    if (syncedUidRef.current === currentSession.user.id) return;
-    syncedUidRef.current = currentSession.user.id;
+  useEffect(() => {
+    sessionRef.current = session;
+  }, [session]);
 
-    setTimeout(() => {
-      syncUserWithBackend(currentSession)
-        .then((backendUser) => {
-          setBackendSyncError(null);
-          setProfile((prev) =>
-            prev && prev.id === currentSession.user.id ? { ...prev, rol: backendUser.role } : prev
-          );
-        })
-        .catch((err: unknown) => {
-          syncedUidRef.current = null; // reintentar en el próximo evento de sesión
-          const msg = describeApiError(
-            err,
-            'No se pudo completar el registro en el servidor de PETLINK. Intenta iniciar sesión de nuevo.'
-          );
-          console.warn('PETLINK: error al sincronizar el usuario con el backend:', msg);
-          setBackendSyncError(`Registro incompleto en PETLINK: ${msg}`);
-        });
-    }, 0);
+  const clearSessionRevokedMessage = useCallback(() => {
+    setSessionRevokedMessage(null);
   }, []);
 
   // Sincroniza el perfil derivado de user_metadata
@@ -107,28 +90,66 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     };
   }, []);
 
+  const clearLocalAuthState = useCallback(() => {
+    sessionRef.current = null;
+    setSession(null);
+    setUser(null);
+    setProfile(null);
+  }, []);
+
+  const coordinator = useMemo(
+    () =>
+      new SingleSessionCoordinator({
+        syncBackend: (activeSession, options) => syncUserWithBackend(activeSession, options),
+        logoutBackend: (accessToken) => logoutFromBackend(accessToken),
+        signOutOthers: async () => {
+          await supabase.auth.signOut({ scope: 'others' });
+        },
+        signOutLocal: async () => {
+          await supabase.auth.signOut({ scope: 'local' });
+        },
+        describeError: (err, fallback) => describeApiError(err, fallback),
+        getDeviceLabel: () => buildSafeDeviceLabel(),
+        onUserSynced: (backendUser, uid) => {
+          setBackendSyncError(null);
+          setProfile((prev) =>
+            prev && prev.id === uid ? { ...prev, rol: backendUser.role } : prev
+          );
+        },
+        onSessionRevoked: (message) => {
+          setBackendSyncError(null);
+          setSessionRevokedMessage(message);
+        },
+        onSyncError: (message) => {
+          console.warn('PETLINK: error al sincronizar la sesión con el backend:', message);
+          setBackendSyncError(message);
+        },
+        onSignedOut: () => {
+          clearLocalAuthState();
+        },
+      }),
+    [clearLocalAuthState]
+  );
+
+  // Registro del manejador global del interceptor Axios para `401 SESSION_REVOKED`
+  useEffect(() => {
+    if (!configured) return;
+    return registerSessionRevokedHandler((message) => {
+      void coordinator.handleSessionRevoked(message);
+    });
+  }, [configured, coordinator]);
+
   useEffect(() => {
     // Nunca conservar tokens demo ficticios de versiones anteriores.
     localStorage.removeItem(LEGACY_DEMO_TOKEN_KEY);
 
     if (configured) {
-      // 1. Obtener sesión activa al cargar
-      supabase.auth.getSession().then(({ data: { session: currentSession } }) => {
-        setSession(currentSession);
-        setUser(currentSession?.user ?? null);
-        setProfile((prev) => {
-          const next = buildProfileFromUser(currentSession?.user ?? null);
-          // Conservar el rol ya confirmado por el backend al refrescar el token.
-          return next && prev?.id === next.id ? { ...next, rol: prev.rol } : next;
-        });
-        setLoading(false);
-        syncBackendUser(currentSession);
-      });
-
-      // 2. Suscribirse a cambios de estado de autenticación
+      // En Supabase JS v2, `onAuthStateChange` emite `INITIAL_SESSION` al suscribirse,
+      // evitando solicitudes duplicadas que ocurrían al combinarlo con `getSession()`.
       const {
         data: { subscription },
-      } = supabase.auth.onAuthStateChange((_event, newSession) => {
+      } = supabase.auth.onAuthStateChange((event, newSession) => {
+        sessionRef.current = newSession;
         setSession(newSession);
         setUser(newSession?.user ?? null);
         setProfile((prev) => {
@@ -137,7 +158,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           return next && prev?.id === next.id ? { ...next, rol: prev.rol } : next;
         });
         setLoading(false);
-        syncBackendUser(newSession);
+
+        // Diferir fuera del callback síncrono de Supabase para evitar bloqueos internos del SDK.
+        setTimeout(() => {
+          void coordinator.handleAuthStateEvent(event, newSession);
+        }, 0);
       });
 
       return () => {
@@ -166,14 +191,36 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         setLoading(false);
       }
     }
-  }, [configured, buildProfileFromUser, syncBackendUser]);
+  }, [configured, buildProfileFromUser, coordinator]);
 
   const signIn = async (email: string, password: string): Promise<{ error?: string }> => {
     if (configured) {
-      const { error } = await supabase.auth.signInWithPassword({ email, password });
-      if (error) {
-        return { error: error.message };
+      setSessionRevokedMessage(null);
+      setBackendSyncError(null);
+      coordinator.beginExplicitLogin();
+
+      const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+      if (error || !data.session) {
+        coordinator.cancelExplicitLogin();
+        return { error: error?.message || 'No se pudo iniciar sesión.' };
       }
+
+      // Actualizar estado local antes de sincronizar para que `onUserSynced` aplique el rol del backend.
+      sessionRef.current = data.session;
+      setSession(data.session);
+      setUser(data.session.user);
+      setProfile(buildProfileFromUser(data.session.user));
+
+      const claimResult = await coordinator.handleExplicitLogin(data.session);
+      if (!claimResult.ok) {
+        return { error: claimResult.error };
+      }
+
+      setProfile((prev) =>
+        prev && prev.id === data.session.user.id
+          ? { ...prev, rol: claimResult.user.role }
+          : prev
+      );
       return {};
     } else {
       // Demo login: sesión simulada solo en el cliente. No genera ni envía tokens;
@@ -205,6 +252,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const { email, password, nombre, telefono, rol = 'USUARIO' } = params;
 
     if (configured) {
+      setSessionRevokedMessage(null);
+      setBackendSyncError(null);
+      coordinator.beginExplicitLogin();
+
       const { data, error } = await supabase.auth.signUp({
         email,
         password,
@@ -220,13 +271,34 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       });
 
       if (error) {
+        coordinator.cancelExplicitLogin();
         return { error: error.message };
       }
 
       if (data.user && !data.session) {
+        coordinator.cancelExplicitLogin();
         return {
           message: 'Registro exitoso. Revisa tu correo electrónico para confirmar tu cuenta.',
         };
+      }
+
+      if (data.session) {
+        sessionRef.current = data.session;
+        setSession(data.session);
+        setUser(data.session.user);
+        setProfile(buildProfileFromUser(data.session.user));
+
+        const claimResult = await coordinator.handleExplicitLogin(data.session);
+        if (!claimResult.ok) {
+          return { error: claimResult.error };
+        }
+        setProfile((prev) =>
+          prev && prev.id === data.session!.user.id
+            ? { ...prev, rol: claimResult.user.role }
+            : prev
+        );
+      } else {
+        coordinator.cancelExplicitLogin();
       }
 
       return { message: 'Cuenta creada e inicio de sesión exitoso.' };
@@ -254,14 +326,14 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const signOut = async (): Promise<void> => {
+    setBackendSyncError(null);
+    setSessionRevokedMessage(null);
     if (configured) {
-      await supabase.auth.signOut();
+      await coordinator.handleNormalLogout(sessionRef.current);
     } else {
       localStorage.removeItem(DEMO_PROFILE_KEY);
       localStorage.removeItem(LEGACY_DEMO_TOKEN_KEY);
-      setProfile(null);
-      setUser(null);
-      setSession(null);
+      clearLocalAuthState();
     }
   };
 
@@ -275,6 +347,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         isConfigured: configured,
         hasRealSession: configured && Boolean(session?.access_token),
         backendSyncError,
+        sessionRevokedMessage,
+        clearSessionRevokedMessage,
         signIn,
         signUp,
         signOut,

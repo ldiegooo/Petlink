@@ -145,6 +145,42 @@ export function uploadAdoptionPhoto(file: File): Promise<string> {
   return uploadToOwnFolder(ADOPTION_PHOTOS_BUCKET, file, ALLOWED_TYPES);
 }
 
+/**
+ * Sube una evidencia visual de denuncia (maltrato o retiro indebido) al bucket
+ * autorizado `reportes-mascotas` (ver `backend/src/reports/moderation-evidence.policy.ts`).
+ *
+ * - Valida MIME (jpeg/png/webp) y tamaño máximo (5 MB) antes de subir.
+ * - Se usa `reportes-mascotas` porque es el único bucket autorizado por la política
+ *   que está provisionado en `backend/supabase/*.sql`; `evidencias-denuncias` no tiene
+ *   script de creación ni políticas RLS en el repositorio.
+ * - Si se indica `userId`, exige que coincida con la sesión real de Supabase para
+ *   que la ruta quede en la carpeta del denunciante (el backend lo vuelve a verificar).
+ * - Retorna la ruta `<bucket>/<uid>/<uuid>.(jpg|png|webp)` aceptada por el backend
+ *   y reutilizable con `removeOwnObjects` si falla el guardado de la denuncia.
+ */
+export async function uploadModerationEvidence(
+  file: File,
+  userId?: string
+): Promise<{ path: string }> {
+  const invalid = validatePhoto(file);
+  if (invalid) throw new Error(invalid);
+
+  if (userId !== undefined) {
+    if (!isSupabaseConfigured()) throw new AuthRequiredError();
+    const { data } = await supabase.auth.getSession();
+    const sessionUid = data.session?.user.id;
+    if (!sessionUid) throw new AuthRequiredError();
+    if (sessionUid !== userId) {
+      throw new Error(
+        'La sesión activa no coincide con el usuario que registra la denuncia. Cierra sesión y vuelve a entrar.'
+      );
+    }
+  }
+
+  const path = await uploadToOwnFolder(REPORT_PHOTOS_BUCKET, file, ALLOWED_TYPES);
+  return { path };
+}
+
 /** Borra objetos propios ya subidos (limpieza si el envío del formulario falla). */
 export async function removeOwnObjects(bucketPrefixedPaths: string[]): Promise<void> {
   const byBucket = new Map<string, string[]>();
