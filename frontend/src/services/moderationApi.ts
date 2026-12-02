@@ -377,6 +377,165 @@ export function validateAbuseReportDetails(
   };
 }
 
+export interface AbuseReportFormInput {
+  descripcion: string;
+  tipoSituacion: string;
+  fechaReporte: string;
+  /** Coordenadas Leaflet `[lat, lng]` seleccionadas en el mapa, o `null`. */
+  position: [number, number] | null;
+  referencia: string;
+  filesCount: number;
+  nowMs?: number;
+}
+
+export interface AbuseReportFormFieldErrors {
+  descripcion?: string;
+  tipoSituacion?: string;
+  fechaReporte?: string;
+  ubicacion?: string;
+  evidencias?: string;
+}
+
+export type AbuseReportFormValidationResult =
+  | {
+      ok: true;
+      details: AbuseReportDetailsInput;
+      fieldErrors: AbuseReportFormFieldErrors;
+      errorMessage: null;
+      errorDetails: string[];
+    }
+  | {
+      ok: false;
+      fieldErrors: AbuseReportFormFieldErrors;
+      errorMessage: string;
+      errorDetails: string[];
+    };
+
+/**
+ * Valida integralmente todos los campos del formulario de denuncia de maltrato animal
+ * antes de subir evidencias a Supabase Storage, devolviendo errores comprensibles
+ * por campo y un resumen general.
+ */
+export function validateAbuseReportFormInput(
+  input: AbuseReportFormInput
+): AbuseReportFormValidationResult {
+  const nowMs = input.nowMs ?? Date.now();
+  const fieldErrors: AbuseReportFormFieldErrors = {};
+
+  const trimmedDesc = typeof input.descripcion === 'string' ? input.descripcion.trim() : '';
+  if (!trimmedDesc) {
+    fieldErrors.descripcion = 'La descripción de los hechos es obligatoria.';
+  } else if (trimmedDesc.length > MODERATION_LIMITS.abuseDescriptionMax) {
+    fieldErrors.descripcion = `La descripción no puede exceder ${MODERATION_LIMITS.abuseDescriptionMax} caracteres.`;
+  }
+
+  const trimmedSituation =
+    typeof input.tipoSituacion === 'string' ? input.tipoSituacion.trim() : '';
+  if (trimmedSituation.length > MODERATION_LIMITS.abuseSituationMax) {
+    fieldErrors.tipoSituacion = `El tipo de situación no puede exceder ${MODERATION_LIMITS.abuseSituationMax} caracteres.`;
+  }
+
+  let normalizedIsoDate: string | undefined;
+  const trimmedDate = typeof input.fechaReporte === 'string' ? input.fechaReporte.trim() : '';
+  if (trimmedDate) {
+    const parsedDate = new Date(trimmedDate);
+    const parsedMs = parsedDate.getTime();
+    if (Number.isNaN(parsedMs)) {
+      fieldErrors.fechaReporte = 'Ingresa una fecha y hora válidas para el hecho.';
+    } else if (parsedMs > nowMs + 5 * 60 * 1000) {
+      fieldErrors.fechaReporte = 'La fecha del hecho no puede ser una fecha futura.';
+    } else {
+      normalizedIsoDate = parsedDate.toISOString();
+    }
+  }
+
+  if (!input.position) {
+    fieldErrors.ubicacion =
+      'Debes seleccionar en el mapa el punto aproximado donde ocurrieron los hechos.';
+  } else {
+    try {
+      validateModerationLocation({
+        type: 'Point',
+        coordinates: [input.position[1], input.position[0]],
+        referencia: input.referencia.trim() || undefined,
+      });
+    } catch (err) {
+      fieldErrors.ubicacion =
+        err instanceof Error
+          ? err.message
+          : 'Selecciona una ubicación válida dentro del mapa.';
+    }
+  }
+
+  if (
+    input.filesCount < MODERATION_LIMITS.minEvidences ||
+    input.filesCount > MODERATION_LIMITS.maxEvidences
+  ) {
+    fieldErrors.evidencias = `Debes adjuntar entre ${MODERATION_LIMITS.minEvidences} y ${MODERATION_LIMITS.maxEvidences} evidencias fotográficas.`;
+  }
+
+  const errorDetails = [
+    fieldErrors.tipoSituacion,
+    fieldErrors.descripcion,
+    fieldErrors.fechaReporte,
+    fieldErrors.ubicacion,
+    fieldErrors.evidencias,
+  ].filter((msg): msg is string => Boolean(msg));
+
+  if (errorDetails.length > 0 || !input.position) {
+    const errorMessage =
+      errorDetails.length === 1
+        ? errorDetails[0]
+        : 'Revisa y completa los campos obligatorios antes de enviar la denuncia.';
+    return {
+      ok: false,
+      fieldErrors,
+      errorMessage,
+      errorDetails,
+    };
+  }
+
+  try {
+    const details = validateAbuseReportDetails(
+      {
+        descripcion: trimmedDesc,
+        tipoSituacion: trimmedSituation || undefined,
+        fechaReporte: normalizedIsoDate,
+        ubicacion: {
+          type: 'Point',
+          // Conversión obligatoria Leaflet [lat, lng] -> GeoJSON [lng, lat]
+          coordinates: [input.position[1], input.position[0]],
+          referencia: input.referencia.trim() || undefined,
+        },
+      },
+      nowMs
+    );
+
+    return {
+      ok: true,
+      details,
+      fieldErrors: {},
+      errorMessage: null,
+      errorDetails: [],
+    };
+  } catch (err) {
+    const message =
+      err instanceof ModerationApiError || err instanceof Error
+        ? err.message
+        : 'Revisa los datos de la denuncia antes de enviar.';
+    const details =
+      err instanceof ModerationApiError && err.details.length > 0
+        ? err.details
+        : [message];
+    return {
+      ok: false,
+      fieldErrors,
+      errorMessage: message,
+      errorDetails: details,
+    };
+  }
+}
+
 export function validateCreateAbuseReportPayload(
   payload: CreateAbuseReportPayload,
   supabaseUrl?: string,

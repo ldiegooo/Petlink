@@ -14,6 +14,7 @@ import {
   isValidModerationObjectId,
   resolveSafeEvidenceUrl,
   submitWithUploadedEvidences,
+  validateAbuseReportFormInput,
   validateModerationEvidences,
   validateModerationLocation,
   type ModerationHttpClientLike,
@@ -588,6 +589,65 @@ describe('S4-10 Moderación Administrativa y Denuncias Ciudadanas API Client', (
           return true;
         }
       );
+    }
+  });
+
+  it('9. validateAbuseReportFormInput valida todos los campos obligatorios del modal y convierte [lat, lng] a GeoJSON [lng, lat]', () => {
+    const fixedNow = Date.parse('2026-12-02T16:00:00.000Z');
+
+    // Caso A: formulario vacío reporta todos los campos obligatorios faltantes
+    const emptyRes = validateAbuseReportFormInput({
+      descripcion: '   ',
+      tipoSituacion: '',
+      fechaReporte: '',
+      position: null,
+      referencia: '',
+      filesCount: 0,
+      nowMs: fixedNow,
+    });
+    assert.equal(emptyRes.ok, false);
+    assert.ok(emptyRes.fieldErrors.descripcion);
+    assert.ok(emptyRes.fieldErrors.ubicacion);
+    assert.ok(emptyRes.fieldErrors.evidencias);
+    assert.equal(emptyRes.errorDetails.length, 3);
+
+    // Caso B: fecha futura y exceso de evidencias
+    const invalidDateRes = validateAbuseReportFormInput({
+      descripcion: 'Animal sin agua en azotea expuesta al sol.',
+      tipoSituacion: 'Falta de alimento, agua o resguardo',
+      fechaReporte: '2026-12-03T12:00:00.000Z',
+      position: [19.7024, -101.1921],
+      referencia: 'Frente a la plaza',
+      filesCount: 6,
+      nowMs: fixedNow,
+    });
+    assert.equal(invalidDateRes.ok, false);
+    assert.ok(invalidDateRes.fieldErrors.fechaReporte);
+    assert.ok(invalidDateRes.fieldErrors.evidencias);
+
+    // Caso C: datos válidos listos para enviar al backend
+    const validRes = validateAbuseReportFormInput({
+      descripcion: '  Perro lesionado sin resguardo en vía pública.  ',
+      tipoSituacion: '  Animal lesionado en riesgo  ',
+      fechaReporte: '2026-12-02T10:30:00.000Z',
+      position: [19.7024, -101.1921],
+      referencia: '  Esquina con Av. Madero  ',
+      filesCount: 2,
+      nowMs: fixedNow,
+    });
+    assert.equal(validRes.ok, true);
+    if (validRes.ok) {
+      assert.equal(
+        validRes.details.descripcion,
+        'Perro lesionado sin resguardo en vía pública.'
+      );
+      assert.equal(validRes.details.tipoSituacion, 'Animal lesionado en riesgo');
+      assert.deepEqual(validRes.details.ubicacion, {
+        type: 'Point',
+        coordinates: [-101.1921, 19.7024],
+        referencia: 'Esquina con Av. Madero',
+      });
+      assert.equal(validRes.details.fechaReporte, '2026-12-02T10:30:00.000Z');
     }
   });
 });

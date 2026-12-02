@@ -682,9 +682,13 @@ export const CitizenModerationPanel = ({
         isOpen={isAbuseModalOpen}
         ownerUid={profile?.id}
         onClose={() => setIsAbuseModalOpen(false)}
-        onCreated={() => {
+        onCreated={(created) => {
+          const folio = String(created._id ?? created.id ?? '').slice(-8);
+          const statusLabel =
+            ABUSE_STATUS_META[created.estadoRevision]?.label ??
+            created.estadoRevision;
           setAbuseNotice(
-            'Tu denuncia de maltrato fue registrada y enviada a la Administración Central.'
+            `Tu denuncia de maltrato${folio ? ` (#${folio})` : ''} fue registrada correctamente (${statusLabel}) y enviada a la Administración Central.`
           );
           void loadAbuseReports();
         }}

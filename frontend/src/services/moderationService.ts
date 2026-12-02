@@ -17,13 +17,19 @@ export {
   submitWithUploadedEvidences,
   toModerationApiError,
   validateAbuseReportDetails,
+  validateAbuseReportFormInput,
   validateCreateAbuseReportPayload,
   validateCreateUnlawfulRemovalPayload,
   validateModerationEvidences,
   validateModerationLocation,
   validateUnlawfulRemovalDetails,
 } from './moderationApi';
-export type { ModerationSubmitOptions } from './moderationApi';
+export type {
+  AbuseReportFormFieldErrors,
+  AbuseReportFormInput,
+  AbuseReportFormValidationResult,
+  ModerationSubmitOptions,
+} from './moderationApi';
 
 export const MODERATION_SUPABASE_URL: string =
   import.meta.env.VITE_SUPABASE_URL || '';

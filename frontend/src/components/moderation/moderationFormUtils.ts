@@ -1,6 +1,13 @@
+export {
+  validateAbuseReportFormInput,
+  type AbuseReportFormFieldErrors,
+  type AbuseReportFormInput,
+  type AbuseReportFormValidationResult,
+} from '../../services/moderationApi';
+
 /**
  * Utilidades de formularios ciudadanos de denuncias (S4-10).
- * Sin dependencias externas: solo conversiones de fecha para `<input type="datetime-local">`.
+ * Sin dependencias externas: conversiones de fecha y validación integral previa al envío.
  */
 
 /** Devuelve `YYYY-MM-DDTHH:mm` en hora local, útil para el atributo `max` del input. */
