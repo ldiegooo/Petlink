@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { ShieldCheck, Lock, FileText, X } from 'lucide-react';
+import { BrandLogo } from '../common/BrandLogo';
 
 export type LegalInfoTopic = 'seguridad' | 'privacidad' | 'terminos';
 
@@ -116,18 +117,25 @@ export const LegalInfoModal = ({ topic, onClose }: LegalInfoModalProps) => {
           <X className="w-4 h-4" />
         </button>
 
-        <div className="px-6 sm:px-7 pt-6 pb-4 border-b border-gray-100 bg-petlink-green-50/40">
-          <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-petlink-green-100 text-petlink-green-800 border border-petlink-green-200 mb-2">
-            <Icon className="w-3.5 h-3.5" />
-            <span>Información Institucional PETLINK</span>
+        <div className="px-6 sm:px-7 pt-6 pb-4 border-b border-gray-100 bg-petlink-green-50/40 flex items-start gap-4">
+          <BrandLogo
+            variant="dark"
+            alt="PETLINK"
+            className="h-12 sm:h-14 w-auto mt-0.5"
+          />
+          <div className="min-w-0 flex-1">
+            <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-petlink-green-100 text-petlink-green-800 border border-petlink-green-200 mb-2">
+              <Icon className="w-3.5 h-3.5" />
+              <span>Información Institucional PETLINK</span>
+            </div>
+            <h2
+              id="legal-info-modal-title"
+              className="text-xl sm:text-2xl font-extrabold text-gray-900 pr-10"
+            >
+              {content.title}
+            </h2>
+            <p className="text-xs sm:text-sm text-gray-600 mt-1">{content.subtitle}</p>
           </div>
-          <h2
-            id="legal-info-modal-title"
-            className="text-xl sm:text-2xl font-extrabold text-gray-900 pr-10"
-          >
-            {content.title}
-          </h2>
-          <p className="text-xs sm:text-sm text-gray-600 mt-1">{content.subtitle}</p>
         </div>
 
         <div className="p-6 sm:p-7 space-y-4">

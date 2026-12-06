@@ -14,6 +14,7 @@ import {
   X,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
+import { BrandLoader, BrandLogo } from '../common/BrandLogo';
 import type { RescuerRequest, Shelter, ShelterAffiliation } from '../../types/shelter';
 import { createRescuerRequest, fetchMyRescuerRequests } from '../../services/rescuersService';
 import {
@@ -215,16 +216,22 @@ export const RescuerPanel = ({ onBackToHome }: RescuerPanelProps) => {
           <span>Volver a la página principal</span>
         </button>
 
-        <div>
-          <h1 className="text-3xl font-extrabold text-gray-900 flex items-center gap-2">
-            <HeartHandshake className="w-8 h-8 text-petlink-green-600" />
-            {isRescuer ? 'Panel de rescatista' : 'Quiero ser rescatista'}
-          </h1>
-          <p className="text-sm text-gray-600 mt-1">
-            {isRescuer
-              ? 'Consulta tus afiliaciones a refugios y el estado de tus solicitudes.'
-              : 'Los rescatistas verificados pueden afiliarse a refugios y registrar intervenciones de rescate.'}
-          </p>
+        <div className="bg-white border border-gray-200/80 rounded-2xl px-5 py-4 shadow-xs flex flex-wrap items-center gap-4">
+          <BrandLogo variant="default" alt="PETLINK" className="h-12 sm:h-14 w-auto" />
+          <div className="border-l border-gray-200 pl-4 min-w-0 flex-1">
+            <div className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-petlink-green-700 mb-0.5">
+              <HeartHandshake className="w-3.5 h-3.5 text-petlink-green-600 shrink-0" />
+              <span>Red Comunitaria de Rescate</span>
+            </div>
+            <h1 className="text-2xl sm:text-3xl font-extrabold text-gray-900">
+              {isRescuer ? 'Panel de rescatista' : 'Quiero ser rescatista'}
+            </h1>
+            <p className="text-sm text-gray-600 mt-0.5">
+              {isRescuer
+                ? 'Consulta tus afiliaciones a refugios y el estado de tus solicitudes.'
+                : 'Los rescatistas verificados pueden afiliarse a refugios y registrar intervenciones de rescate.'}
+            </p>
+          </div>
         </div>
 
         {notice && (
@@ -269,6 +276,12 @@ export const RescuerPanel = ({ onBackToHome }: RescuerPanelProps) => {
             >
               <X className="w-4 h-4" />
             </button>
+          </div>
+        )}
+
+        {authLoading && (
+          <div className="bg-white rounded-2xl border border-gray-200 p-8 text-center">
+            <BrandLoader size="sm" label="Verificando sesión..." />
           </div>
         )}
 
@@ -500,17 +513,20 @@ export const RescuerPanel = ({ onBackToHome }: RescuerPanelProps) => {
             </button>
 
             <form onSubmit={handleAffiliateSubmit} className="p-6 sm:p-7 space-y-5">
-              <div className="pr-10">
-                <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-petlink-green-50 text-petlink-green-700 border border-petlink-green-200 mb-2">
-                  <HeartHandshake className="w-3.5 h-3.5" />
-                  <span>Afiliación a Refugio Verificado</span>
+              <div className="pr-10 flex items-start gap-3.5">
+                <BrandLogo variant="icon" decorative className="h-10 w-auto mt-0.5" />
+                <div>
+                  <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-petlink-green-50 text-petlink-green-700 border border-petlink-green-200 mb-2">
+                    <HeartHandshake className="w-3.5 h-3.5" />
+                    <span>Afiliación a Refugio Verificado</span>
+                  </div>
+                  <h3 className="text-2xl font-bold text-gray-900">
+                    Solicitar afiliación
+                  </h3>
+                  <p className="text-xs text-gray-500 mt-1">
+                    Enviarás tu solicitud como rescatista verificado para colaborar con este refugio.
+                  </p>
                 </div>
-                <h3 className="text-2xl font-bold text-gray-900">
-                  Solicitar afiliación
-                </h3>
-                <p className="text-xs text-gray-500 mt-1">
-                  Enviarás tu solicitud como rescatista verificado para colaborar con este refugio.
-                </p>
               </div>
 
               <div className="p-3.5 bg-emerald-50/60 border border-emerald-100 rounded-2xl flex items-start gap-3">

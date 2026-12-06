@@ -25,6 +25,7 @@ import { AdminUsersTab } from './AdminUsersTab';
 import { AdminAbuseReportsTab } from './AdminAbuseReportsTab';
 import { AdminUnlawfulRemovalsTab } from './AdminUnlawfulRemovalsTab';
 import { useAuth } from '../../context/AuthContext';
+import { BrandLoader, BrandLogo } from '../common/BrandLogo';
 import type {
   AdminShelter,
   RescuerRequest,
@@ -241,11 +242,8 @@ export const AdminPanel = ({ onBackToHome }: AdminPanelProps) => {
 
   if (authLoading) {
     return (
-      <div className="max-w-3xl mx-auto px-4 py-16 text-center space-y-3">
-        <Loader2 className="w-8 h-8 text-petlink-green-600 animate-spin mx-auto" />
-        <p className="text-sm font-medium text-gray-600">
-          Verificando permisos de administrador...
-        </p>
+      <div className="max-w-3xl mx-auto px-4 py-16">
+        <BrandLoader label="Verificando permisos de administrador..." />
       </div>
     );
   }
@@ -253,7 +251,7 @@ export const AdminPanel = ({ onBackToHome }: AdminPanelProps) => {
   if (!isAdmin) {
     return (
       <div className="max-w-3xl mx-auto px-4 py-16 text-center space-y-3">
-        <Shield className="w-10 h-10 text-gray-400 mx-auto" />
+        <BrandLogo variant="icon" decorative className="h-12 w-auto mx-auto opacity-85" />
         <h1 className="text-xl font-bold text-gray-900">Acceso restringido</h1>
         <p className="text-sm text-gray-600">Esta sección es exclusiva de la Administración Central de PETLINK.</p>
         <button type="button" onClick={onBackToHome} className="text-sm font-semibold text-petlink-green-700 hover:underline">
@@ -309,11 +307,19 @@ export const AdminPanel = ({ onBackToHome }: AdminPanelProps) => {
             <span>Volver a la página principal</span>
           </button>
 
-          <div className="flex flex-wrap items-center justify-between gap-3 min-w-0">
-            <h1 className="text-2xl sm:text-3xl font-extrabold text-gray-900 flex flex-wrap items-center gap-2.5 min-w-0 break-words">
-              <Shield className="w-7 h-7 sm:w-8 sm:h-8 text-purple-600 shrink-0" />
-              <span>Administración Central</span>
-            </h1>
+          <div className="flex flex-wrap items-center justify-between gap-4 min-w-0 bg-white border border-gray-200/80 rounded-2xl px-5 py-4 shadow-xs">
+            <div className="flex items-center gap-3.5 min-w-0">
+              <BrandLogo variant="default" alt="PETLINK" className="h-12 sm:h-14 w-auto" />
+              <div className="border-l border-gray-200 pl-3.5 min-w-0">
+                <div className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-petlink-green-700">
+                  <Shield className="w-3.5 h-3.5 text-purple-600 shrink-0" />
+                  <span>Gobernanza Institucional</span>
+                </div>
+                <h1 className="text-xl sm:text-2xl font-extrabold text-gray-900 break-words">
+                  Administración Central
+                </h1>
+              </div>
+            </div>
           </div>
         </div>
 
@@ -353,9 +359,8 @@ export const AdminPanel = ({ onBackToHome }: AdminPanelProps) => {
               </select>
             </label>
             {isLoadingTab ? (
-              <div className="bg-white border border-gray-200 rounded-2xl p-8 text-center text-sm text-gray-500 flex items-center justify-center gap-2">
-                <Loader2 className="w-4 h-4 animate-spin text-petlink-green-600" />
-                <span>Cargando refugios...</span>
+              <div className="bg-white border border-gray-200 rounded-2xl p-8 text-center">
+                <BrandLoader size="sm" label="Cargando refugios..." />
               </div>
             ) : shelters.length === 0 ? (
               <p className="text-sm text-gray-500 bg-white border border-gray-200 rounded-2xl p-6">No hay refugios en este estado.</p>
@@ -447,9 +452,8 @@ export const AdminPanel = ({ onBackToHome }: AdminPanelProps) => {
               </select>
             </label>
             {isLoadingTab ? (
-              <div className="bg-white border border-gray-200 rounded-2xl p-8 text-center text-sm text-gray-500 flex items-center justify-center gap-2">
-                <Loader2 className="w-4 h-4 animate-spin text-petlink-green-600" />
-                <span>Cargando solicitudes de rescatista...</span>
+              <div className="bg-white border border-gray-200 rounded-2xl p-8 text-center">
+                <BrandLoader size="sm" label="Cargando solicitudes de rescatista..." />
               </div>
             ) : requests.length === 0 ? (
               <p className="text-sm text-gray-500 bg-white border border-gray-200 rounded-2xl p-6">No hay solicitudes en este estado.</p>
@@ -540,9 +544,8 @@ export const AdminPanel = ({ onBackToHome }: AdminPanelProps) => {
             </div>
 
             {isLoadingTab ? (
-              <div className="bg-white border border-gray-200 rounded-2xl p-8 text-center text-sm text-gray-500 flex items-center justify-center gap-2">
-                <Loader2 className="w-4 h-4 animate-spin text-petlink-green-600" />
-                <span>Cargando avistamientos...</span>
+              <div className="bg-white border border-gray-200 rounded-2xl p-8 text-center">
+                <BrandLoader size="sm" label="Cargando avistamientos..." />
               </div>
             ) : sightings.length === 0 ? (
               <p className="text-sm text-gray-500 bg-white border border-gray-200 rounded-2xl p-6">

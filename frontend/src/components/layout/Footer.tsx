@@ -1,7 +1,8 @@
 import type { MouseEvent } from 'react';
 import type { AppView } from './Navbar';
 import type { LegalInfoTopic } from '../modals/LegalInfoModal';
-import { PawPrint, Instagram, Facebook, Mail } from 'lucide-react';
+import { Instagram, Facebook, Mail } from 'lucide-react';
+import { BrandLogo } from '../common/BrandLogo';
 
 interface FooterProps {
   onOpenReportModal?: () => void;
@@ -47,14 +48,14 @@ export const Footer = ({
             <a
               href="#inicio"
               onClick={(e) => handleSectionLink(e, 'inicio')}
-              className="flex items-center gap-2.5"
+              className="inline-flex items-center w-fit group"
+              aria-label="PETLINK — Ir al inicio"
             >
-              <div className="w-9 h-9 rounded-xl bg-petlink-green-600 text-white flex items-center justify-center shadow-sm">
-                <PawPrint className="w-5 h-5" />
-              </div>
-              <span className="font-extrabold text-2xl tracking-tight text-white">
-                PETLINK
-              </span>
+              <BrandLogo
+                variant="white"
+                alt="PETLINK"
+                className="h-16 sm:h-20 w-auto transition-opacity group-hover:opacity-90"
+              />
             </a>
             <p className="text-emerald-100/80 text-sm max-w-sm leading-relaxed">
               Más cerca de casa. Más cerca de una familia. Una comunidad unida por el cuidado animal.

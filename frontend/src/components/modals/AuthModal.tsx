@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { X, Mail, Lock, User as UserIcon, Phone, ShieldCheck, AlertCircle, Loader2, CheckCircle2 } from 'lucide-react';
 import { useAuth, RolUsuario } from '../../context/AuthContext';
+import { BrandLogo } from '../common/BrandLogo';
 
 interface AuthModalProps {
   isOpen: boolean;
@@ -140,21 +141,25 @@ export const AuthModal: React.FC<AuthModalProps> = ({
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header con botón de cierre */}
-        <div className="px-6 pt-6 pb-4 border-b border-gray-100 flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <div className="w-9 h-9 rounded-xl bg-petlink-green-600 text-white flex items-center justify-center font-bold">
-              🐾
-            </div>
-            <div>
-              <h2 className="text-lg font-bold text-gray-900">
-                PET<span className="text-petlink-green-600">LINK</span>
+        <div className="px-6 pt-6 pb-4 border-b border-gray-100 flex items-center justify-between gap-3">
+          <div className="flex items-center gap-3.5 min-w-0">
+            <BrandLogo
+              variant="default"
+              alt="PETLINK"
+              className="h-14 w-auto"
+            />
+            <div className="border-l border-gray-200 pl-3.5 min-w-0">
+              <h2 className="text-sm font-bold text-gray-900 leading-snug">
+                Acceso a tu cuenta
               </h2>
-              <p className="text-xs text-gray-500">Comunidad de Bienestar y Rescate Animal</p>
+              <p className="text-xs text-gray-500">
+                Comunidad de Bienestar y Rescate Animal
+              </p>
             </div>
           </div>
           <button
             onClick={handleClose}
-            className="text-gray-400 hover:text-gray-700 p-1.5 rounded-full hover:bg-gray-100 transition-colors"
+            className="text-gray-400 hover:text-gray-700 p-1.5 rounded-full hover:bg-gray-100 transition-colors shrink-0"
             aria-label="Cerrar modal"
           >
             <X className="w-5 h-5" />

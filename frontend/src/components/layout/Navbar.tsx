@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import {
-  PawPrint,
   Menu,
   X,
   Plus,
@@ -15,6 +14,7 @@ import {
   Gift,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
+import { BrandLogo } from '../common/BrandLogo';
 
 export type AppView =
   | 'home'
@@ -105,9 +105,11 @@ export const Navbar = ({
             }}
             className="flex items-center gap-2.5 group cursor-pointer shrink-0"
           >
-            <div className="w-10 h-10 rounded-xl bg-petlink-green-600 text-white flex items-center justify-center shadow-sm group-hover:bg-petlink-green-700 transition-colors">
-              <PawPrint className="w-5 h-5" />
-            </div>
+            <BrandLogo
+              variant="icon"
+              decorative
+              className="h-9 sm:h-10 w-auto transition-transform group-hover:scale-105"
+            />
             <span className="font-extrabold text-xl tracking-tight text-gray-900">
               PET<span className="text-petlink-green-600">LINK</span>
             </span>
