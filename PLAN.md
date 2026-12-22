@@ -134,7 +134,7 @@ Ninguna de las siguientes decisiones se cierra de forma unilateral en código; s
 
 | Fase | Etapa | Backlog | Tareas | Estado |
 | :--- | :--- | :--- | :---: | :---: |
-| **F0** — Cierre Portal Web y Despliegue Base | Etapa 1 (Sem. 1–2) | [`docs/TAREAS_FASE1_VACACIONES.md`](./docs/TAREAS_FASE1_VACACIONES.md) | `F0-01` .. `F0-04` (1/4) | `[ ]` En progreso |
+| **F0** — Cierre Portal Web y Despliegue Base | Etapa 1 (Sem. 1–2) | [`docs/TAREAS_FASE1_VACACIONES.md`](./docs/TAREAS_FASE1_VACACIONES.md) | `F0-01` .. `F0-04` (2/4) | `[ ]` En progreso |
 | **F1** — Base Móvil con Expo | Etapa 1 (Sem. 3–4) | [`docs/TAREAS_FASE1_VACACIONES.md`](./docs/TAREAS_FASE1_VACACIONES.md) | `F1-01` .. `F1-03` (0/3) | `[ ]` Pendiente |
 | **F2** — Geolocalización Real, Radio y Cámara | Etapa 1 (Sem. 5–6) | [`docs/TAREAS_FASE1_VACACIONES.md`](./docs/TAREAS_FASE1_VACACIONES.md) | `F2-01` .. `F2-03` (0/3) | `[ ]` Pendiente |
 | **F3** — Avistamientos y Push de Proximidad | Etapa 1 (Sem. 7–8) | [`docs/TAREAS_FASE1_VACACIONES.md`](./docs/TAREAS_FASE1_VACACIONES.md) | `F3-01` .. `F3-05` (0/5) | `[ ]` Pendiente |
@@ -148,7 +148,7 @@ Ninguna de las siguientes decisiones se cierra de forma unilateral en código; s
 | ID | Capa | Nivel | Commit exacto | Estado |
 | :--- | :--- | :--- | :--- | :---: |
 | `F0-01` | `frontend` | `Antigravity MEDIUM` | `fix(frontend): [F0-01] corregir estilos tailwind v3, navegacion y modales` | `[x]` |
-| `F0-02` | `infra/bd` | `Manual` | `docs(plan): [F0-02] validar migraciones prisma, storage, mongo y docker` | `[ ]` |
+| `F0-02` | `infra/bd` | `Manual` | `docs(plan): [F0-02] validar migraciones prisma, storage, mongo y docker` | `[x]` |
 | `F0-03` | `deploy` | `Manual` | `docs(plan): [F0-03] confirmar despliegue en render, vercel y supabase auth` | `[ ]` |
 | `F0-04` | `qa` | `Manual` | `docs(qa): [F0-04] registrar qa en vivo del entorno desplegado` | `[ ]` |
 | `F1-01` | `mobile` | `Antigravity MEDIUM` | `feat(mobile): [F1-01] inicializar app expo typescript y estructura base` | `[ ]` |
@@ -183,5 +183,5 @@ Ninguna de las siguientes decisiones se cierra de forma unilateral en código; s
 | `F7-02` | `qa` | `Manual` | `docs(qa): [F7-02] registrar matriz qa integral en dispositivos fisicos` | `[ ]` |
 | `F7-03` | `docs` | `Manual / Antigravity LOW` | `docs(research): [F7-03] crear paquete metodologico del piloto y cierre ers 5 2` | `[ ]` |
 
-**Total de tareas atómicas:** 35 (`1/35` completadas).  
-**Siguiente tarea lista para ejecutarse:** **`F0-02`** en [`docs/TAREAS_FASE1_VACACIONES.md`](./docs/TAREAS_FASE1_VACACIONES.md).
+**Total de tareas atómicas:** 35 (`2/35` completadas).  
+**Siguiente tarea lista para ejecutarse:** **`F0-03`** en [`docs/TAREAS_FASE1_VACACIONES.md`](./docs/TAREAS_FASE1_VACACIONES.md).

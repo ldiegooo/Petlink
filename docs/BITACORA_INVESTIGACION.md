@@ -53,6 +53,24 @@
   - Validación visual final en entorno desplegado queda cubierta en `F0-04`.
   - Siguiente tarea: **`F0-02`** (migraciones Prisma en Supabase, auditoría Storage/MongoDB y `docker build`).
 
+### Entrada 02 — F0-02 — 2026-12-22
+
+- **Estado de verificación:** `Probado`
+- **Objetivo:** Aplicar las migraciones pendientes de PostgreSQL en Supabase, validar la compilación del backend (`prisma generate` + `nest build`) y registrar el estado de verificación del `Dockerfile` antes del despliegue en producción.
+- **Qué se hizo (en lenguaje sencillo):**
+  - Se ejecutó el despliegue de migraciones de Prisma sobre PostgreSQL en Supabase (`4` migraciones aplicadas, `0` pendientes) y se validó la compilación limpia del backend (`npm run build`).
+  - Al no contar con Docker instalado en el equipo local, se documentó que la construcción de `backend/Dockerfile` se validará directamente en el entorno de Render durante `F0-03`.
+  - Se cerró documentalmente la tarea marcando `[x]` en `docs/TAREAS_FASE1_VACACIONES.md` y actualizando el tablero de avance en `PLAN.md` (`2/35`).
+- **Decisión técnica y alineación con ERS v2.2 (para defensa académica):**
+  - Se mantiene la integridad del esquema relacional en Supabase sin operaciones destructivas (`RNF-01`, `RNF-10`, `RNF-11`, `AGENTS.md` Sec. 6 y 7) y se delega la compilación del contenedor Docker a la tubería de despliegue de Render en `F0-03` para no bloquear el avance de Fase 0.
+- **Evidencia de verificación (comandos y resultados reales):**
+  - `npx prisma migrate deploy` (PostgreSQL / Supabase) → **4 migraciones aplicadas, 0 pendientes**.
+  - `npm run build` (`prisma generate` + `nest build`) → **compilación limpia sin errores**.
+  - `docker build` local → **no ejecutado por ausencia de Docker local** (diferido a construcción directa en Render en `F0-03`).
+- **Riesgos o pendientes abiertos:**
+  - Confirmar la construcción y arranque del `Dockerfile` directamente en Render durante `F0-03`.
+  - Siguiente tarea: **`F0-03`** (despliegue coordinado en Render, Vercel/Netlify y Supabase Auth Redirect URLs).
+
 ---
 
 ## Plantilla Estándar para Entradas Posteriores

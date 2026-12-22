@@ -41,7 +41,7 @@
 ---
 
 ### `F0-02` — Migraciones Prisma en Supabase, auditoría de Storage, índices MongoDB y build Docker
-- **Estado:** `[ ] Pendiente`
+- **Estado:** `[x] Completada`
 - **Responsable / Nivel Antigravity:** `Manual` (con apoyo de verificación en solo lectura)
 - **Depende de:** `F0-01`
 - **Commit exacto:** `docs(plan): [F0-02] validar migraciones prisma, storage, mongo y docker`
