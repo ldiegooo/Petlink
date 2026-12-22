@@ -284,7 +284,7 @@ export const AiMatchSuggestionsModal = ({
 
   return (
     <div
-      className="fixed inset-0 z-[65] bg-black/60 backdrop-blur-xs flex p-3 sm:p-6 overflow-y-auto overscroll-contain animate-in fade-in"
+      className="fixed inset-0 z-[65] bg-black/60 backdrop-blur-sm flex p-3 sm:p-6 overflow-y-auto overscroll-contain animate-in fade-in"
       onClick={() => {
         if (!isLoading) onClose();
       }}
@@ -399,7 +399,7 @@ export const AiMatchSuggestionsModal = ({
                     onClose();
                     onRequireAuth();
                   }}
-                  className="px-5 py-2.5 rounded-xl bg-petlink-green-600 hover:bg-petlink-green-700 text-white text-xs font-bold shadow-xs"
+                  className="px-5 py-2.5 rounded-xl bg-petlink-green-600 hover:bg-petlink-green-700 text-white text-xs font-bold shadow-sm"
                 >
                   Iniciar sesión
                 </button>
@@ -498,7 +498,7 @@ export const AiMatchSuggestionsModal = ({
                           type="button"
                           disabled={isLoading || isRateLimited}
                           onClick={handleRunReportQuery}
-                          className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-xs disabled:opacity-50 disabled:cursor-not-allowed"
+                          className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
                         >
                           <RefreshCw
                             className={`w-3.5 h-3.5 ${isLoading ? 'animate-spin' : ''}`}
@@ -741,7 +741,7 @@ export const AiMatchSuggestionsModal = ({
                     <button
                       type="submit"
                       disabled={isLoading || isRateLimited}
-                      className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-xs disabled:opacity-50 disabled:cursor-not-allowed"
+                      className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
                     >
                       {isLoading ? (
                         <>
@@ -828,7 +828,7 @@ export const AiMatchSuggestionsModal = ({
                         return (
                           <article
                             key={item.reporteId}
-                            className="bg-white rounded-2xl border border-gray-200 p-4 sm:p-5 shadow-xs space-y-3"
+                            className="bg-white rounded-2xl border border-gray-200 p-4 sm:p-5 shadow-sm space-y-3"
                           >
                             <div className="flex flex-col sm:flex-row gap-4">
                               {/* Fotografía segura del reporte sugerido */}

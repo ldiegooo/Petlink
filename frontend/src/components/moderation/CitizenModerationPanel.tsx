@@ -239,7 +239,7 @@ export const CitizenModerationPanel = ({
             <button
               type="button"
               onClick={onOpenAuthModal}
-              className="px-5 py-2.5 rounded-xl bg-petlink-green-600 hover:bg-petlink-green-700 text-white text-xs font-bold shadow-xs"
+              className="px-5 py-2.5 rounded-xl bg-petlink-green-600 hover:bg-petlink-green-700 text-white text-xs font-bold shadow-sm"
             >
               Iniciar sesión o registrarme
             </button>
@@ -304,7 +304,7 @@ export const CitizenModerationPanel = ({
                     <button
                       type="button"
                       onClick={() => setIsAbuseModalOpen(true)}
-                      className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold shadow-xs"
+                      className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold shadow-sm"
                     >
                       <Plus className="w-4 h-4" />
                       <span>Registrar denuncia de maltrato</span>
@@ -372,7 +372,7 @@ export const CitizenModerationPanel = ({
                     <button
                       type="button"
                       onClick={() => setIsAbuseModalOpen(true)}
-                      className="px-5 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold shadow-xs"
+                      className="px-5 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold shadow-sm"
                     >
                       Registrar primera denuncia
                     </button>
@@ -391,7 +391,7 @@ export const CitizenModerationPanel = ({
                       return (
                         <article
                           key={reportId}
-                          className="bg-white rounded-3xl border border-gray-200 p-5 sm:p-6 shadow-xs space-y-3"
+                          className="bg-white rounded-3xl border border-gray-200 p-5 sm:p-6 shadow-sm space-y-3"
                         >
                           <div className="flex flex-wrap items-start justify-between gap-2">
                             <div className="space-y-1">
@@ -507,7 +507,7 @@ export const CitizenModerationPanel = ({
                     <button
                       type="button"
                       onClick={() => setIsUnlawfulModalOpen(true)}
-                      className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-xs"
+                      className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-sm"
                     >
                       <Plus className="w-4 h-4" />
                       <span>Registrar denuncia por retiro indebido</span>
@@ -575,7 +575,7 @@ export const CitizenModerationPanel = ({
                     <button
                       type="button"
                       onClick={() => setIsUnlawfulModalOpen(true)}
-                      className="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-xs"
+                      className="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-sm"
                     >
                       Registrar denuncia confidencial
                     </button>
@@ -593,7 +593,7 @@ export const CitizenModerationPanel = ({
                       return (
                         <article
                           key={recordId}
-                          className="bg-white rounded-3xl border border-gray-200 p-5 sm:p-6 shadow-xs space-y-3"
+                          className="bg-white rounded-3xl border border-gray-200 p-5 sm:p-6 shadow-sm space-y-3"
                         >
                           <div className="flex flex-wrap items-start justify-between gap-3">
                             <div className="space-y-1">

@@ -96,8 +96,10 @@ export default function App() {
   const [legalInfoTopic, setLegalInfoTopic] = useState<LegalInfoTopic | null>(null);
 
   const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const [pendingScrollSection, setPendingScrollSection] = useState<string | null>(null);
 
   const navigateToView = useCallback((view: AppView) => {
+    setPendingScrollSection(null);
     setCurrentView(view);
     if (typeof window !== 'undefined') {
       const targetPath = getPathnameFromView(view);
@@ -107,6 +109,52 @@ export default function App() {
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
   }, []);
+
+  const navigateToHomeSection = useCallback(
+    (sectionId: string, filter?: FilterKind) => {
+      if (filter) {
+        setActiveFilter(filter);
+        setSearchLocation('');
+        setSearchSpecies('Todas las mascotas');
+      }
+
+      if (currentView !== 'home') {
+        setCurrentView('home');
+        if (typeof window !== 'undefined' && window.location.pathname !== '/') {
+          window.history.pushState({ view: 'home' }, '', '/');
+        }
+        setPendingScrollSection(sectionId);
+        return;
+      }
+
+      if (typeof window !== 'undefined') {
+        const target = document.getElementById(sectionId);
+        if (target && sectionId !== 'inicio') {
+          target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        } else {
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+      }
+    },
+    [currentView]
+  );
+
+  useEffect(() => {
+    if (currentView !== 'home' || !pendingScrollSection) return;
+    const sectionToScroll = pendingScrollSection;
+    setPendingScrollSection(null);
+
+    const frameId = window.requestAnimationFrame(() => {
+      const target = document.getElementById(sectionToScroll);
+      if (target && sectionToScroll !== 'inicio') {
+        target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      } else {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+    });
+
+    return () => window.cancelAnimationFrame(frameId);
+  }, [currentView, pendingScrollSection]);
 
   // Sincronización con los botones Atrás/Adelante del navegador y lectura de retorno de Mercado Pago (?donation=...)
   useEffect(() => {
@@ -378,6 +426,7 @@ export default function App() {
         onOpenAuthModal={() => setIsAuthModalOpen(true)}
         currentView={currentView}
         onNavigate={navigateToView}
+        onNavigateToSection={(sectionId) => navigateToHomeSection(sectionId)}
       />
 
       {/* Main Content */}
@@ -387,7 +436,7 @@ export default function App() {
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-4">
             <div
               role="status"
-              className={`rounded-2xl border p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs sm:text-sm shadow-xs ${
+              className={`rounded-2xl border p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs sm:text-sm shadow-sm ${
                 donationReturnBanner === 'success'
                   ? 'bg-emerald-50 border-emerald-200 text-emerald-950'
                   : donationReturnBanner === 'pending'
@@ -438,7 +487,13 @@ export default function App() {
                 <button
                   type="button"
                   onClick={() => setDonationReturnBanner(null)}
-                  className="px-2.5 py-2 rounded-xl border border-current/20 text-xs font-semibold hover:bg-black/5"
+                  className={`px-2.5 py-2 rounded-xl border text-xs font-semibold hover:bg-black/5 ${
+                    donationReturnBanner === 'success'
+                      ? 'border-emerald-300'
+                      : donationReturnBanner === 'pending'
+                      ? 'border-amber-300'
+                      : 'border-rose-300'
+                  }`}
                   aria-label="Cerrar aviso de donación"
                 >
                   Cerrar
@@ -543,6 +598,11 @@ export default function App() {
             <RecentReports
               reports={filteredReports}
               activeFilter={activeFilter}
+              hasActiveFilters={
+                activeFilter !== 'Todos los reportes' ||
+                Boolean(searchLocation.trim()) ||
+                searchSpecies !== 'Todas las mascotas'
+              }
               onFilterChange={(f: FilterKind) => {
                 setActiveFilter(f);
                 setSearchLocation('');
@@ -557,9 +617,6 @@ export default function App() {
               onExploreMap={() => {
                 const el = document.getElementById('inicio');
                 if (el) el.scrollIntoView({ behavior: 'smooth' });
-              }}
-              onViewMyZone={() => {
-                showToast('Mostrando reportes ordenados por cercanía en esta demostración.');
               }}
               onOpenAiAssistant={
                 ENABLE_AI_ASSISTANT_UI ? () => handleOpenAiSuggestions(null) : undefined
@@ -586,6 +643,7 @@ export default function App() {
         onOpenReportModal={() => handleOpenReportModal('lost')}
         onNotice={(msg) => showToast(msg)}
         onNavigate={navigateToView}
+        onNavigateToSection={navigateToHomeSection}
         onOpenInfoModal={(topic) => setLegalInfoTopic(topic)}
       />
 
@@ -603,9 +661,15 @@ export default function App() {
       <DetailModal
         report={selectedReport}
         onClose={() => setSelectedReport(null)}
-        onHaveInfo={(r) => {
-          showToast(`Prototipo: El canal de contacto seguro para el reporte de "${r.name}" se habilitará en la fase de backend.`);
+        onRequireAuth={() => {
+          const reportName = selectedReport?.name;
           setSelectedReport(null);
+          setAuthModalNotice(
+            reportName
+              ? `Inicia sesión con tu cuenta de PETLINK para reportar un avistamiento de "${reportName}".`
+              : 'Inicia sesión con tu cuenta de PETLINK para reportar un avistamiento comunitario.'
+          );
+          setIsAuthModalOpen(true);
         }}
         onSightingCreated={() => {
           showToast(
@@ -699,6 +763,8 @@ export default function App() {
         >
           <span>{toastMessage}</span>
           <button
+            type="button"
+            aria-label="Cerrar notificación"
             onClick={() => setToastMessage(null)}
             className="text-gray-400 hover:text-white font-bold p-1"
           >

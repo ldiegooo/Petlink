@@ -181,7 +181,7 @@ export const MyReportsPanel = ({
 
         {notice && (
           <div
-            className="p-4 bg-emerald-50 border border-emerald-200 rounded-2xl text-xs sm:text-sm text-emerald-900 flex items-start justify-between gap-3 shadow-xs animate-in fade-in"
+            className="p-4 bg-emerald-50 border border-emerald-200 rounded-2xl text-xs sm:text-sm text-emerald-900 flex items-start justify-between gap-3 shadow-sm animate-in fade-in"
             role="status"
           >
             <div className="flex items-start gap-2.5">
@@ -204,7 +204,7 @@ export const MyReportsPanel = ({
 
         {error && (
           <div
-            className="p-4 bg-rose-50 border border-rose-200 rounded-2xl text-xs sm:text-sm text-rose-900 flex items-start justify-between gap-3 shadow-xs animate-in fade-in"
+            className="p-4 bg-rose-50 border border-rose-200 rounded-2xl text-xs sm:text-sm text-rose-900 flex items-start justify-between gap-3 shadow-sm animate-in fade-in"
             role="alert"
           >
             <div className="flex items-start gap-2.5">
@@ -307,7 +307,7 @@ export const MyReportsPanel = ({
                   <button
                     type="button"
                     onClick={onOpenReportModal}
-                    className="px-5 py-2.5 bg-petlink-green-600 hover:bg-petlink-green-700 text-white text-xs font-bold rounded-xl shadow-xs transition-colors"
+                    className="px-5 py-2.5 bg-petlink-green-600 hover:bg-petlink-green-700 text-white text-xs font-bold rounded-xl shadow-sm transition-colors"
                   >
                     Publicar denuncia
                   </button>
@@ -338,7 +338,7 @@ export const MyReportsPanel = ({
                   return (
                     <article
                       key={report.id}
-                      className="bg-white rounded-3xl border border-gray-200/90 p-5 shadow-xs hover:shadow-sm transition-all flex flex-col md:flex-row gap-5"
+                      className="bg-white rounded-3xl border border-gray-200/90 p-5 shadow-sm hover:shadow-sm transition-all flex flex-col md:flex-row gap-5"
                     >
                       {/* Fotografía del reporte */}
                       <div className="relative w-full md:w-48 h-40 md:h-auto aspect-[16/10] md:aspect-auto rounded-2xl overflow-hidden bg-gray-100 shrink-0">
@@ -349,7 +349,7 @@ export const MyReportsPanel = ({
                           loading="lazy"
                         />
                         <span
-                          className={`absolute top-2.5 left-2.5 text-[10px] font-extrabold px-2.5 py-0.5 rounded-md uppercase tracking-wider shadow-xs ${
+                          className={`absolute top-2.5 left-2.5 text-[10px] font-extrabold px-2.5 py-0.5 rounded-md uppercase tracking-wider shadow-sm ${
                             estadoCaso === 'ENCONTRADA' ||
                             estadoCaso === 'REUNIDA_CON_SU_FAMILIA' ||
                             tipoOriginal === 'ENCONTRADA'
@@ -444,7 +444,7 @@ export const MyReportsPanel = ({
                                         `¡Nos alegra mucho! "${report.name}" fue marcada como REUNIDA CON SU FAMILIA y el reporte ha quedado cerrado.`
                                       )
                                     }
-                                    className="px-3.5 py-1.5 rounded-xl bg-petlink-green-600 hover:bg-petlink-green-700 text-white text-xs font-bold shadow-xs disabled:opacity-60 flex items-center gap-1.5 cursor-pointer"
+                                    className="px-3.5 py-1.5 rounded-xl bg-petlink-green-600 hover:bg-petlink-green-700 text-white text-xs font-bold shadow-sm disabled:opacity-60 flex items-center gap-1.5 cursor-pointer"
                                   >
                                     <CheckCircle2 className="w-3.5 h-3.5" />
                                     <span>
@@ -481,7 +481,7 @@ export const MyReportsPanel = ({
                                         `El reporte de "${report.name}" se marcó como REUNIDA CON SU FAMILIA y su publicación fue cerrada.`
                                       )
                                     }
-                                    className="px-3.5 py-1.5 rounded-xl bg-petlink-green-600 hover:bg-petlink-green-700 text-white text-xs font-bold shadow-xs disabled:opacity-60 flex items-center gap-1.5 cursor-pointer"
+                                    className="px-3.5 py-1.5 rounded-xl bg-petlink-green-600 hover:bg-petlink-green-700 text-white text-xs font-bold shadow-sm disabled:opacity-60 flex items-center gap-1.5 cursor-pointer"
                                   >
                                     <Heart className="w-3.5 h-3.5" />
                                     <span>
@@ -549,7 +549,7 @@ export const MyReportsPanel = ({
                             <button
                               type="button"
                               onClick={() => setConfirmingReportId(report.id)}
-                              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-petlink-green-600 hover:bg-petlink-green-700 text-white text-xs font-bold transition-colors shadow-xs cursor-pointer"
+                              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-petlink-green-600 hover:bg-petlink-green-700 text-white text-xs font-bold transition-colors shadow-sm cursor-pointer"
                             >
                               {tipoOriginal === 'PERDIDA' ? (
                                 <>

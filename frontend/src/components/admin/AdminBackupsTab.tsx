@@ -178,7 +178,7 @@ export const AdminBackupsTab = () => {
   return (
     <section className="space-y-5 min-w-0">
       {/* Cabecera y acciones de generación */}
-      <div className="bg-white border border-gray-200 rounded-2xl p-5 space-y-4 shadow-xs">
+      <div className="bg-white border border-gray-200 rounded-2xl p-5 space-y-4 shadow-sm">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="space-y-1 min-w-0">
             <h2 className="text-lg font-bold text-gray-900 flex items-center gap-2">
@@ -313,7 +313,7 @@ export const AdminBackupsTab = () => {
             return (
               <article
                 key={b.id}
-                className="bg-white border border-gray-200 rounded-2xl p-5 space-y-3 shadow-xs min-w-0"
+                className="bg-white border border-gray-200 rounded-2xl p-5 space-y-3 shadow-sm min-w-0"
               >
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <div className="space-y-1 min-w-0">

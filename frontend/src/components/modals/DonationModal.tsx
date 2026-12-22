@@ -145,7 +145,10 @@ export const DonationModal = ({
 
   return (
     <div
-      className="fixed inset-0 z-[60] bg-black/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-6 overflow-y-auto overscroll-contain animate-in fade-in"
+      className="fixed inset-0 z-[60] bg-black/60 backdrop-blur-sm flex items-center justify-center p-3 sm:p-6 overflow-y-auto overscroll-contain animate-in fade-in"
+      onClick={() => {
+        if (!isSubmitting) onClose();
+      }}
     >
       <div
         className="bg-white rounded-3xl max-w-2xl w-full max-h-[92vh] flex flex-col overflow-hidden shadow-2xl relative my-auto"
@@ -214,7 +217,7 @@ export const DonationModal = ({
                     onClose();
                     onRequireAuth();
                   }}
-                  className="px-5 py-2.5 rounded-xl bg-petlink-green-600 hover:bg-petlink-green-700 text-white text-xs font-bold shadow-xs"
+                  className="px-5 py-2.5 rounded-xl bg-petlink-green-600 hover:bg-petlink-green-700 text-white text-xs font-bold shadow-sm"
                 >
                   Iniciar sesión o registrarme
                 </button>
@@ -329,7 +332,7 @@ export const DonationModal = ({
                         }}
                         className={`py-2 px-2 rounded-xl border text-xs font-bold transition-all ${
                           isSelected
-                            ? 'bg-petlink-green-600 text-white border-petlink-green-600 shadow-xs'
+                            ? 'bg-petlink-green-600 text-white border-petlink-green-600 shadow-sm'
                             : 'bg-white text-gray-700 border-gray-200 hover:bg-gray-50'
                         }`}
                       >

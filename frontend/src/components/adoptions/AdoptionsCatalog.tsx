@@ -245,7 +245,7 @@ export const AdoptionsCatalog = ({
             </div>
 
             <div className="flex items-center gap-2 self-start md:self-auto">
-              <div className="text-xs sm:text-sm font-medium text-gray-600 bg-white px-4 py-2.5 rounded-2xl border border-gray-200/80 shadow-xs flex items-center gap-2">
+              <div className="text-xs sm:text-sm font-medium text-gray-600 bg-white px-4 py-2.5 rounded-2xl border border-gray-200/80 shadow-sm flex items-center gap-2">
                 {isLoading ? (
                   <>
                     <Loader2 className="w-3.5 h-3.5 animate-spin text-petlink-green-600" />
@@ -545,7 +545,7 @@ export const AdoptionsCatalog = ({
                       setSelectedPet(pet);
                     }
                   }}
-                  className="bg-white rounded-3xl border border-gray-200/90 overflow-hidden shadow-xs hover:shadow-md transition-all cursor-pointer flex flex-col group focus:outline-none focus:ring-2 focus:ring-petlink-green-500"
+                  className="bg-white rounded-3xl border border-gray-200/90 overflow-hidden shadow-sm hover:shadow-md transition-all cursor-pointer flex flex-col group focus:outline-none focus:ring-2 focus:ring-petlink-green-500"
                 >
                   {/* Photo & Status */}
                   <div className="relative aspect-[16/10] w-full bg-gray-100 overflow-hidden">
@@ -559,13 +559,13 @@ export const AdoptionsCatalog = ({
                       <span className="text-[10px] font-extrabold px-2.5 py-1 rounded bg-emerald-600 text-white uppercase tracking-wider shadow-sm">
                         {pet.status === 'DISPONIBLE' ? 'Disponible' : pet.status}
                       </span>
-                      <span className="text-[10px] font-bold px-2 py-1 rounded bg-white/90 text-gray-800 shadow-xs">
+                      <span className="text-[10px] font-bold px-2 py-1 rounded bg-white/90 text-gray-800 shadow-sm">
                         {SPECIES_LABELS[pet.species]}
                       </span>
                     </div>
 
                     <div className="absolute bottom-3 right-3">
-                      <span className="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-black/60 text-white backdrop-blur-xs">
+                      <span className="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-black/60 text-white backdrop-blur-sm">
                         {pet.breed}
                       </span>
                     </div>
@@ -649,7 +649,7 @@ export const AdoptionsCatalog = ({
                               e.stopPropagation();
                               onApplyForAdoption(pet);
                             }}
-                            className="px-3 py-1.5 rounded-xl bg-petlink-green-600 hover:bg-petlink-green-700 text-white text-xs font-bold transition-colors shadow-xs"
+                            className="px-3 py-1.5 rounded-xl bg-petlink-green-600 hover:bg-petlink-green-700 text-white text-xs font-bold transition-colors shadow-sm"
                           >
                             Adoptar
                           </button>

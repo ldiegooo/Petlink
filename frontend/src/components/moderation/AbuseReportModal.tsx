@@ -176,13 +176,13 @@ export const AbuseReportModal = ({
 
   return (
     <div
-      className="fixed inset-0 z-[60] bg-black/60 backdrop-blur-xs flex items-center justify-center p-2.5 sm:p-6 animate-in fade-in"
+      className="fixed inset-0 z-[60] bg-black/60 backdrop-blur-sm flex items-center justify-center p-2.5 sm:p-6 animate-in fade-in"
       onClick={() => {
         if (!isSubmitting) onClose();
       }}
     >
       <div
-        className="bg-white rounded-3xl max-w-2xl w-full max-h-[92vh] max-h-[calc(100dvh-1.25rem)] sm:max-h-[90dvh] flex flex-col overflow-hidden shadow-2xl relative border border-gray-100"
+        className="bg-white rounded-3xl max-w-2xl w-full max-h-[calc(100dvh-1.25rem)] sm:max-h-[90dvh] flex flex-col overflow-hidden shadow-2xl relative border border-gray-100"
         role="dialog"
         aria-modal="true"
         aria-labelledby="abuse-report-modal-title"

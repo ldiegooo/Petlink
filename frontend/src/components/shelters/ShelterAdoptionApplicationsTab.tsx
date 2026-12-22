@@ -324,7 +324,7 @@ export const ShelterAdoptionApplicationsTab = ({
             return (
               <article
                 key={app.id}
-                className="bg-white rounded-3xl border border-gray-200/90 p-5 sm:p-6 shadow-xs space-y-4"
+                className="bg-white rounded-3xl border border-gray-200/90 p-5 sm:p-6 shadow-sm space-y-4"
               >
                 {/* Cabecera */}
                 <div className="flex flex-wrap items-start justify-between gap-3">
@@ -469,7 +469,7 @@ export const ShelterAdoptionApplicationsTab = ({
                         type="button"
                         disabled={submittingId === app.id}
                         onClick={() => void handleConfirmDecision(app)}
-                        className={`inline-flex items-center gap-1.5 px-4 py-1.5 rounded-xl text-xs font-bold shadow-xs disabled:opacity-50 ${
+                        className={`inline-flex items-center gap-1.5 px-4 py-1.5 rounded-xl text-xs font-bold shadow-sm disabled:opacity-50 ${
                           DECISION_META[pendingDecision.decision].buttonClass
                         }`}
                       >
@@ -505,7 +505,7 @@ export const ShelterAdoptionApplicationsTab = ({
                       <button
                         type="button"
                         onClick={() => setFollowUpApp(app)}
-                        className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-petlink-green-600 hover:bg-petlink-green-700 text-white text-xs font-bold shadow-xs"
+                        className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-petlink-green-600 hover:bg-petlink-green-700 text-white text-xs font-bold shadow-sm"
                       >
                         <ClipboardCheck className="w-4 h-4" />
                         <span>
@@ -543,7 +543,7 @@ export const ShelterAdoptionApplicationsTab = ({
                             : undefined
                         }
                         onClick={() => openDecisionPanel(app, 'APROBADA')}
-                        className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-petlink-green-600 hover:bg-petlink-green-700 text-white text-xs font-bold shadow-xs disabled:opacity-40 disabled:cursor-not-allowed"
+                        className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-petlink-green-600 hover:bg-petlink-green-700 text-white text-xs font-bold shadow-sm disabled:opacity-40 disabled:cursor-not-allowed"
                       >
                         <CheckCircle2 className="w-3.5 h-3.5" />
                         <span>Aprobar</span>

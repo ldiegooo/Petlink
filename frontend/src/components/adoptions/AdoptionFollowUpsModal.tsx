@@ -246,7 +246,7 @@ export const AdoptionFollowUpsModal = ({
 
   return (
     <div
-      className="fixed inset-0 z-[60] bg-black/60 backdrop-blur-xs flex p-3 sm:p-6 overflow-y-auto overscroll-contain animate-in fade-in"
+      className="fixed inset-0 z-[60] bg-black/60 backdrop-blur-sm flex p-3 sm:p-6 overflow-y-auto overscroll-contain animate-in fade-in"
       onClick={() => {
         if (!isSubmitting) onClose();
       }}
@@ -397,7 +397,7 @@ export const AdoptionFollowUpsModal = ({
                 <button
                   type="submit"
                   disabled={isSubmitting}
-                  className="inline-flex items-center gap-2 px-5 py-2 rounded-xl bg-petlink-green-600 hover:bg-petlink-green-700 text-white text-xs font-bold shadow-xs disabled:opacity-50"
+                  className="inline-flex items-center gap-2 px-5 py-2 rounded-xl bg-petlink-green-600 hover:bg-petlink-green-700 text-white text-xs font-bold shadow-sm disabled:opacity-50"
                 >
                   {isSubmitting ? (
                     <>
@@ -471,7 +471,7 @@ export const AdoptionFollowUpsModal = ({
                 {followUps.map((item) => (
                   <li
                     key={item.id}
-                    className="p-4 rounded-2xl bg-white border border-gray-200 space-y-2.5 shadow-xs"
+                    className="p-4 rounded-2xl bg-white border border-gray-200 space-y-2.5 shadow-sm"
                   >
                     <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-gray-500">
                       <span className="inline-flex items-center gap-1 font-semibold text-gray-700">

@@ -226,7 +226,7 @@ export const PetCareSection = ({
         <div
           role="note"
           aria-label="Aviso de orientación veterinaria"
-          className="rounded-3xl bg-amber-50/90 border border-amber-200 p-5 sm:p-6 flex items-start gap-3.5 shadow-xs"
+          className="rounded-3xl bg-amber-50/90 border border-amber-200 p-5 sm:p-6 flex items-start gap-3.5 shadow-sm"
         >
           <div className="w-10 h-10 rounded-2xl bg-white text-amber-700 border border-amber-200 flex items-center justify-center shrink-0">
             <AlertTriangle className="w-5 h-5" />
@@ -242,7 +242,7 @@ export const PetCareSection = ({
         </div>
 
         {/* Filtros rápidos por categoría */}
-        <div className="bg-white rounded-3xl border border-gray-200/90 p-4 sm:p-5 shadow-xs space-y-3">
+        <div className="bg-white rounded-3xl border border-gray-200/90 p-4 sm:p-5 shadow-sm space-y-3">
           <div className="flex items-center justify-between gap-2">
             <span className="text-xs font-bold uppercase tracking-wider text-gray-500">
               Explorar por categoría
@@ -265,7 +265,7 @@ export const PetCareSection = ({
               onClick={() => setSelectedCategory('todas')}
               className={`px-3.5 py-2 rounded-full text-xs font-bold border transition-all cursor-pointer ${
                 selectedCategory === 'todas'
-                  ? 'bg-petlink-green-600 text-white border-petlink-green-600 shadow-xs'
+                  ? 'bg-petlink-green-600 text-white border-petlink-green-600 shadow-sm'
                   : 'bg-gray-50 text-gray-700 border-gray-200 hover:bg-gray-100'
               }`}
             >
@@ -283,7 +283,7 @@ export const PetCareSection = ({
                   onClick={() => setSelectedCategory(category.id)}
                   className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-semibold border transition-all cursor-pointer ${
                     isSelected
-                      ? 'bg-petlink-green-600 text-white border-petlink-green-600 shadow-xs'
+                      ? 'bg-petlink-green-600 text-white border-petlink-green-600 shadow-sm'
                       : 'bg-white text-gray-700 border-gray-200 hover:bg-gray-50'
                   }`}
                 >
@@ -307,7 +307,7 @@ export const PetCareSection = ({
               <article
                 key={category.id}
                 id={`cuidado-${category.id}`}
-                className="bg-white rounded-3xl border border-gray-200/90 p-6 sm:p-7 shadow-xs hover:shadow-md transition-all flex flex-col justify-between gap-5"
+                className="bg-white rounded-3xl border border-gray-200/90 p-6 sm:p-7 shadow-sm hover:shadow-md transition-all flex flex-col justify-between gap-5"
               >
                 <div className="space-y-4">
                   <div className="flex items-start gap-3.5">
@@ -367,7 +367,7 @@ export const PetCareSection = ({
               <button
                 type="button"
                 onClick={onExploreAdoptions}
-                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-petlink-green-600 hover:bg-petlink-green-700 text-white text-xs sm:text-sm font-bold transition-colors shadow-xs cursor-pointer"
+                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-petlink-green-600 hover:bg-petlink-green-700 text-white text-xs sm:text-sm font-bold transition-colors shadow-sm cursor-pointer"
               >
                 <Heart className="w-4 h-4" />
                 <span>Ver adopción responsable</span>
@@ -377,7 +377,7 @@ export const PetCareSection = ({
               <button
                 type="button"
                 onClick={onExploreShelters}
-                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white/90 hover:bg-white text-emerald-950 text-xs sm:text-sm font-bold transition-colors shadow-xs cursor-pointer"
+                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white/90 hover:bg-white text-emerald-950 text-xs sm:text-sm font-bold transition-colors shadow-sm cursor-pointer"
               >
                 <Home className="w-4 h-4 text-petlink-green-700" />
                 <span>Directorio de refugios</span>

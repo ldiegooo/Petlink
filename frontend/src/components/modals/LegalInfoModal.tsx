@@ -98,7 +98,7 @@ export const LegalInfoModal = ({ topic, onClose }: LegalInfoModalProps) => {
 
   return (
     <div
-      className="fixed inset-0 z-[60] bg-black/60 backdrop-blur-xs flex p-3 sm:p-6 overflow-y-auto overscroll-contain animate-in fade-in"
+      className="fixed inset-0 z-[60] bg-black/60 backdrop-blur-sm flex p-3 sm:p-6 overflow-y-auto overscroll-contain animate-in fade-in"
       onClick={onClose}
     >
       <div
@@ -152,7 +152,7 @@ export const LegalInfoModal = ({ topic, onClose }: LegalInfoModalProps) => {
           ))}
         </div>
 
-        <div className="sticky bottom-0 z-10 px-6 py-4 border-t border-gray-100 bg-white/95 backdrop-blur-xs flex justify-end">
+        <div className="sticky bottom-0 z-10 px-6 py-4 border-t border-gray-100 bg-white/95 backdrop-blur-sm flex justify-end">
           <button
             type="button"
             onClick={onClose}

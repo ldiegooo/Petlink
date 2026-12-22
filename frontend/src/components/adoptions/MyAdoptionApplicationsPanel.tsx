@@ -186,7 +186,7 @@ export const MyAdoptionApplicationsPanel = ({
               <button
                 type="button"
                 onClick={onExploreAdoptions}
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-petlink-green-600 hover:bg-petlink-green-700 text-white text-xs font-bold shadow-xs"
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-petlink-green-600 hover:bg-petlink-green-700 text-white text-xs font-bold shadow-sm"
               >
                 <PawPrint className="w-3.5 h-3.5" />
                 <span>Explorar catálogo</span>
@@ -252,7 +252,7 @@ export const MyAdoptionApplicationsPanel = ({
             <button
               type="button"
               onClick={onOpenAuthModal}
-              className="px-5 py-2.5 rounded-xl bg-petlink-green-600 hover:bg-petlink-green-700 text-white text-xs font-bold shadow-xs"
+              className="px-5 py-2.5 rounded-xl bg-petlink-green-600 hover:bg-petlink-green-700 text-white text-xs font-bold shadow-sm"
             >
               Iniciar sesión
             </button>
@@ -278,7 +278,7 @@ export const MyAdoptionApplicationsPanel = ({
             <button
               type="button"
               onClick={onExploreAdoptions}
-              className="px-5 py-2.5 rounded-xl bg-petlink-green-600 hover:bg-petlink-green-700 text-white text-xs font-bold shadow-xs"
+              className="px-5 py-2.5 rounded-xl bg-petlink-green-600 hover:bg-petlink-green-700 text-white text-xs font-bold shadow-sm"
             >
               Ver mascotas en adopción
             </button>
@@ -337,7 +337,7 @@ export const MyAdoptionApplicationsPanel = ({
                   return (
                     <article
                       key={app.id}
-                      className="bg-white rounded-3xl border border-gray-200 p-5 sm:p-6 shadow-xs space-y-4"
+                      className="bg-white rounded-3xl border border-gray-200 p-5 sm:p-6 shadow-sm space-y-4"
                     >
                       <div className="flex flex-wrap items-start justify-between gap-3">
                         <div className="space-y-1">
@@ -504,7 +504,7 @@ export const MyAdoptionApplicationsPanel = ({
                           <button
                             type="button"
                             onClick={() => setFollowUpTarget(app)}
-                            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-petlink-green-600 hover:bg-petlink-green-700 text-white text-xs font-bold shadow-xs"
+                            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-petlink-green-600 hover:bg-petlink-green-700 text-white text-xs font-bold shadow-sm"
                           >
                             <ClipboardCheck className="w-4 h-4" />
                             <span>Ver seguimiento postadopción</span>

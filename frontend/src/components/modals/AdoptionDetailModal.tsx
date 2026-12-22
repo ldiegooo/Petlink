@@ -118,7 +118,7 @@ export const AdoptionDetailModal = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex p-3 sm:p-6 overflow-y-auto overscroll-contain animate-in fade-in"
+      className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex p-3 sm:p-6 overflow-y-auto overscroll-contain animate-in fade-in"
       onClick={onClose}
     >
       <div
@@ -168,7 +168,7 @@ export const AdoptionDetailModal = ({
               >
                 <ChevronRight className="w-4 h-4" />
               </button>
-              <div className="absolute top-4 left-4 px-2.5 py-1 rounded-full bg-black/60 text-white text-[11px] font-semibold backdrop-blur-xs">
+              <div className="absolute top-4 left-4 px-2.5 py-1 rounded-full bg-black/60 text-white text-[11px] font-semibold backdrop-blur-sm">
                 {activePhotoIndex + 1} / {photos.length}
               </div>
             </>
@@ -178,7 +178,7 @@ export const AdoptionDetailModal = ({
             <span className="inline-block text-xs font-extrabold px-3 py-1 rounded-md tracking-wider uppercase shadow-md bg-emerald-600 text-white">
               {pet.status === 'DISPONIBLE' ? 'Disponible para adopción' : pet.status}
             </span>
-            <span className="inline-block text-xs font-semibold px-2.5 py-1 rounded-md bg-black/60 text-white backdrop-blur-xs">
+            <span className="inline-block text-xs font-semibold px-2.5 py-1 rounded-md bg-black/60 text-white backdrop-blur-sm">
               {pet.shelter?.name || pet.shelterName}
             </span>
           </div>
@@ -493,7 +493,7 @@ export const AdoptionDetailModal = ({
           {/* 3. Refugio Verificado Responsable */}
           <div className="p-4 bg-emerald-50/60 rounded-2xl border border-emerald-100/90 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-white text-petlink-green-700 flex items-center justify-center shadow-xs border border-emerald-200 shrink-0">
+              <div className="w-10 h-10 rounded-xl bg-white text-petlink-green-700 flex items-center justify-center shadow-sm border border-emerald-200 shrink-0">
                 <Home className="w-5 h-5" />
               </div>
               <div className="text-xs">
@@ -539,7 +539,7 @@ export const AdoptionDetailModal = ({
         </div>
 
         {/* Botones de acción fijos al hacer scroll */}
-        <div className="sticky bottom-0 z-10 px-6 py-4 border-t border-gray-100 bg-white/95 backdrop-blur-xs flex flex-col sm:flex-row items-center justify-end gap-3">
+        <div className="sticky bottom-0 z-10 px-6 py-4 border-t border-gray-100 bg-white/95 backdrop-blur-sm flex flex-col sm:flex-row items-center justify-end gap-3">
           <button
             type="button"
             onClick={onClose}

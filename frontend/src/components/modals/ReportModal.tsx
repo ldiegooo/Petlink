@@ -282,7 +282,7 @@ export const ReportModal = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-6 overflow-y-auto overscroll-contain">
+    <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-3 sm:p-6 overflow-y-auto overscroll-contain">
       <div
         className="bg-white rounded-3xl max-w-2xl w-full max-h-[calc(100dvh-1.5rem)] sm:max-h-[90dvh] flex flex-col overflow-hidden shadow-2xl relative my-auto border border-gray-200"
         role="dialog"
@@ -301,7 +301,7 @@ export const ReportModal = ({
 
         {submitted ? (
           <div className="text-center p-6 sm:p-8 space-y-4 overflow-y-auto">
-            <div className="w-16 h-16 rounded-full bg-emerald-50 text-emerald-600 border-2 border-emerald-200 mx-auto flex items-center justify-center shadow-xs">
+            <div className="w-16 h-16 rounded-full bg-emerald-50 text-emerald-600 border-2 border-emerald-200 mx-auto flex items-center justify-center shadow-sm">
               <CheckCircle2 className="w-8 h-8" />
             </div>
             <h3 className="text-2xl font-bold text-gray-900">
@@ -357,7 +357,7 @@ export const ReportModal = ({
                     onClick={() => setActiveKind('lost')}
                     className={`inline-flex items-center justify-center gap-2 py-2 px-3 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer ${
                       activeKind === 'lost'
-                        ? 'bg-white text-amber-900 shadow-xs border border-amber-200'
+                        ? 'bg-white text-amber-900 shadow-sm border border-amber-200'
                         : 'text-gray-600 hover:text-gray-900'
                     }`}
                   >
@@ -376,7 +376,7 @@ export const ReportModal = ({
                     onClick={() => setActiveKind('found')}
                     className={`inline-flex items-center justify-center gap-2 py-2 px-3 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer ${
                       activeKind === 'found'
-                        ? 'bg-white text-emerald-900 shadow-xs border border-emerald-200'
+                        ? 'bg-white text-emerald-900 shadow-sm border border-emerald-200'
                         : 'text-gray-600 hover:text-gray-900'
                     }`}
                   >
@@ -514,7 +514,7 @@ export const ReportModal = ({
                       isLocationConfirmed && selectedCoords
                         ? 'bg-emerald-100 text-emerald-800 border border-emerald-200 cursor-default'
                         : selectedCoords
-                        ? 'bg-petlink-green-600 hover:bg-petlink-green-700 text-white shadow-xs cursor-pointer'
+                        ? 'bg-petlink-green-600 hover:bg-petlink-green-700 text-white shadow-sm cursor-pointer'
                         : 'bg-gray-100 text-gray-400 border border-gray-200 cursor-not-allowed'
                     }`}
                   >

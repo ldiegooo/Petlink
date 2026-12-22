@@ -16,7 +16,7 @@ export const ActionCards = ({ onTriggerReport }: ActionCardsProps) => {
             className="group text-left bg-petlink-green-600 hover:bg-petlink-green-700 transition-all rounded-2xl p-6 sm:p-7 text-white flex items-center justify-between shadow-sm hover:shadow-md cursor-pointer"
           >
             <div className="flex items-center gap-4 sm:gap-5">
-              <div className="w-13 h-13 sm:w-14 sm:h-14 rounded-full bg-white text-petlink-green-700 flex items-center justify-center shrink-0 shadow-sm">
+              <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-full bg-white text-petlink-green-700 flex items-center justify-center shrink-0 shadow-sm">
                 <Search className="w-6 h-6 stroke-[2.5]" />
               </div>
               <div className="space-y-1">
@@ -39,7 +39,7 @@ export const ActionCards = ({ onTriggerReport }: ActionCardsProps) => {
             className="group text-left bg-petlink-green-600 hover:bg-petlink-green-700 transition-all rounded-2xl p-6 sm:p-7 text-white flex items-center justify-between shadow-sm hover:shadow-md cursor-pointer"
           >
             <div className="flex items-center gap-4 sm:gap-5">
-              <div className="w-13 h-13 sm:w-14 sm:h-14 rounded-full bg-white text-petlink-green-700 flex items-center justify-center shrink-0 shadow-sm">
+              <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-full bg-white text-petlink-green-700 flex items-center justify-center shrink-0 shadow-sm">
                 <HeartHandshake className="w-6 h-6 stroke-[2.2]" />
               </div>
               <div className="space-y-1">

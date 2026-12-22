@@ -307,7 +307,7 @@ export const AdminPanel = ({ onBackToHome }: AdminPanelProps) => {
             <span>Volver a la página principal</span>
           </button>
 
-          <div className="flex flex-wrap items-center justify-between gap-4 min-w-0 bg-white border border-gray-200/80 rounded-2xl px-5 py-4 shadow-xs">
+          <div className="flex flex-wrap items-center justify-between gap-4 min-w-0 bg-white border border-gray-200/80 rounded-2xl px-5 py-4 shadow-sm">
             <div className="flex items-center gap-3.5 min-w-0">
               <BrandLogo variant="default" alt="PETLINK" className="h-12 sm:h-14 w-auto" />
               <div className="border-l border-gray-200 pl-3.5 min-w-0">
@@ -566,7 +566,7 @@ export const AdminPanel = ({ onBackToHome }: AdminPanelProps) => {
                 return (
                   <article
                     key={s.id}
-                    className="bg-white border border-gray-200 rounded-2xl p-5 space-y-3 shadow-xs"
+                    className="bg-white border border-gray-200 rounded-2xl p-5 space-y-3 shadow-sm"
                   >
                     <div className="flex flex-wrap items-start justify-between gap-2">
                       <div>
@@ -706,7 +706,7 @@ export const AdminPanel = ({ onBackToHome }: AdminPanelProps) => {
                             type="button"
                             disabled={busyId === s.id}
                             onClick={() => void handleReviewSighting(s, 'VALIDADO')}
-                            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-bold rounded-xl bg-petlink-green-600 text-white hover:bg-petlink-green-700 disabled:opacity-50 transition-colors shadow-xs"
+                            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-bold rounded-xl bg-petlink-green-600 text-white hover:bg-petlink-green-700 disabled:opacity-50 transition-colors shadow-sm"
                           >
                             <CheckCircle2 className="w-3.5 h-3.5" />
                             <span>Validar avistamiento</span>
@@ -741,7 +741,7 @@ export const AdminPanel = ({ onBackToHome }: AdminPanelProps) => {
       {/* Modal controlado de motivo administrativo (reemplaza window.prompt) */}
       {pendingDecision && (
         <div
-          className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex p-4 overflow-y-auto"
+          className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex p-4 overflow-y-auto"
           onClick={() => {
             if (!busyId) setPendingDecision(null);
           }}
@@ -834,7 +834,7 @@ export const AdminPanel = ({ onBackToHome }: AdminPanelProps) => {
                     Boolean(busyId) ||
                     decisionReason.trim().length < ADMIN_REASON_MIN
                   }
-                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold shadow-xs disabled:opacity-50"
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold shadow-sm disabled:opacity-50"
                 >
                   {busyId ? (
                     <>

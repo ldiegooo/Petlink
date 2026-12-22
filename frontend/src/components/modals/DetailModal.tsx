@@ -27,7 +27,7 @@ const SIGHTING_STATUS_BADGE: Record<
 interface DetailModalProps {
   report: PetReport | null;
   onClose: () => void;
-  onHaveInfo?: (report: PetReport) => void;
+  onRequireAuth?: () => void;
   onSightingCreated?: (sighting: Sighting) => void;
   onSearchAiMatches?: (report: PetReport) => void;
 }
@@ -35,7 +35,7 @@ interface DetailModalProps {
 export const DetailModal = ({
   report,
   onClose,
-  onHaveInfo,
+  onRequireAuth,
   onSightingCreated,
   onSearchAiMatches,
 }: DetailModalProps) => {
@@ -83,7 +83,7 @@ export const DetailModal = ({
   return (
     <>
       <div
-        className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4 sm:p-6 overflow-y-auto"
+        className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4 sm:p-6 overflow-y-auto"
         onClick={onClose}
       >
         <div
@@ -94,6 +94,7 @@ export const DetailModal = ({
         >
           {/* Close Button */}
           <button
+            type="button"
             onClick={onClose}
             className="absolute top-4 right-4 z-10 w-9 h-9 rounded-full bg-white/90 hover:bg-white shadow-md flex items-center justify-center text-gray-700 transition-colors"
             aria-label="Cerrar ventana"
@@ -265,16 +266,6 @@ export const DetailModal = ({
                       <span>Buscar coincidencias con IA (orientativo)</span>
                     </button>
                   )}
-
-                  {onHaveInfo && (
-                    <button
-                      type="button"
-                      onClick={() => onHaveInfo(report)}
-                      className="w-full bg-gray-100 hover:bg-gray-200 text-gray-700 font-medium py-2.5 rounded-xl transition-colors text-xs text-center"
-                    >
-                      Canal de contacto directo
-                    </button>
-                  )}
                 </>
               )}
             </div>
@@ -287,6 +278,14 @@ export const DetailModal = ({
         report={report}
         isOpen={isSightingModalOpen}
         onClose={() => setIsSightingModalOpen(false)}
+        onRequireAuth={
+          onRequireAuth
+            ? () => {
+                setIsSightingModalOpen(false);
+                onRequireAuth();
+              }
+            : undefined
+        }
         onSightingCreated={handleSightingSuccess}
       />
     </>

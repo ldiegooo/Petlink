@@ -450,13 +450,13 @@ export const InteractivePetMap = ({
                       <span className="absolute top-1.5 left-1.5 px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-blue-600 text-white tracking-wider uppercase shadow-sm">
                         AVISTAMIENTO VALIDADO
                       </span>
-                      <span className="absolute bottom-1.5 right-1.5 px-2 py-0.5 rounded-full bg-black/65 text-white text-[10px] font-semibold flex items-center gap-1 opacity-90 group-hover:opacity-100 group-hover:bg-black/80 transition-all shadow-xs">
+                      <span className="absolute bottom-1.5 right-1.5 px-2 py-0.5 rounded-full bg-black/65 text-white text-[10px] font-semibold flex items-center gap-1 opacity-90 group-hover:opacity-100 group-hover:bg-black/80 transition-all shadow-sm">
                         <ZoomIn className="w-3 h-3" />
                         <span>Ampliar</span>
                       </span>
                     </button>
                   ) : (
-                    <span className="inline-block px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-blue-600 text-white tracking-wider uppercase shadow-xs">
+                    <span className="inline-block px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-blue-600 text-white tracking-wider uppercase shadow-sm">
                       AVISTAMIENTO VALIDADO
                     </span>
                   )}
@@ -549,7 +549,7 @@ export const InteractivePetMap = ({
         typeof document !== 'undefined' &&
         createPortal(
           <div
-            className="fixed inset-0 z-[1500] bg-black/75 backdrop-blur-xs flex items-center justify-center p-2 sm:p-4 animate-in fade-in"
+            className="fixed inset-0 z-[1500] bg-black/75 backdrop-blur-sm flex items-center justify-center p-2 sm:p-4 animate-in fade-in"
             role="dialog"
             aria-modal="true"
             aria-label="Mapa comunitario de mascotas a pantalla completa"
@@ -581,7 +581,7 @@ export const InteractivePetMap = ({
                         key={filter}
                         type="button"
                         onClick={() => handleCategorySelect(filter)}
-                        className={`text-xs px-2.5 py-1 rounded-full font-semibold transition-colors shadow-xs cursor-pointer ${
+                        className={`text-xs px-2.5 py-1 rounded-full font-semibold transition-colors shadow-sm cursor-pointer ${
                           activeCategory === filter
                             ? 'bg-petlink-green-600 text-white'
                             : 'bg-gray-100 text-gray-700 hover:bg-gray-200 border border-gray-200'
@@ -679,7 +679,7 @@ export const InteractivePetMap = ({
         typeof document !== 'undefined' &&
         createPortal(
           <div
-            className="fixed inset-0 z-[2000] bg-black/85 backdrop-blur-xs flex items-center justify-center p-3 sm:p-6 animate-in fade-in"
+            className="fixed inset-0 z-[2000] bg-black/85 backdrop-blur-sm flex items-center justify-center p-3 sm:p-6 animate-in fade-in"
             role="dialog"
             aria-modal="true"
             aria-label={lightboxImage.title}

@@ -40,7 +40,7 @@ export const HowItWorks = () => {
           {steps.map((step) => (
             <div key={step.number} className="space-y-4">
               <div className="flex items-center justify-between">
-                <div className="w-12 h-12 rounded-xl bg-white border border-gray-200/80 flex items-center justify-center shadow-xs">
+                <div className="w-12 h-12 rounded-xl bg-white border border-gray-200/80 flex items-center justify-center shadow-sm">
                   {step.icon}
                 </div>
                 <span className="text-sm font-semibold text-gray-400 tracking-wider">

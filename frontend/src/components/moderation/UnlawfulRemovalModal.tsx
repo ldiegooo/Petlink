@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import {
   AlertCircle,
@@ -59,6 +59,7 @@ export const UnlawfulRemovalModal = ({
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [errorDetails, setErrorDetails] = useState<string[]>([]);
+  const scrollBodyRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -92,6 +93,10 @@ export const UnlawfulRemovalModal = ({
   const accusedIdLen = accusedUserId.trim().length;
   const descriptionLen = descripcion.trim().length;
 
+  const scrollFormToTop = () => {
+    scrollBodyRef.current?.scrollTo?.({ top: 0, behavior: 'smooth' });
+  };
+
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     if (isSubmitting) return;
@@ -104,11 +109,13 @@ export const UnlawfulRemovalModal = ({
       setErrorMessage(
         'La referencia opcional de usuario señalado no debe contener espacios.'
       );
+      scrollFormToTop();
       return;
     }
 
     if (!fechaEvento.trim()) {
       setErrorMessage('La fecha y hora del evento son obligatorias.');
+      scrollFormToTop();
       return;
     }
 
@@ -116,6 +123,7 @@ export const UnlawfulRemovalModal = ({
       setErrorMessage(
         'Debes seleccionar en el mapa la ubicación donde ocurrió el retiro o traslado indebido.'
       );
+      scrollFormToTop();
       return;
     }
 
@@ -126,6 +134,7 @@ export const UnlawfulRemovalModal = ({
       setErrorMessage(
         `Debes adjuntar entre ${MODERATION_LIMITS.minEvidences} y ${MODERATION_LIMITS.maxEvidences} evidencias para registrar la denuncia.`
       );
+      scrollFormToTop();
       return;
     }
 
@@ -156,6 +165,7 @@ export const UnlawfulRemovalModal = ({
             : 'Revisa los campos de la denuncia antes de enviar.'
         );
       }
+      scrollFormToTop();
       return;
     }
 
@@ -187,6 +197,7 @@ export const UnlawfulRemovalModal = ({
             : 'No se pudo registrar la denuncia por retiro indebido.'
         );
       }
+      scrollFormToTop();
     } finally {
       setIsSubmitting(false);
     }
@@ -194,13 +205,13 @@ export const UnlawfulRemovalModal = ({
 
   return (
     <div
-      className="fixed inset-0 z-[60] bg-black/60 backdrop-blur-xs flex p-3 sm:p-6 overflow-y-auto overscroll-contain animate-in fade-in"
+      className="fixed inset-0 z-[60] bg-black/60 backdrop-blur-sm flex items-center justify-center p-2.5 sm:p-6 animate-in fade-in"
       onClick={() => {
         if (!isSubmitting) onClose();
       }}
     >
       <div
-        className="bg-white rounded-3xl max-w-2xl w-full overflow-hidden shadow-2xl relative m-auto my-6"
+        className="bg-white rounded-3xl max-w-2xl w-full max-h-[calc(100dvh-1.25rem)] sm:max-h-[90dvh] flex flex-col overflow-hidden shadow-2xl relative border border-gray-100"
         role="dialog"
         aria-modal="true"
         aria-labelledby="unlawful-removal-modal-title"
@@ -210,13 +221,13 @@ export const UnlawfulRemovalModal = ({
           type="button"
           disabled={isSubmitting}
           onClick={onClose}
-          className="absolute top-4 right-4 z-10 w-9 h-9 rounded-full bg-gray-100 hover:bg-gray-200 text-gray-700 flex items-center justify-center transition-colors disabled:opacity-40"
+          className="absolute top-4 right-4 z-20 w-9 h-9 rounded-full bg-gray-100 hover:bg-gray-200 text-gray-700 flex items-center justify-center transition-colors disabled:opacity-40"
           aria-label="Cerrar formulario de denuncia por retiro indebido"
         >
           <X className="w-4 h-4" />
         </button>
 
-        <div className="px-6 sm:px-7 pt-6 pb-4 border-b border-gray-100 bg-indigo-50/50">
+        <div className="px-5 sm:px-7 pt-5 sm:pt-6 pb-4 border-b border-gray-100 bg-indigo-50/50 shrink-0">
           <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-indigo-100 text-indigo-800 border border-indigo-200 mb-2">
             <Lock className="w-3.5 h-3.5" />
             <span>Canal Confidencial · Retiro Indebido</span>
@@ -234,9 +245,13 @@ export const UnlawfulRemovalModal = ({
 
         <form
           onSubmit={handleSubmit}
-          className="p-6 sm:p-7 space-y-5 max-h-[75vh] overflow-y-auto"
+          className="flex flex-col flex-1 min-h-0 overflow-hidden"
           noValidate
         >
+          <div
+            ref={scrollBodyRef}
+            className="p-5 sm:p-7 space-y-5 flex-1 min-h-0 overflow-y-auto overscroll-contain"
+          >
           <div className="p-3.5 rounded-2xl bg-indigo-50/70 border border-indigo-200 text-xs text-indigo-950 flex items-start gap-2.5">
             <Info className="w-4 h-4 text-indigo-700 shrink-0 mt-0.5" />
             <p className="leading-relaxed">
@@ -378,13 +393,14 @@ export const UnlawfulRemovalModal = ({
             disabled={isSubmitting}
             inputId="unlawful-evidences-input"
           />
+          </div>
 
-          <div className="pt-2 flex flex-col-reverse sm:flex-row items-center justify-end gap-3 border-t border-gray-100">
+          <div className="px-5 sm:px-7 py-3.5 sm:py-4 border-t border-gray-200 bg-gray-50/90 shrink-0 flex flex-col-reverse sm:flex-row items-center justify-end gap-2.5 sm:gap-3">
             <button
               type="button"
               disabled={isSubmitting}
               onClick={onClose}
-              className="w-full sm:w-auto px-5 py-2.5 rounded-xl border border-gray-200 text-xs font-semibold text-gray-700 hover:bg-gray-50 disabled:opacity-50"
+              className="w-full sm:w-auto px-5 py-2.5 rounded-xl border border-gray-200 bg-white text-xs font-semibold text-gray-700 hover:bg-gray-50 disabled:opacity-50"
             >
               Cancelar
             </button>

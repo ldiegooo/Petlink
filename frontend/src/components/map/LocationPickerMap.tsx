@@ -239,7 +239,7 @@ export const LocationPickerMap = ({
         typeof document !== 'undefined' &&
         createPortal(
           <div
-            className="fixed inset-0 z-[2000] bg-black/75 backdrop-blur-xs flex items-center justify-center p-2 sm:p-4 animate-in fade-in"
+            className="fixed inset-0 z-[2000] bg-black/75 backdrop-blur-sm flex items-center justify-center p-2 sm:p-4 animate-in fade-in"
             role="dialog"
             aria-modal="true"
             aria-label="Seleccionar ubicación en mapa a pantalla completa"
@@ -370,7 +370,7 @@ export const LocationPickerMap = ({
                     }}
                     className={`px-4 py-2 rounded-xl text-xs font-bold transition-colors flex items-center gap-1.5 ${
                       hasMarker
-                        ? 'bg-petlink-green-600 hover:bg-petlink-green-700 text-white shadow-xs cursor-pointer'
+                        ? 'bg-petlink-green-600 hover:bg-petlink-green-700 text-white shadow-sm cursor-pointer'
                         : 'bg-gray-100 text-gray-400 border border-gray-200 cursor-not-allowed'
                     }`}
                   >

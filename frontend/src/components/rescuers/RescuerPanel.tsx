@@ -216,7 +216,7 @@ export const RescuerPanel = ({ onBackToHome }: RescuerPanelProps) => {
           <span>Volver a la página principal</span>
         </button>
 
-        <div className="bg-white border border-gray-200/80 rounded-2xl px-5 py-4 shadow-xs flex flex-wrap items-center gap-4">
+        <div className="bg-white border border-gray-200/80 rounded-2xl px-5 py-4 shadow-sm flex flex-wrap items-center gap-4">
           <BrandLogo variant="default" alt="PETLINK" className="h-12 sm:h-14 w-auto" />
           <div className="border-l border-gray-200 pl-4 min-w-0 flex-1">
             <div className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-petlink-green-700 mb-0.5">
@@ -236,7 +236,7 @@ export const RescuerPanel = ({ onBackToHome }: RescuerPanelProps) => {
 
         {notice && (
           <div
-            className="p-4 bg-emerald-50 border border-emerald-200 rounded-2xl text-xs sm:text-sm text-emerald-900 flex items-start justify-between gap-3 shadow-xs animate-in fade-in"
+            className="p-4 bg-emerald-50 border border-emerald-200 rounded-2xl text-xs sm:text-sm text-emerald-900 flex items-start justify-between gap-3 shadow-sm animate-in fade-in"
             role="status"
           >
             <div className="flex items-start gap-2.5">
@@ -258,7 +258,7 @@ export const RescuerPanel = ({ onBackToHome }: RescuerPanelProps) => {
         )}
         {error && (
           <div
-            className="p-4 bg-rose-50 border border-rose-200 rounded-2xl text-xs sm:text-sm text-rose-900 flex items-start justify-between gap-3 shadow-xs animate-in fade-in"
+            className="p-4 bg-rose-50 border border-rose-200 rounded-2xl text-xs sm:text-sm text-rose-900 flex items-start justify-between gap-3 shadow-sm animate-in fade-in"
             role="alert"
           >
             <div className="flex items-start gap-2.5">
@@ -474,7 +474,7 @@ export const RescuerPanel = ({ onBackToHome }: RescuerPanelProps) => {
                             <button
                               type="button"
                               onClick={() => openAffiliateModal(s)}
-                              className="px-3.5 py-1.5 text-xs font-bold rounded-xl bg-petlink-green-600 text-white hover:bg-petlink-green-700 transition-colors shadow-xs"
+                              className="px-3.5 py-1.5 text-xs font-bold rounded-xl bg-petlink-green-600 text-white hover:bg-petlink-green-700 transition-colors shadow-sm"
                             >
                               Solicitar afiliación
                             </button>
@@ -493,7 +493,7 @@ export const RescuerPanel = ({ onBackToHome }: RescuerPanelProps) => {
       {/* Modal integrado PETLINK para Solicitud de Afiliación a Refugio (RF-28) */}
       {selectedShelter && (
         <div
-          className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-6 overflow-y-auto overscroll-contain animate-in fade-in"
+          className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-3 sm:p-6 overflow-y-auto overscroll-contain animate-in fade-in"
           onClick={closeAffiliateModal}
         >
           <div
@@ -530,7 +530,7 @@ export const RescuerPanel = ({ onBackToHome }: RescuerPanelProps) => {
               </div>
 
               <div className="p-3.5 bg-emerald-50/60 border border-emerald-100 rounded-2xl flex items-start gap-3">
-                <div className="w-10 h-10 rounded-xl bg-white text-petlink-green-700 flex items-center justify-center border border-emerald-200 shrink-0 shadow-xs">
+                <div className="w-10 h-10 rounded-xl bg-white text-petlink-green-700 flex items-center justify-center border border-emerald-200 shrink-0 shadow-sm">
                   <Building className="w-5 h-5" />
                 </div>
                 <div className="text-xs space-y-0.5">

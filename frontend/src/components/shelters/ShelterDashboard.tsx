@@ -329,7 +329,7 @@ export const ShelterDashboard = ({
               <button
                 type="button"
                 onClick={() => setIsRegisterModalOpen(true)}
-                className="px-4 py-2.5 rounded-xl border border-gray-300 bg-white hover:bg-gray-50 text-gray-700 font-semibold text-xs transition-colors shadow-xs"
+                className="px-4 py-2.5 rounded-xl border border-gray-300 bg-white hover:bg-gray-50 text-gray-700 font-semibold text-xs transition-colors shadow-sm"
               >
                 {shelters.length > 0 ? 'Registrar otro refugio' : 'Registrar mi refugio'}
               </button>
@@ -351,7 +351,7 @@ export const ShelterDashboard = ({
 
         {/* Notificación de estado */}
         {statusMessage && (
-          <div className="p-3.5 bg-emerald-50 border border-emerald-200 rounded-2xl text-xs text-emerald-800 flex items-center justify-between shadow-xs animate-in fade-in">
+          <div className="p-3.5 bg-emerald-50 border border-emerald-200 rounded-2xl text-xs text-emerald-800 flex items-center justify-between shadow-sm animate-in fade-in">
             <span className="font-medium">{statusMessage}</span>
             <button onClick={() => setStatusMessage(null)} className="text-emerald-600 font-bold ml-2">✕</button>
           </div>
@@ -428,7 +428,7 @@ export const ShelterDashboard = ({
         {activeShelter && (
           <div className="bg-white rounded-3xl border border-gray-200/90 p-6 shadow-sm flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
             <div className="flex items-start sm:items-center gap-4">
-              <div className="w-14 h-14 rounded-2xl bg-petlink-green-50 text-petlink-green-700 flex items-center justify-center border border-petlink-green-200 shrink-0 shadow-xs">
+              <div className="w-14 h-14 rounded-2xl bg-petlink-green-50 text-petlink-green-700 flex items-center justify-center border border-petlink-green-200 shrink-0 shadow-sm">
                 <Home className="w-7 h-7" />
               </div>
               <div className="space-y-1">
@@ -561,7 +561,7 @@ export const ShelterDashboard = ({
               <button
                 type="button"
                 onClick={openPublish}
-                className="inline-flex items-center gap-1.5 px-4 py-2 bg-petlink-green-600 hover:bg-petlink-green-700 text-white rounded-xl text-xs font-bold shadow-xs transition-colors"
+                className="inline-flex items-center gap-1.5 px-4 py-2 bg-petlink-green-600 hover:bg-petlink-green-700 text-white rounded-xl text-xs font-bold shadow-sm transition-colors"
               >
                 <Plus className="w-4 h-4" />
                 <span>Agregar mascota</span>
@@ -578,7 +578,7 @@ export const ShelterDashboard = ({
                 <button
                   type="button"
                   onClick={openPublish}
-                  className="px-5 py-2.5 bg-petlink-green-600 text-white text-xs font-bold rounded-xl shadow-xs"
+                  className="px-5 py-2.5 bg-petlink-green-600 text-white text-xs font-bold rounded-xl shadow-sm"
                 >
                   Publicar primera mascota
                 </button>
@@ -588,7 +588,7 @@ export const ShelterDashboard = ({
                 {pets.map((pet) => (
                   <div
                     key={pet.id}
-                    className="bg-white rounded-3xl border border-gray-200/90 overflow-hidden shadow-xs hover:shadow-md transition-all flex flex-col justify-between"
+                    className="bg-white rounded-3xl border border-gray-200/90 overflow-hidden shadow-sm hover:shadow-md transition-all flex flex-col justify-between"
                   >
                     <div>
                       <div className="relative aspect-[16/10] w-full bg-gray-100 overflow-hidden">
@@ -597,7 +597,7 @@ export const ShelterDashboard = ({
                           alt={pet.name}
                           className="w-full h-full object-cover"
                         />
-                        <span className="absolute top-3 left-3 text-[10px] font-extrabold px-2.5 py-0.5 rounded uppercase tracking-wider bg-emerald-600 text-white shadow-xs">
+                        <span className="absolute top-3 left-3 text-[10px] font-extrabold px-2.5 py-0.5 rounded uppercase tracking-wider bg-emerald-600 text-white shadow-sm">
                           {pet.status}
                         </span>
                       </div>
@@ -703,7 +703,7 @@ export const ShelterDashboard = ({
                   return (
                     <div
                       key={affil.id}
-                      className="bg-white rounded-2xl border border-gray-200/90 p-5 shadow-xs flex flex-col md:flex-row items-start md:items-center justify-between gap-4"
+                      className="bg-white rounded-2xl border border-gray-200/90 p-5 shadow-sm flex flex-col md:flex-row items-start md:items-center justify-between gap-4"
                     >
                       <div className="space-y-1.5 flex-1">
                         <div className="flex flex-wrap items-center gap-2">
@@ -755,7 +755,7 @@ export const ShelterDashboard = ({
                               type="button"
                               disabled={isSubmittingAffiliation}
                               onClick={() => void handleApproveAffiliation(affil.id)}
-                              className="px-4 py-2 bg-petlink-green-600 hover:bg-petlink-green-700 text-white font-bold text-xs rounded-xl shadow-xs transition-colors flex items-center gap-1.5 disabled:opacity-50"
+                              className="px-4 py-2 bg-petlink-green-600 hover:bg-petlink-green-700 text-white font-bold text-xs rounded-xl shadow-sm transition-colors flex items-center gap-1.5 disabled:opacity-50"
                             >
                               <CheckCircle2 className="w-3.5 h-3.5" />
                               <span>Aprobar</span>
@@ -918,7 +918,7 @@ export const ShelterDashboard = ({
       {/* Modal controlado para rechazar o revocar afiliación (reemplaza window.prompt) */}
       {pendingAffiliationDecision && (
         <div
-          className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex p-4 overflow-y-auto"
+          className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex p-4 overflow-y-auto"
           onClick={() => {
             if (!isSubmittingAffiliation) {
               setPendingAffiliationDecision(null);
@@ -1029,7 +1029,7 @@ export const ShelterDashboard = ({
                     isSubmittingAffiliation ||
                     affiliationReason.trim().length < AFFILIATION_REASON_MIN
                   }
-                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold shadow-xs disabled:opacity-50"
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold shadow-sm disabled:opacity-50"
                 >
                   {isSubmittingAffiliation ? (
                     <>

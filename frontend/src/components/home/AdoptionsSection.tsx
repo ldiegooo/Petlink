@@ -56,7 +56,7 @@ export const AdoptionsSection = ({
             <div
               key={pet.id}
               onClick={() => onSelectPet(pet)}
-              className="bg-white rounded-3xl border border-gray-200/90 p-4 shadow-xs hover:shadow-md transition-all cursor-pointer flex flex-col justify-between group"
+              className="bg-white rounded-3xl border border-gray-200/90 p-4 shadow-sm hover:shadow-md transition-all cursor-pointer flex flex-col justify-between group"
             >
               <div>
                 <div className="relative aspect-[16/10] w-full rounded-2xl overflow-hidden bg-gray-100 mb-3.5">
@@ -67,7 +67,7 @@ export const AdoptionsSection = ({
                     loading="lazy"
                   />
                   <div className="absolute top-2.5 left-2.5">
-                    <span className="text-[10px] font-extrabold px-2 py-0.5 rounded bg-emerald-600 text-white uppercase tracking-wider shadow-xs">
+                    <span className="text-[10px] font-extrabold px-2 py-0.5 rounded bg-emerald-600 text-white uppercase tracking-wider shadow-sm">
                       Disponible
                     </span>
                   </div>
@@ -121,7 +121,7 @@ export const AdoptionsSection = ({
                         e.stopPropagation();
                         onApplyForAdoption(pet);
                       }}
-                      className="px-3 py-1.5 rounded-xl bg-petlink-green-600 hover:bg-petlink-green-700 text-white text-xs font-bold transition-colors shadow-xs"
+                      className="px-3 py-1.5 rounded-xl bg-petlink-green-600 hover:bg-petlink-green-700 text-white text-xs font-bold transition-colors shadow-sm"
                     >
                       Adoptar
                     </button>
@@ -134,10 +134,10 @@ export const AdoptionsSection = ({
           {/* Card 3: Shelter Promo */}
           <div
             id="refugios"
-            className="bg-[#E1EFE6] rounded-3xl p-6 sm:p-7 flex flex-col justify-between shadow-xs border border-emerald-200/60"
+            className="bg-[#E1EFE6] rounded-3xl p-6 sm:p-7 flex flex-col justify-between shadow-sm border border-emerald-200/60"
           >
             <div>
-              <div className="w-11 h-11 rounded-2xl bg-white/90 text-petlink-green-800 flex items-center justify-center mb-4 shadow-xs">
+              <div className="w-11 h-11 rounded-2xl bg-white/90 text-petlink-green-800 flex items-center justify-center mb-4 shadow-sm">
                 <Home className="w-5 h-5 text-petlink-green-700" />
               </div>
               <h3 className="text-xl font-extrabold text-emerald-950 tracking-tight leading-snug">
@@ -151,7 +151,7 @@ export const AdoptionsSection = ({
             <div className="pt-6">
               <button
                 onClick={onViewShelters}
-                className="inline-flex items-center gap-2 text-xs sm:text-sm font-bold text-emerald-950 hover:text-emerald-900 bg-white/80 hover:bg-white px-4 py-2.5 rounded-xl transition-all shadow-xs"
+                className="inline-flex items-center gap-2 text-xs sm:text-sm font-bold text-emerald-950 hover:text-emerald-900 bg-white/80 hover:bg-white px-4 py-2.5 rounded-xl transition-all shadow-sm"
               >
                 <span>Conocer los refugios</span>
                 <ArrowRight className="w-4 h-4" />

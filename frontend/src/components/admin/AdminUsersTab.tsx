@@ -214,7 +214,7 @@ export const AdminUsersTab = () => {
       {/* Barra de búsqueda y filtros */}
       <form
         onSubmit={handleSearchSubmit}
-        className="bg-white border border-gray-200 rounded-2xl p-4 space-y-3 shadow-xs"
+        className="bg-white border border-gray-200 rounded-2xl p-4 space-y-3 shadow-sm"
       >
         <div className="grid grid-cols-1 md:grid-cols-12 gap-3">
           <div className="md:col-span-5 relative">
@@ -358,7 +358,7 @@ export const AdminUsersTab = () => {
             return (
               <article
                 key={u.id}
-                className="bg-white border border-gray-200 rounded-2xl p-4 sm:p-5 space-y-3 shadow-xs"
+                className="bg-white border border-gray-200 rounded-2xl p-4 sm:p-5 space-y-3 shadow-sm"
               >
                 <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-2">
                   <div className="min-w-0 space-y-1">
@@ -500,7 +500,7 @@ export const AdminUsersTab = () => {
       {/* Modal de confirmación para acciones sensibles */}
       {pendingAction && (
         <div
-          className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto"
+          className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto"
           onClick={closeActionModal}
           role="dialog"
           aria-modal="true"
@@ -620,7 +620,7 @@ export const AdminUsersTab = () => {
       {/* Modal de detalle y trazabilidad (auditoría) */}
       {(detailUser || isLoadingDetail) && (
         <div
-          className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto"
+          className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto"
           onClick={() => !isLoadingDetail && setDetailUser(null)}
           role="dialog"
           aria-modal="true"

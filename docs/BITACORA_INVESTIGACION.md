@@ -35,6 +35,24 @@
   - El entorno productivo (Render + Vercel/Netlify + migraciones aplicadas en Supabase + validación real de buckets Storage) aún no está desplegado; se atiende en **Fase 0 (`F0-01` a `F0-04`)**.
   - Las 10 decisiones abiertas de la Sección 5.2 del ERS permanecen abiertas hasta su evaluación controlada en las fases F2–F7 y el piloto.
 
+### Entrada 01 — F0-01 — 2026-12-22
+
+- **Estado de verificación:** `Probado`
+- **Objetivo:** Corregir quirúrgicamente estilos incompatibles con Tailwind CSS v3.4, limpiar navegación y botones *placeholder* en `Navbar`/`Footer` y asegurar scroll/botones accesibles en los modales del portal web (`frontend/`).
+- **Qué se hizo (en lenguaje sencillo):**
+  - Se eliminaron todas las utilidades incompatibles con Tailwind v3 (`shadow-xs`, `backdrop-blur-xs`, `border-current/20`, `w-13`) en `frontend/src/`.
+  - Se depuró la navegación en `Navbar.tsx` y `Footer.tsx` retirando botones sin acción real y se corrigió el comportamiento de scroll y botones en los modales del portal web.
+  - Se cerró documentalmente la tarea marcando `[x]` en `docs/TAREAS_FASE1_VACACIONES.md` y actualizando el tablero de avance en `PLAN.md` (`1/35`).
+- **Decisión técnica y alineación con ERS v2.2 (para defensa académica):**
+  - Se mantiene Tailwind CSS v3.4.17 sin migraciones disruptivas de stack, garantizando usabilidad, claridad visual y compatibilidad responsiva (`RNF-04`, `RNF-08`) y cero uso de diálogos nativos bloqueantes (`AGENTS.md` Sec. 12.1).
+- **Evidencia de verificación (comandos y resultados reales):**
+  - `tsc --noEmit` y `vite build` en `frontend/` → **0 errores**.
+  - `npm --prefix frontend test` → **46/46 pruebas en verde** (8 suites).
+  - Búsqueda (`grep`) de utilidades Tailwind v4 (`shadow-xs`, `backdrop-blur-xs`, `border-current/20`, `w-13`) → **0 ocurrencias**.
+- **Riesgos o pendientes abiertos:**
+  - Validación visual final en entorno desplegado queda cubierta en `F0-04`.
+  - Siguiente tarea: **`F0-02`** (migraciones Prisma en Supabase, auditoría Storage/MongoDB y `docker build`).
+
 ---
 
 ## Plantilla Estándar para Entradas Posteriores

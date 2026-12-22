@@ -257,7 +257,7 @@ export const AdminUnlawfulRemovalsTab = () => {
             return (
               <article
                 key={id}
-                className="bg-white border border-gray-200 rounded-2xl p-5 space-y-3 shadow-xs"
+                className="bg-white border border-gray-200 rounded-2xl p-5 space-y-3 shadow-sm"
               >
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <div className="space-y-1">
@@ -391,7 +391,7 @@ export const AdminUnlawfulRemovalsTab = () => {
                   <button
                     type="button"
                     onClick={() => openReviewModal(record)}
-                    className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-xs transition-colors"
+                    className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-sm transition-colors"
                   >
                     Actualizar estado de revisión
                   </button>
@@ -405,7 +405,7 @@ export const AdminUnlawfulRemovalsTab = () => {
       {/* Modal controlado de revisión preliminar */}
       {selectedRecord && (
         <div
-          className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex p-4 overflow-y-auto"
+          className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex p-4 overflow-y-auto"
           onClick={() => {
             if (!isSubmitting) setSelectedRecord(null);
           }}
@@ -508,7 +508,7 @@ export const AdminUnlawfulRemovalsTab = () => {
                 <button
                   type="submit"
                   disabled={isSubmitting}
-                  className="inline-flex items-center gap-1.5 px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-xs disabled:opacity-50"
+                  className="inline-flex items-center gap-1.5 px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-sm disabled:opacity-50"
                 >
                   {isSubmitting ? (
                     <>

@@ -1,28 +1,29 @@
-import { ArrowRight, ArrowUpRight, MapPin, Clock, Map, Target, Sparkles } from 'lucide-react';
+import { ArrowRight, ArrowUpRight, MapPin, Clock, Map, Sparkles } from 'lucide-react';
 import { PetReport, FilterKind } from '../../types/report';
 
 interface RecentReportsProps {
   reports: PetReport[];
   activeFilter: FilterKind;
+  hasActiveFilters?: boolean;
   onFilterChange: (filter: FilterKind) => void;
   onSelectReport: (report: PetReport) => void;
   onViewAllReports: () => void;
   onExploreMap: () => void;
-  onViewMyZone: () => void;
   onOpenAiAssistant?: () => void;
 }
 
 export const RecentReports = ({
   reports,
   activeFilter,
+  hasActiveFilters,
   onFilterChange,
   onSelectReport,
   onViewAllReports,
   onExploreMap,
-  onViewMyZone,
   onOpenAiAssistant,
 }: RecentReportsProps) => {
   const filterOptions: FilterKind[] = ['Todos los reportes', 'Perdidos', 'Encontrados'];
+  const canResetAll = hasActiveFilters ?? activeFilter !== 'Todos los reportes';
 
   return (
     <section id="reportes" className="py-12 bg-white">
@@ -41,8 +42,12 @@ export const RecentReports = ({
             </p>
           </div>
           <button
-            onClick={onViewAllReports}
-            className="inline-flex items-center gap-1.5 text-sm font-semibold text-petlink-green-700 hover:text-petlink-green-800 transition-colors shrink-0"
+            type="button"
+            disabled={!canResetAll}
+            onClick={() => {
+              if (canResetAll) onViewAllReports();
+            }}
+            className="inline-flex items-center gap-1.5 text-sm font-semibold text-petlink-green-700 hover:text-petlink-green-800 transition-colors shrink-0 disabled:opacity-45 disabled:cursor-default disabled:hover:text-petlink-green-700"
           >
             <span>Ver todos los reportes</span>
             <ArrowRight className="w-4 h-4" />
@@ -56,10 +61,12 @@ export const RecentReports = ({
             {filterOptions.map((option) => (
               <button
                 key={option}
+                type="button"
+                aria-pressed={activeFilter === option}
                 onClick={() => onFilterChange(option)}
                 className={`text-xs sm:text-sm font-medium px-4 py-1.5 rounded-full transition-colors ${
                   activeFilter === option
-                    ? 'bg-[#51795D] text-white shadow-sm'
+                    ? 'bg-petlink-green-600 text-white shadow-sm'
                     : 'bg-white text-gray-700 border border-gray-200 hover:bg-gray-50'
                 }`}
               >
@@ -81,6 +88,7 @@ export const RecentReports = ({
               </button>
             )}
             <button
+              type="button"
               onClick={onExploreMap}
               className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-medium text-emerald-800 hover:text-emerald-900 transition-colors"
             >
@@ -95,8 +103,16 @@ export const RecentReports = ({
           {reports.map((report) => (
             <article
               key={report.id}
+              role="button"
+              tabIndex={0}
               onClick={() => onSelectReport(report)}
-              className="group bg-white rounded-2xl border border-gray-200/90 overflow-hidden shadow-sm hover:shadow-md transition-all cursor-pointer flex flex-col"
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault();
+                  onSelectReport(report);
+                }
+              }}
+              className="group bg-white rounded-2xl border border-gray-200/90 overflow-hidden shadow-sm hover:shadow-md transition-all cursor-pointer flex flex-col focus:outline-none focus-visible:ring-2 focus-visible:ring-petlink-green-600"
             >
               {/* Photo & Badge */}
               <div className="relative aspect-[4/3] w-full overflow-hidden bg-gray-100">
@@ -108,7 +124,7 @@ export const RecentReports = ({
                 />
                 <div className="absolute top-3 left-3">
                   <span
-                    className={`inline-block text-[11px] font-extrabold px-2.5 py-1 rounded tracking-wider uppercase shadow-xs ${
+                    className={`inline-block text-[11px] font-extrabold px-2.5 py-1 rounded tracking-wider uppercase shadow-sm ${
                       report.badge === 'SE BUSCA'
                         ? 'bg-[#FEF3C7] text-[#78350F]'
                         : report.badge === 'AVISTAMIENTO'
@@ -155,6 +171,7 @@ export const RecentReports = ({
           <div className="text-center py-12 bg-gray-50 rounded-2xl border border-dashed border-gray-300 mt-6">
             <p className="text-gray-500 text-sm">No se encontraron reportes con el filtro seleccionado.</p>
             <button
+              type="button"
               onClick={() => onFilterChange('Todos los reportes')}
               className="mt-3 text-xs font-semibold text-petlink-green-700 hover:underline"
             >
@@ -162,22 +179,6 @@ export const RecentReports = ({
             </button>
           </div>
         )}
-
-        {/* Bottom prompt */}
-        <div className="mt-10 text-center">
-          <button
-            onClick={onViewMyZone}
-            className="inline-flex items-center gap-2 text-xs sm:text-sm text-gray-600 hover:text-gray-900 transition-colors"
-          >
-            <Target className="w-4 h-4 text-petlink-green-600" />
-            <span>
-              La ayuda más valiosa suele estar cerca.{' '}
-              <strong className="text-petlink-green-700 font-semibold hover:underline">
-                Ver reportes de mi zona
-              </strong>
-            </span>
-          </button>
-        </div>
       </div>
     </section>
   );

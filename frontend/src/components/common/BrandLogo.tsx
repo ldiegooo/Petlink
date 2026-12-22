@@ -79,7 +79,7 @@ export const BrandLoader = ({
       aria-live="polite"
       className={`flex flex-col items-center justify-center text-center gap-3 ${className}`.trim()}
     >
-      <span className="relative inline-flex items-center justify-center w-14 h-14 rounded-full bg-petlink-green-50/80 shadow-xs">
+      <span className="relative inline-flex items-center justify-center w-14 h-14 rounded-full bg-petlink-green-50/80 shadow-sm">
         <span
           aria-hidden="true"
           className="absolute inset-0 rounded-full border-2 border-petlink-green-200 border-t-petlink-green-600 animate-spin"

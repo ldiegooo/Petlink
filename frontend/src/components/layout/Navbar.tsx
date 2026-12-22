@@ -34,6 +34,7 @@ interface NavbarProps {
   onOpenAuthModal: () => void;
   currentView?: AppView;
   onNavigate?: (view: AppView) => void;
+  onNavigateToSection?: (sectionId: string) => void;
 }
 
 export const Navbar = ({
@@ -41,10 +42,10 @@ export const Navbar = ({
   onOpenAuthModal,
   currentView = 'home',
   onNavigate,
+  onNavigateToSection,
 }: NavbarProps) => {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const { profile, hasRealSession, isConfigured, signOut } = useAuth();
-  const isAuthorizedUser = Boolean(profile) && (hasRealSession || !isConfigured);
+  const { profile, signOut } = useAuth();
 
   const navLinks = [
     { label: 'Buscar mascotas', href: '#reportes', view: 'home' as const },
@@ -78,16 +79,27 @@ export const Navbar = ({
   };
 
   const handleLinkClick = (e: React.MouseEvent, link: { href: string; view: AppView }) => {
-    if (onNavigate) {
-      if (link.view !== 'home') {
-        e.preventDefault();
-        onNavigate(link.view);
-        return;
-      }
-      if (currentView !== 'home' && link.view === 'home') {
-        onNavigate('home');
-      }
+    e.preventDefault();
+    if (link.view !== 'home') {
+      onNavigate?.(link.view);
+      return;
     }
+
+    const sectionId = link.href.startsWith('#') ? link.href.slice(1) : 'reportes';
+    if (onNavigateToSection) {
+      onNavigateToSection(sectionId);
+      return;
+    }
+
+    if (currentView !== 'home' && onNavigate) {
+      onNavigate('home');
+      requestAnimationFrame(() => {
+        document.getElementById(sectionId)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      });
+      return;
+    }
+
+    document.getElementById(sectionId)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
 
   return (
@@ -146,6 +158,7 @@ export const Navbar = ({
             <button
               key={view}
               type="button"
+              aria-current={currentView === view ? 'page' : undefined}
               onClick={() => onNavigate && onNavigate(view)}
               className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-full text-xs font-semibold border whitespace-nowrap transition-all shrink-0 cursor-pointer ${
                 currentView === view
@@ -199,30 +212,26 @@ export const Navbar = ({
             </button>
           )}
 
-          {isAuthorizedUser && (
-            <button
-              type="button"
-              onClick={onOpenReportModal}
-              className="inline-flex items-center gap-1.5 bg-petlink-green-600 hover:bg-petlink-green-700 text-white px-4 py-2 rounded-full font-semibold text-xs lg:text-sm whitespace-nowrap transition-colors shadow-sm hover:shadow shrink-0 cursor-pointer"
-            >
-              <span>Publicar denuncia</span>
-              <Plus className="w-4 h-4 shrink-0" />
-            </button>
-          )}
+          <button
+            type="button"
+            onClick={onOpenReportModal}
+            className="inline-flex items-center gap-1.5 bg-petlink-green-600 hover:bg-petlink-green-700 text-white px-4 py-2 rounded-full font-semibold text-xs lg:text-sm whitespace-nowrap transition-colors shadow-sm hover:shadow shrink-0 cursor-pointer"
+          >
+            <span>Publicar denuncia</span>
+            <Plus className="w-4 h-4 shrink-0" />
+          </button>
         </div>
 
         {/* Mobile actions + menu button */}
         <div className="flex md:hidden items-center gap-2">
-          {isAuthorizedUser && (
-            <button
-              type="button"
-              onClick={onOpenReportModal}
-              className="inline-flex items-center gap-1 bg-petlink-green-600 hover:bg-petlink-green-700 text-white px-3 py-1.5 rounded-full font-semibold text-xs whitespace-nowrap transition-colors shadow-xs shrink-0"
-            >
-              <span>Publicar denuncia</span>
-              <Plus className="w-3.5 h-3.5 shrink-0" />
-            </button>
-          )}
+          <button
+            type="button"
+            onClick={onOpenReportModal}
+            className="inline-flex items-center gap-1 bg-petlink-green-600 hover:bg-petlink-green-700 text-white px-3 py-1.5 rounded-full font-semibold text-xs whitespace-nowrap transition-colors shadow-sm shrink-0"
+          >
+            <span>Publicar denuncia</span>
+            <Plus className="w-3.5 h-3.5 shrink-0" />
+          </button>
           <button
             type="button"
             onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
@@ -258,19 +267,36 @@ export const Navbar = ({
           </nav>
 
           <div className="pt-2 flex flex-col gap-2">
-            {roleViews.map(({ view, label }) => (
-              <button
-                key={view}
-                type="button"
-                onClick={() => {
-                  setMobileMenuOpen(false);
-                  onNavigate && onNavigate(view);
-                }}
-                className="w-full text-center py-2 text-xs font-semibold bg-petlink-green-50 text-petlink-green-800 rounded-xl border border-petlink-green-200"
-              >
-                {label}
-              </button>
-            ))}
+            {roleViews.map(({ view, label, Icon }) => {
+              const isActive = currentView === view;
+              return (
+                <button
+                  key={view}
+                  type="button"
+                  aria-current={isActive ? 'page' : undefined}
+                  onClick={() => {
+                    setMobileMenuOpen(false);
+                    onNavigate && onNavigate(view);
+                  }}
+                  className={`w-full inline-flex items-center justify-center gap-1.5 py-2 px-3 text-xs rounded-xl border transition-colors ${
+                    isActive
+                      ? 'font-bold bg-petlink-green-600 text-white border-petlink-green-600 shadow-sm'
+                      : 'font-semibold bg-white text-gray-700 border-gray-200 hover:bg-petlink-green-50 hover:text-petlink-green-800'
+                  }`}
+                >
+                  <Icon
+                    className={`w-3.5 h-3.5 shrink-0 ${
+                      isActive
+                        ? 'text-white'
+                        : view === 'admin-panel'
+                        ? 'text-purple-600'
+                        : 'text-petlink-green-600'
+                    }`}
+                  />
+                  <span>{label}</span>
+                </button>
+              );
+            })}
 
             {profile ? (
               <div className="flex items-center justify-between bg-gray-50 p-3 rounded-xl">
@@ -307,19 +333,17 @@ export const Navbar = ({
               </button>
             )}
 
-            {isAuthorizedUser && (
-              <button
-                type="button"
-                onClick={() => {
-                  setMobileMenuOpen(false);
-                  onOpenReportModal();
-                }}
-                className="w-full inline-flex items-center justify-center gap-2 bg-petlink-green-600 text-white py-2.5 rounded-xl font-semibold text-sm shadow-sm"
-              >
-                <span>Publicar denuncia</span>
-                <Plus className="w-4 h-4" />
-              </button>
-            )}
+            <button
+              type="button"
+              onClick={() => {
+                setMobileMenuOpen(false);
+                onOpenReportModal();
+              }}
+              className="w-full inline-flex items-center justify-center gap-2 bg-petlink-green-600 hover:bg-petlink-green-700 text-white py-2.5 rounded-xl font-semibold text-sm shadow-sm transition-colors"
+            >
+              <span>Publicar denuncia</span>
+              <Plus className="w-4 h-4" />
+            </button>
           </div>
         </div>
       )}

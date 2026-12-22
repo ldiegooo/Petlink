@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import {
   AlertCircle,
@@ -47,6 +47,7 @@ export const AdoptionApplicationModal = ({
   onGoToMyApplications,
 }: AdoptionApplicationModalProps) => {
   const { hasRealSession, loading: authLoading } = useAuth();
+  const modalScrollRef = useRef<HTMLDivElement>(null);
 
   const [housingType, setHousingType] = useState('');
   const [hasYard, setHasYard] = useState<boolean>(false);
@@ -128,6 +129,10 @@ export const AdoptionApplicationModal = ({
     return null;
   };
 
+  const scrollToAlert = () => {
+    modalScrollRef.current?.scrollTo?.({ top: 0, behavior: 'smooth' });
+  };
+
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     if (isSubmitting) return;
@@ -147,6 +152,7 @@ export const AdoptionApplicationModal = ({
           ? 'Esta ficha corresponde a una vista demostrativa sin registro activo en el servidor.'
           : `Esta mascota no acepta nuevas solicitudes en este momento (estado actual: ${pet.status}).`
       );
+      scrollToAlert();
       return;
     }
 
@@ -154,6 +160,7 @@ export const AdoptionApplicationModal = ({
     if (validationError) {
       setErrorMessage(validationError);
       setErrorStatus(400);
+      scrollToAlert();
       return;
     }
 
@@ -179,6 +186,7 @@ export const AdoptionApplicationModal = ({
             : 'No se pudo enviar tu solicitud de adopción.'
         );
       }
+      scrollToAlert();
     } finally {
       setIsSubmitting(false);
     }
@@ -186,12 +194,13 @@ export const AdoptionApplicationModal = ({
 
   return (
     <div
-      className="fixed inset-0 z-[60] bg-black/60 backdrop-blur-xs flex p-3 sm:p-6 overflow-y-auto overscroll-contain animate-in fade-in"
+      className="fixed inset-0 z-[60] bg-black/60 backdrop-blur-sm flex p-3 sm:p-6 overflow-y-auto overscroll-contain animate-in fade-in"
       onClick={() => {
         if (!isSubmitting) onClose();
       }}
     >
       <div
+        ref={modalScrollRef}
         className="bg-white rounded-3xl max-w-2xl w-full max-h-[90vh] overflow-y-auto shadow-2xl relative m-auto"
         role="dialog"
         aria-modal="true"
@@ -258,7 +267,7 @@ export const AdoptionApplicationModal = ({
                     onClose();
                     onRequireAuth();
                   }}
-                  className="px-5 py-2.5 rounded-xl bg-petlink-green-600 hover:bg-petlink-green-700 text-white text-xs font-bold shadow-xs"
+                  className="px-5 py-2.5 rounded-xl bg-petlink-green-600 hover:bg-petlink-green-700 text-white text-xs font-bold shadow-sm"
                 >
                   Iniciar sesión o registrarme
                 </button>
@@ -299,7 +308,7 @@ export const AdoptionApplicationModal = ({
                       onClose();
                       onGoToMyApplications();
                     }}
-                    className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-petlink-green-600 hover:bg-petlink-green-700 text-white text-xs font-bold shadow-xs"
+                    className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-petlink-green-600 hover:bg-petlink-green-700 text-white text-xs font-bold shadow-sm"
                   >
                     <ClipboardList className="w-4 h-4" />
                     <span>Ver mis solicitudes</span>
@@ -421,7 +430,7 @@ export const AdoptionApplicationModal = ({
                     onClick={() => setHasYard(true)}
                     className={`py-2.5 px-3 rounded-xl border text-xs font-bold transition-all ${
                       hasYard
-                        ? 'bg-petlink-green-600 text-white border-petlink-green-600 shadow-xs'
+                        ? 'bg-petlink-green-600 text-white border-petlink-green-600 shadow-sm'
                         : 'bg-white text-gray-700 border-gray-200 hover:bg-gray-50'
                     }`}
                   >
@@ -433,7 +442,7 @@ export const AdoptionApplicationModal = ({
                     onClick={() => setHasYard(false)}
                     className={`py-2.5 px-3 rounded-xl border text-xs font-bold transition-all ${
                       !hasYard
-                        ? 'bg-petlink-green-600 text-white border-petlink-green-600 shadow-xs'
+                        ? 'bg-petlink-green-600 text-white border-petlink-green-600 shadow-sm'
                         : 'bg-white text-gray-700 border-gray-200 hover:bg-gray-50'
                     }`}
                   >
@@ -558,7 +567,7 @@ export const AdoptionApplicationModal = ({
               </label>
 
               {/* Acciones fijas en la parte inferior */}
-              <div className="sticky bottom-0 z-10 -mx-6 sm:-mx-7 px-6 sm:px-7 py-4 mt-4 flex flex-col-reverse sm:flex-row items-center justify-end gap-3 border-t border-gray-100 bg-white/95 backdrop-blur-xs">
+              <div className="sticky bottom-0 z-10 -mx-6 sm:-mx-7 px-6 sm:px-7 py-4 mt-4 flex flex-col-reverse sm:flex-row items-center justify-end gap-3 border-t border-gray-100 bg-white/95 backdrop-blur-sm">
                 <button
                   type="button"
                   disabled={isSubmitting}
@@ -569,7 +578,7 @@ export const AdoptionApplicationModal = ({
                 </button>
                 <button
                   type="submit"
-                  disabled={isSubmitting || !acceptedCommitment}
+                  disabled={isSubmitting}
                   className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-2.5 rounded-xl bg-petlink-green-600 hover:bg-petlink-green-700 text-white font-bold text-xs shadow-sm transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   {isSubmitting ? (

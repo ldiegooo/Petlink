@@ -9,7 +9,7 @@
 ## FASE 0 — Cierre Portal Web y Despliegue Base (Semanas 1–2)
 
 ### `F0-01` — Corrección quirúrgica de estilos Tailwind v3, navegación y modales en Portal Web
-- **Estado:** `[ ] Pendiente`
+- **Estado:** `[x] Completada`
 - **Responsable / Nivel Antigravity:** `Antigravity MEDIUM`
 - **Depende de:** Línea base Sprint 4
 - **Commit exacto:** `fix(frontend): [F0-01] corregir estilos tailwind v3, navegacion y modales`

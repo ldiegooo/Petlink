@@ -1,6 +1,7 @@
 import type { MouseEvent } from 'react';
 import type { AppView } from './Navbar';
 import type { LegalInfoTopic } from '../modals/LegalInfoModal';
+import type { FilterKind } from '../../types/report';
 import { Instagram, Facebook, Mail } from 'lucide-react';
 import { BrandLogo } from '../common/BrandLogo';
 
@@ -8,6 +9,7 @@ interface FooterProps {
   onOpenReportModal?: () => void;
   onNotice?: (msg: string) => void;
   onNavigate?: (view: AppView) => void;
+  onNavigateToSection?: (sectionId: string, filter?: FilterKind) => void;
   onOpenInfoModal?: (topic: LegalInfoTopic) => void;
 }
 
@@ -15,21 +17,26 @@ export const Footer = ({
   onOpenReportModal,
   onNotice,
   onNavigate,
+  onNavigateToSection,
   onOpenInfoModal,
 }: FooterProps) => {
-  const handleSectionLink = (e: MouseEvent, sectionId: string) => {
+  const handleSectionLink = (e: MouseEvent, sectionId: string, filter?: FilterKind) => {
     e.preventDefault();
+    if (onNavigateToSection) {
+      onNavigateToSection(sectionId, filter);
+      return;
+    }
     if (onNavigate) {
       onNavigate('home');
     }
-    setTimeout(() => {
+    requestAnimationFrame(() => {
       const target = document.getElementById(sectionId);
       if (target) {
         target.scrollIntoView({ behavior: 'smooth', block: 'start' });
       } else {
         window.scrollTo({ top: 0, behavior: 'smooth' });
       }
-    }, 80);
+    });
   };
 
   const handleGenericClick = (e: MouseEvent, title: string) => {
@@ -98,7 +105,7 @@ export const Footer = ({
               <li>
                 <a
                   href="#reportes"
-                  onClick={(e) => handleSectionLink(e, 'reportes')}
+                  onClick={(e) => handleSectionLink(e, 'reportes', 'Perdidos')}
                   className="hover:text-white transition-colors"
                 >
                   Mascotas perdidas
@@ -107,7 +114,7 @@ export const Footer = ({
               <li>
                 <a
                   href="#reportes"
-                  onClick={(e) => handleSectionLink(e, 'reportes')}
+                  onClick={(e) => handleSectionLink(e, 'reportes', 'Encontrados')}
                   className="hover:text-white transition-colors"
                 >
                   Mascotas encontradas
@@ -146,7 +153,7 @@ export const Footer = ({
               </li>
               <li>
                 <a
-                  href="#rescatista"
+                  href="/rescatistas"
                   onClick={(e) => {
                     if (!onNavigate) return handleGenericClick(e, 'Quiero ser un rescatista');
                     e.preventDefault();
@@ -168,8 +175,12 @@ export const Footer = ({
             <ul className="space-y-2 text-sm text-emerald-100/75">
               <li>
                 <a
-                  href="#adopciones"
-                  onClick={(e) => handleSectionLink(e, 'adopciones')}
+                  href="/adopciones"
+                  onClick={(e) => {
+                    if (!onNavigate) return handleSectionLink(e, 'adopciones');
+                    e.preventDefault();
+                    onNavigate('adoptions');
+                  }}
                   className="hover:text-white transition-colors"
                 >
                   En adopción
@@ -177,8 +188,12 @@ export const Footer = ({
               </li>
               <li>
                 <a
-                  href="#refugios"
-                  onClick={(e) => handleSectionLink(e, 'refugios')}
+                  href="/refugios"
+                  onClick={(e) => {
+                    if (!onNavigate) return handleSectionLink(e, 'refugios');
+                    e.preventDefault();
+                    onNavigate('shelters');
+                  }}
                   className="hover:text-white transition-colors"
                 >
                   Nuestra red de refugios
@@ -199,7 +214,7 @@ export const Footer = ({
               </li>
               <li>
                 <a
-                  href="#soy-refugio"
+                  href="/mi-refugio"
                   onClick={(e) => {
                     if (!onNavigate) return handleGenericClick(e, 'Soy un refugio');
                     e.preventDefault();
@@ -246,20 +261,17 @@ export const Footer = ({
                 </a>
               </li>
               <li>
-                <a
-                  href="#seguridad"
-                  onClick={(e) => {
-                    e.preventDefault();
+                <button
+                  type="button"
+                  onClick={() => {
                     if (onOpenInfoModal) {
                       onOpenInfoModal('seguridad');
-                    } else {
-                      handleSectionLink(e, 'como-funciona');
                     }
                   }}
-                  className="hover:text-white transition-colors"
+                  className="hover:text-white transition-colors text-left"
                 >
                   Seguridad
-                </a>
+                </button>
               </li>
             </ul>
           </div>
@@ -269,26 +281,24 @@ export const Footer = ({
         <div className="mt-12 pt-8 border-t border-emerald-800/60 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-emerald-200/60">
           <p>© 2026 PETLINK. Cada mascota importa.</p>
           <div className="flex items-center gap-6">
-            <a
-              href="#privacidad"
-              onClick={(e) => {
-                e.preventDefault();
+            <button
+              type="button"
+              onClick={() => {
                 if (onOpenInfoModal) onOpenInfoModal('privacidad');
               }}
               className="hover:text-white transition-colors"
             >
               Privacidad
-            </a>
-            <a
-              href="#terminos"
-              onClick={(e) => {
-                e.preventDefault();
+            </button>
+            <button
+              type="button"
+              onClick={() => {
                 if (onOpenInfoModal) onOpenInfoModal('terminos');
               }}
               className="hover:text-white transition-colors"
             >
               Términos de uso
-            </a>
+            </button>
           </div>
         </div>
       </div>

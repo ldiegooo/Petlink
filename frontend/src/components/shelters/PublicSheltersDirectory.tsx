@@ -119,7 +119,7 @@ export const PublicSheltersDirectory = ({
         </div>
 
         {/* Buscador */}
-        <div className="bg-white rounded-3xl border border-gray-200/90 p-4 sm:p-5 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="bg-white rounded-3xl border border-gray-200/90 p-4 sm:p-5 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="relative flex-1">
             <Search className="w-4 h-4 text-gray-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
             <input
@@ -203,7 +203,7 @@ export const PublicSheltersDirectory = ({
             {filteredShelters.map((shelter) => (
               <article
                 key={shelter.id}
-                className="bg-white rounded-3xl border border-gray-200/90 p-6 shadow-xs hover:shadow-md transition-all flex flex-col justify-between gap-5"
+                className="bg-white rounded-3xl border border-gray-200/90 p-6 shadow-sm hover:shadow-md transition-all flex flex-col justify-between gap-5"
               >
                 <div className="space-y-3.5">
                   <div className="flex items-start justify-between gap-2">
@@ -267,7 +267,7 @@ export const PublicSheltersDirectory = ({
                         state: shelter.state,
                       })
                     }
-                    className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-petlink-green-600 hover:bg-petlink-green-700 text-white text-xs font-bold shadow-xs transition-colors"
+                    className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-petlink-green-600 hover:bg-petlink-green-700 text-white text-xs font-bold shadow-sm transition-colors"
                   >
                     <Heart className="w-4 h-4 fill-white text-white" />
                     <span>Donar a este refugio</span>
