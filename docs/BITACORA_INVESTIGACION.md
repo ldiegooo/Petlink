@@ -71,6 +71,26 @@
   - Confirmar la construcción y arranque del `Dockerfile` directamente en Render durante `F0-03`.
   - Siguiente tarea: **`F0-03`** (despliegue coordinado en Render, Vercel/Netlify y Supabase Auth Redirect URLs).
 
+### Entrada 03 — F0-03 — 2026-12-22
+
+- **Estado de verificación:** `Validado` (despliegue en producción y conectividad básica verificados en vivo).
+- **Objetivo:** Publicar el portal web (`frontend/`) en Vercel y la API REST (`backend/`) en Render con variables de entorno seguras, CORS estricto, conexión a MongoDB Atlas y autenticación mediante Supabase Auth.
+- **Qué se hizo (en lenguaje sencillo):**
+  - Se desplegó el frontend en Vercel desde la rama `develop`: `https://petlink-ashen.vercel.app`.
+  - Se desplegó el backend API en Render: `https://petlink-xxfg.onrender.com/api/v1`.
+  - Se configuraron las variables de entorno en producción (`VITE_API_URL` con HTTPS en Vercel y `FRONTEND_URL` para CORS en Render) sin exponer secretos en el repositorio.
+  - Se marcó `F0-03` como `[x] Completada` en `docs/TAREAS_FASE1_VACACIONES.md` y se actualizó el tablero de `PLAN.md` (`3/4` en F0, `3/35` total).
+- **Decisión técnica y alineación con ERS v2.2 (para defensa académica):**
+  - El despliegue coordinado HTTPS cumple con `RNF-01`, `RNF-02`, `RNF-07` y `RB-06` (origen único HTTPS para CORS y retornos de pago).
+  - Postura temporal de `BACKUP_STORAGE_DIR` en Render: opera sobre disco efímero hasta implementar persistencia externa en `F4-02`.
+- **Evidencia de verificación (comandos y resultados reales):**
+  - Variables de entorno verificadas en producción (`VITE_API_URL` en Vercel y `FRONTEND_URL` en Render).
+  - Conexión con MongoDB Atlas verificada en producción mediante la carga de reportes activos.
+  - Flujo de autenticación validado en vivo con Supabase Auth (registro, inicio de sesión y recuperación de acceso `ADMINISTRADOR`).
+- **Riesgos o pendientes abiertos:**
+  - **Nota operativa pendiente:** Se desactivó temporalmente `Confirm email` en Supabase Auth debido al límite gratuito de 2 correos/hora; queda pendiente configurar un servidor **Custom SMTP** para producción.
+  - Siguiente tarea: **`F0-04`** (QA en vivo del entorno desplegado: sesión única, recarga SPA, adopciones, Mercado Pago Sandbox y denuncias).
+
 ---
 
 ## Plantilla Estándar para Entradas Posteriores

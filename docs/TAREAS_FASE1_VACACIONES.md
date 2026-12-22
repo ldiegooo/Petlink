@@ -74,7 +74,7 @@
 ---
 
 ### `F0-03` — Despliegue coordinado (Render + Vercel/Netlify + Supabase Auth Redirect URLs)
-- **Estado:** `[ ] Pendiente`
+- **Estado:** `[x] Completada`
 - **Responsable / Nivel Antigravity:** `Manual`
 - **Depende de:** `F0-02`
 - **Commit exacto:** `docs(plan): [F0-03] confirmar despliegue en render, vercel y supabase auth`
