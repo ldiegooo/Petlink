@@ -91,6 +91,25 @@
   - **Nota operativa pendiente:** Se desactivó temporalmente `Confirm email` en Supabase Auth debido al límite gratuito de 2 correos/hora; queda pendiente configurar un servidor **Custom SMTP** para producción.
   - Siguiente tarea: **`F0-04`** (QA en vivo del entorno desplegado: sesión única, recarga SPA, adopciones, Mercado Pago Sandbox y denuncias).
 
+### Entrada 04 — F0-04 — 2026-12-29
+
+- **Estado de verificación:** `Validado` (QA en vivo del entorno desplegado completado y Fase 0 cerrada).
+- **Objetivo:** Validar en vivo el funcionamiento del portal web y la API desplegados en producción, confirmar la configuración de CORS y acceso desde dispositivos externos, y cerrar formalmente la Fase 0.
+- **Qué se hizo (en lenguaje sencillo):**
+  - Se validó el dominio oficial de producción `https://petlink-ashen.vercel.app` contra el backend desplegado en Render, confirmando carga limpia sin errores de CORS (se comprobó además que abrir URLs de preview de Vercel dispara CORS por diseño del origen estricto).
+  - Se validaron en vivo los flujos principales: carga de reportes, mapa de avistamientos y adopciones, creación de cuentas nuevas, inicio de sesión, recuperación de acceso `ADMINISTRADOR` y prueba externa desde otro dispositivo.
+  - Se marcó `F0-04` como `[x] Completada` en `docs/TAREAS_FASE1_VACACIONES.md` y se actualizó `PLAN.md` (`4/4` en Fase 0 completada, `4/35` total).
+- **Decisión técnica y alineación con ERS v2.2 (para defensa académica):**
+  - Se mantiene CORS estricto limitado al dominio oficial HTTPS (`RNF-01`, `RNF-02`, `RB-06`), evitando abrir comodines inseguros para URLs efímeras de preview.
+  - Los hallazgos operativos detectados (reposo de Render tras 15 min y límite de correos de Supabase) quedan documentados como mejoras operativas no bloqueantes para iniciar la Fase 1 (`mobile/`).
+- **Evidencia de verificación (comandos y resultados reales):**
+  - Dominio oficial `https://petlink-ashen.vercel.app` → carga limpia contra Render sin errores de CORS.
+  - Pruebas funcionales en vivo (reportes, mapa de avistamientos, adopciones, registro, login, recuperación admin y acceso desde otro dispositivo) → **validadas correctamente**.
+- **Riesgos o pendientes abiertos:**
+  - **Pendiente operativo 1 (no bloqueante para Fase 1):** Configurar monitor gratuito (UptimeRobot o cron-job.org) para evitar que el backend en el plan gratuito de Render se duerma tras 15 minutos de inactividad.
+  - **Pendiente operativo 2 (no bloqueante para Fase 1):** Configurar Custom SMTP en Supabase para reactivar `Confirm email` sin el límite de 2 correos/hora.
+  - Siguiente tarea: **`F1-01`** (Inicialización de `mobile/` con Expo + TypeScript y estructura base).
+
 ---
 
 ## Plantilla Estándar para Entradas Posteriores

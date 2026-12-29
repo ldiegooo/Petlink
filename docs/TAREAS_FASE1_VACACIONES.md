@@ -104,7 +104,7 @@
 ---
 
 ### `F0-04` — QA en vivo del entorno desplegado (Sesión única, SPA, Adopciones, Mercado Pago y Denuncias)
-- **Estado:** `[ ] Pendiente`
+- **Estado:** `[x] Completada`
 - **Responsable / Nivel Antigravity:** `Manual`
 - **Depende de:** `F0-03`
 - **Commit exacto:** `docs(qa): [F0-04] registrar qa en vivo del entorno desplegado`
