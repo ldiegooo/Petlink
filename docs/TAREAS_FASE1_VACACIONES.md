@@ -134,7 +134,7 @@
 ## FASE 1 — Base Móvil con Expo (Semanas 3–4)
 
 ### `F1-01` — Inicialización de `mobile/` con Expo (React Native + TypeScript)
-- **Estado:** `[ ] Pendiente`
+- **Estado:** `[x] Completada`
 - **Responsable / Nivel Antigravity:** `Antigravity MEDIUM`
 - **Depende de:** `F0-04`
 - **Commit exacto:** `feat(mobile): [F1-01] inicializar app expo typescript y estructura base`

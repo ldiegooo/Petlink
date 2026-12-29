@@ -57,3 +57,18 @@ logs/
 *.log
 tmp/
 temp/
+
+# 8. Aplicación móvil (Expo / React Native)
+mobile/.env
+mobile/.env.*
+!mobile/.env.example
+mobile/.expo/
+mobile/node_modules/
+mobile/dist/
+mobile/web-build/
+mobile/*.jks
+mobile/*.p8
+mobile/*.p12
+mobile/*.key
+mobile/*.mobileprovision
+mobile/*.orig.*

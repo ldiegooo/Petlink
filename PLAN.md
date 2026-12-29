@@ -135,7 +135,7 @@ Ninguna de las siguientes decisiones se cierra de forma unilateral en código; s
 | Fase | Etapa | Backlog | Tareas | Estado |
 | :--- | :--- | :--- | :---: | :---: |
 | **F0** — Cierre Portal Web y Despliegue Base | Etapa 1 (Sem. 1–2) | [`docs/TAREAS_FASE1_VACACIONES.md`](./docs/TAREAS_FASE1_VACACIONES.md) | `F0-01` .. `F0-04` (4/4) | `[x]` Completada |
-| **F1** — Base Móvil con Expo | Etapa 1 (Sem. 3–4) | [`docs/TAREAS_FASE1_VACACIONES.md`](./docs/TAREAS_FASE1_VACACIONES.md) | `F1-01` .. `F1-03` (0/3) | `[ ]` Pendiente |
+| **F1** — Base Móvil con Expo | Etapa 1 (Sem. 3–4) | [`docs/TAREAS_FASE1_VACACIONES.md`](./docs/TAREAS_FASE1_VACACIONES.md) | `F1-01` .. `F1-03` (1/3) | `[ ]` En progreso |
 | **F2** — Geolocalización Real, Radio y Cámara | Etapa 1 (Sem. 5–6) | [`docs/TAREAS_FASE1_VACACIONES.md`](./docs/TAREAS_FASE1_VACACIONES.md) | `F2-01` .. `F2-03` (0/3) | `[ ]` Pendiente |
 | **F3** — Avistamientos y Push de Proximidad | Etapa 1 (Sem. 7–8) | [`docs/TAREAS_FASE1_VACACIONES.md`](./docs/TAREAS_FASE1_VACACIONES.md) | `F3-01` .. `F3-05` (0/5) | `[ ]` Pendiente |
 | **F4** — Módulos Ciudadanos/Rescatista y Seguridad | Etapa 2 (Mes 3) | [`docs/TAREAS_FASE2_SEMESTRE_IA.md`](./docs/TAREAS_FASE2_SEMESTRE_IA.md) | `F4-01` .. `F4-06` (0/6) | `[ ]` Pendiente |
@@ -151,7 +151,7 @@ Ninguna de las siguientes decisiones se cierra de forma unilateral en código; s
 | `F0-02` | `infra/bd` | `Manual` | `docs(plan): [F0-02] validar migraciones prisma, storage, mongo y docker` | `[x]` |
 | `F0-03` | `deploy` | `Manual` | `docs(plan): [F0-03] confirmar despliegue en render, vercel y supabase auth` | `[x]` |
 | `F0-04` | `qa` | `Manual` | `docs(qa): [F0-04] registrar qa en vivo del entorno desplegado` | `[x]` |
-| `F1-01` | `mobile` | `Antigravity MEDIUM` | `feat(mobile): [F1-01] inicializar app expo typescript y estructura base` | `[ ]` |
+| `F1-01` | `mobile` | `Antigravity MEDIUM` | `feat(mobile): [F1-01] inicializar app expo typescript y estructura base` | `[x]` |
 | `F1-02` | `mobile` | `Antigravity HIGH` | `feat(mobile): [F1-02] implementar autenticacion supabase y sesion unica` | `[ ]` |
 | `F1-03` | `mobile` | `Antigravity MEDIUM` | `feat(mobile): [F1-03] crear cliente http, feed de reportes y guias de cuidado` | `[ ]` |
 | `F2-01` | `backend` | `Antigravity HIGH` | `feat(backend): [F2-01] agregar endpoint geoespacial reports nearby con privacidad` | `[ ]` |
@@ -183,5 +183,5 @@ Ninguna de las siguientes decisiones se cierra de forma unilateral en código; s
 | `F7-02` | `qa` | `Manual` | `docs(qa): [F7-02] registrar matriz qa integral en dispositivos fisicos` | `[ ]` |
 | `F7-03` | `docs` | `Manual / Antigravity LOW` | `docs(research): [F7-03] crear paquete metodologico del piloto y cierre ers 5 2` | `[ ]` |
 
-**Total de tareas atómicas:** 35 (`4/35` completadas).  
-**Siguiente tarea lista para ejecutarse:** **`F1-01`** en [`docs/TAREAS_FASE1_VACACIONES.md`](./docs/TAREAS_FASE1_VACACIONES.md).
+**Total de tareas atómicas:** 35 (`5/35` completadas).  
+**Siguiente tarea lista para ejecutarse:** **`F1-02`** en [`docs/TAREAS_FASE1_VACACIONES.md`](./docs/TAREAS_FASE1_VACACIONES.md).

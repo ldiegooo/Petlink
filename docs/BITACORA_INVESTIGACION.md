@@ -110,6 +110,26 @@
   - **Pendiente operativo 2 (no bloqueante para Fase 1):** Configurar Custom SMTP en Supabase para reactivar `Confirm email` sin el límite de 2 correos/hora.
   - Siguiente tarea: **`F1-01`** (Inicialización de `mobile/` con Expo + TypeScript y estructura base).
 
+### Entrada 05 — F1-01 — 2026-12-29
+
+- **Estado de verificación:** `Validado` (compilación TypeScript, suites existentes intactas y arranque verificado en dispositivo físico con Expo Go).
+- **Objetivo:** Inicializar la aplicación móvil de PETLINK en `mobile/` usando Expo + React Native + TypeScript (`blank-typescript`), crear la estructura modular base en `mobile/src/`, configurar identidad/plantilla de entorno y proteger secretos en `.gitignore`.
+- **Qué se hizo (en lenguaje sencillo):**
+  - Se inicializó `mobile/` con Expo `blank-typescript` (SDK 58, compatible con Expo Go) y se creó la estructura modular en `mobile/src/` (`screens/`, `components/`, `services/`, `navigation/`, `context/` y `types/` con archivos `.gitkeep`).
+  - Se configuró `mobile/app.json` (`name: "PETLINK"`, `slug: "petlink"`, `scheme: "petlink"`, colores `#2E7D47` y `#FFFFFF`), `mobile/App.tsx` (pantalla base de verificación) y `mobile/.env.example` con variables `EXPO_PUBLIC_*` sin secretos reales.
+  - Se actualizó `.gitignore` en la raíz para excluir `mobile/.env`, `mobile/.env.*` (excepto `.env.example`), `mobile/.expo/`, `mobile/node_modules/` y `mobile/dist/`.
+  - Se marcó `F1-01` como `[x] Completada` en `docs/TAREAS_FASE1_VACACIONES.md` y se actualizó `PLAN.md` (`1/3` en F1, `5/35` total).
+- **Decisión técnica y alineación con ERS v2.2 (para defensa académica):**
+  - Se adopta Expo + TypeScript conforme a `AGENTS.md` Sec. 12 y `RNF-08`, conservando compatibilidad con Expo Go para iteración rápida en campo sobre dispositivos físicos Android/iOS sin dependencias nativas bloqueantes en esta etapa.
+- **Evidencia de verificación (comandos y resultados reales):**
+  - `npx.cmd tsc --noEmit` en `mobile/` → **0 errores**.
+  - `npm.cmd --prefix backend test` → **253/253 pruebas en verde** (21 suites).
+  - `npm.cmd --prefix frontend test` → **46/46 pruebas en verde** (8 suites).
+  - Validación física en dispositivo real con **Expo Go** (levantado con `npx.cmd expo start --tunnel ngrok` en Windows) → **pantalla inicial de PETLINK renderizada correctamente**.
+- **Riesgos o pendientes abiertos:**
+  - En redes locales con firewall en Windows, utilizar `--tunnel ngrok` para conectar Expo Go sin bloqueos de LAN.
+  - Siguiente tarea: **`F1-02`** (Autenticación móvil con Supabase Auth y sesión única contra el backend).
+
 ---
 
 ## Plantilla Estándar para Entradas Posteriores
